@@ -167,7 +167,7 @@
               <div class="p-3 bg-gray-50 border-t border-b border-gray-100 flex items-center gap-2.5 overflow-x-auto" id="thumbnailBar">
                 ${window.propertyImages.map((img, i) => `
                   <button onclick="selectGalleryImage(${i})" class="gallery-thumb relative w-20 h-14 rounded-xl overflow-hidden shrink-0 border-2 transition-all ${i === 0 ? 'border-indigo-600 shadow-md ring-2 ring-indigo-200' : 'border-gray-200 opacity-60 hover:opacity-100'}">
-                    <img src="${img}" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/100x70?text=Anh'"/>
+                    <img src="${img}" class="w-full h-full object-cover" onerror="this.src='https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=200&q=60'"/>
                   </button>
                 `).join('')}
               </div>
@@ -385,12 +385,15 @@
 
     function updateLightboxImage() {
       const img = document.getElementById('lightboxImage');
-      const counter = document.getElementById('lightboxCounter');
-      if (img && window.propertyImages) {
+      const counterText = document.getElementById('lightboxCounterText');
+      if (img && window.propertyImages && window.propertyImages[window.currentLightboxIdx]) {
         img.src = window.propertyImages[window.currentLightboxIdx];
       }
-      if (counter && window.propertyImages) {
-        counter.textContent = `${window.currentLightboxIdx + 1} / ${window.propertyImages.length} ảnh`;
+      if (counterText && window.propertyImages) {
+        counterText.textContent = `${window.currentLightboxIdx + 1} / ${window.propertyImages.length} ảnh`;
+      }
+      if (typeof window.currentImageIdx !== 'undefined' && typeof selectGalleryImage === 'function') {
+        selectGalleryImage(window.currentLightboxIdx);
       }
     }
 
@@ -626,29 +629,51 @@
     </div>
   </div>
   <!-- LIGHTBOX XEM ẢNH GỐC FULL-SIZE UNROPPED -->
-  <div id="imageLightboxModal" class="fixed inset-0 bg-black/95 z-60 hidden items-center justify-center select-none backdrop-blur-md">
-    <!-- Nút đóng -->
-    <button onclick="closeLightbox()" class="absolute top-4 right-4 z-70 w-11 h-11 rounded-full bg-white/10 hover:bg-white/25 text-white flex items-center justify-center transition-all cursor-pointer" title="Đóng (ESC)">
-      <span class="material-symbols-outlined text-2xl">close</span>
-    </button>
+  <div id="imageLightboxModal" class="fixed inset-0 bg-black/95 hidden select-none backdrop-blur-md" style="z-index: 999999 !important;">
+    <!-- Thanh điều khiển trên cùng (Top Bar) -->
+    <div class="fixed top-0 left-0 right-0 h-16 px-4 sm:px-6 bg-gradient-to-b from-black/80 via-black/40 to-transparent flex items-center justify-between pointer-events-auto" style="z-index: 1000001;">
+      <!-- Chỉ số ảnh & Hướng dẫn -->
+      <div class="flex items-center gap-3">
+        <div id="lightboxCounter" class="bg-white/15 backdrop-blur-md text-white text-xs sm:text-sm font-bold px-3.5 py-1.5 rounded-full border border-white/20 flex items-center gap-1.5 shadow">
+          <span class="material-symbols-outlined text-base">photo_library</span>
+          <span id="lightboxCounterText">1 / 1</span>
+        </div>
+        <span class="text-white/60 text-xs hidden md:inline">Dùng phím mũi tên ← → hoặc ESC để đóng</span>
+      </div>
 
-    <!-- Chỉ số ảnh -->
-    <div id="lightboxCounter" class="absolute top-5 left-5 z-70 bg-black/60 text-white text-xs font-bold px-3.5 py-1.5 rounded-full border border-white/20">
-      1 / 1
+      <!-- Nút Đóng / Thu nhỏ to rõ ràng ở góc phải -->
+      <div class="flex items-center gap-2">
+        <button onclick="closeLightbox()" class="flex items-center gap-2 px-4 py-2 rounded-full bg-red-600/90 hover:bg-red-600 active:scale-95 text-white font-bold text-xs sm:text-sm shadow-xl transition-all cursor-pointer border border-white/20" title="Đóng / Thu nhỏ (ESC)">
+          <span class="material-symbols-outlined text-lg sm:text-xl">close_fullscreen</span>
+          <span>Đóng / Thu nhỏ</span>
+        </button>
+      </div>
     </div>
 
-    <!-- Khung hiển thị ảnh gốc uncropped -->
-    <div class="relative w-full h-full flex items-center justify-center p-4 sm:p-8" onclick="if(event.target === this) closeLightbox()">
-      <img id="lightboxImage" src="" alt="Ảnh BĐS phóng to" class="max-w-full max-h-[90vh] object-contain rounded-lg shadow-2xl transition-all duration-200">
+    <!-- Khung hiển thị ảnh gốc uncropped (Bấm ra ngoài để đóng) -->
+    <div class="w-full h-full flex items-center justify-center p-4 sm:p-12 cursor-zoom-out" onclick="closeLightbox()">
+      <div class="relative max-w-full max-h-full flex items-center justify-center" onclick="event.stopPropagation()">
+        <img id="lightboxImage" src="" alt="Ảnh BĐS phóng to" 
+          class="max-w-full max-h-[85vh] object-contain rounded-xl shadow-2xl transition-all duration-200 cursor-default"
+          onerror="this.src='https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1200&q=80'">
+      </div>
     </div>
 
     <!-- Nút Prev / Next -->
-    <button onclick="prevLightboxImage()" class="absolute left-4 top-1/2 -translate-y-1/2 z-70 w-12 h-12 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center backdrop-blur-sm transition-all cursor-pointer shadow-lg" title="Ảnh trước (Mũi tên trái)">
+    <button onclick="event.stopPropagation(); prevLightboxImage()" class="fixed left-3 sm:left-6 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-white/20 hover:bg-white/35 active:scale-90 text-white flex items-center justify-center backdrop-blur-md transition-all cursor-pointer shadow-2xl border border-white/20" style="z-index: 1000001;" title="Ảnh trước (Mũi tên trái)">
       <span class="material-symbols-outlined text-2xl">chevron_left</span>
     </button>
-    <button onclick="nextLightboxImage()" class="absolute right-4 top-1/2 -translate-y-1/2 z-70 w-12 h-12 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center backdrop-blur-sm transition-all cursor-pointer shadow-lg" title="Ảnh tiếp (Mũi tên phải)">
+    <button onclick="event.stopPropagation(); nextLightboxImage()" class="fixed right-3 sm:right-6 top-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-white/20 hover:bg-white/35 active:scale-90 text-white flex items-center justify-center backdrop-blur-md transition-all cursor-pointer shadow-2xl border border-white/20" style="z-index: 1000001;" title="Ảnh tiếp (Mũi tên phải)">
       <span class="material-symbols-outlined text-2xl">chevron_right</span>
     </button>
+
+    <!-- Nút bấm nổi phía dưới chân trang để đóng / quay về bài đăng tiện lợi -->
+    <div class="fixed bottom-5 left-1/2 -translate-x-1/2 pointer-events-auto" style="z-index: 1000001;">
+      <button onclick="closeLightbox()" class="flex items-center gap-2 px-5 py-2.5 rounded-full bg-black/60 hover:bg-black/85 text-white/90 hover:text-white font-medium text-xs sm:text-sm backdrop-blur-md shadow-2xl border border-white/25 active:scale-95 transition-all cursor-pointer">
+        <span class="material-symbols-outlined text-base">arrow_back</span>
+        <span>Thoát xem ảnh / Trở lại bài đăng</span>
+      </button>
+    </div>
   </div>
 </body>
 </html>

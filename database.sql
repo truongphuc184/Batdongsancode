@@ -311,7 +311,7 @@ BEGIN
     (N'Bán Nhà phố Mặt tiền Nguyễn Văn Linh Đà Nẵng tiện kinh doanh', 
      N'Vị trí đắc địa trung tâm thành phố Đà Nẵng, gần cầu Rồng. Diện tích đất 110m2, xây dựng 4 tầng kiên cố, đang cho ngân hàng thuê 50 tr/tháng.',
      16500000000, 110, 4, 4, N'Đường Nguyễn Văn Linh, Phường Nam Dương', N'Đà Nẵng', N'Hải Châu', N'Bắc', 'Sale', 'Approved', @AgentId, GETDATE(), GETDATE(),
-     'https://images.unsplash.com/photo-1568605117036-5fe5e7bab0b7?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1502005229762-ee1b2da97e06?auto=format&fit=crop&w=1200&q=80', 
+     'https://images.unsplash.com/photo-1568605117036-5fe5e7bab0b7?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80', 
      73, 0, 1, NULL),
 
     (N'Cho thuê Nhà nguyên căn 3 tầng ngõ ô tô Cầu Giấy Hà Nội', 
@@ -359,7 +359,7 @@ BEGIN
     (N'Cho thuê Căn hộ Duplex DCapitale Trần Duy Hưng full nội thất Ý',
      N'Cho thuê căn Duplex thông tầng toà C6 DCapitale Trần Duy Hưng. Thiết kế sang trọng 3 phòng ngủ, kính Low-E full từ sàn tới trần, view hồ công viên Thanh Xuân. Phù hợp chuyên gia nước ngoài.',
      28000000, 120, 3, 3, N'119 Trần Duy Hưng, Trung Hòa', N'Hà Nội', N'Cầu Giấy', N'Đông Nam', 'Rent', 'Approved', @LandlordId, GETDATE(), GETDATE(),
-     'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1502005229762-ee1b2da97e06?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1512918728675-ed5a9ecdebfd?auto=format&fit=crop&w=1200&q=80',
+     'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1512918728675-ed5a9ecdebfd?auto=format&fit=crop&w=1200&q=80',
      89, 1, 1, DATEADD(DAY, 3, GETDATE())),
 
     (N'Cho thuê Nhà xưởng / Kho bãi KCN VSIP 1 Thuận An PCCC chuẩn quốc tế',
@@ -386,7 +386,7 @@ BEGIN
     (N'Bán đất nền dự án KĐT Sinh Thái Hòa Xuân Cẩm Lệ đường 7.5m',
      N'Lô đất đẹp đường 7.5m vỉa hè mỗi bên 4m, khu dân cư đông đúc trí thức cao. Gần cầu Hòa Xuân, cách siêu thị Metro chỉ 5 phút đi xe.',
      3450000000, 100, 0, 0, N'Đường Mẹ Thứ, KĐT Nam Hòa Xuân', N'Đà Nẵng', N'Cẩm Lệ', N'Nam', 'Sale', 'Pending', @SellerId, GETDATE(), GETDATE(),
-     'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1524813686514-a57563d77d61?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80',
+     'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80',
      0, 0, 1, NULL),
 
     (N'Cho thuê Mặt bằng kinh doanh Phố Huế Hai Bà Trưng vị trí đắc địa',
@@ -404,7 +404,7 @@ BEGIN
     (N'Cho thuê Căn hộ Officetel Wilton Tower Bình Thạnh đầy đủ tiện ích',
      N'Cho thuê căn officetel vừa ở vừa làm văn phòng công ty. Diện tích 42m2 có sẵn máy lạnh, rèm cửa, bàn làm việc, bảo vệ 24/7 an ninh tuyệt đối.',
      13500000, 42, 1, 1, N'71/3 Nguyễn Văn Thương, Phường 25', N'Hồ Chí Minh', N'Bình Thạnh', N'Nam', 'Rent', 'Pending', @LandlordId, GETDATE(), GETDATE(),
-     'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1502005229762-ee1b2da97e06?auto=format&fit=crop&w=1200&q=80',
+     'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80',
      0, 0, 1, NULL);
 END
 
@@ -422,7 +422,7 @@ SET ImageUrls = 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?au
 WHERE Title LIKE N'%Duplex Thảo Điền%';
 
 UPDATE Listings 
-SET ImageUrls = 'https://images.unsplash.com/photo-1568605117036-5fe5e7bab0b7?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1502005229762-ee1b2da97e06?auto=format&fit=crop&w=1200&q=80'
+SET ImageUrls = 'https://images.unsplash.com/photo-1568605117036-5fe5e7bab0b7?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80'
 WHERE Title LIKE N'%Nguyễn Văn Linh%';
 
 UPDATE Listings 
@@ -464,7 +464,7 @@ WHERE Title LIKE N'%Shophouse chân đế%';
     (N'Cho thuê Căn hộ Duplex DCapitale Trần Duy Hưng full nội thất Ý',
      N'Cho thuê căn Duplex thông tầng toà C6 DCapitale Trần Duy Hưng. Thiết kế sang trọng 3 phòng ngủ, kính Low-E full từ sàn tới trần, view hồ công viên Thanh Xuân. Phù hợp chuyên gia nước ngoài.',
      28000000, 120, 3, 3, N'119 Trần Duy Hưng, Trung Hòa', N'Hà Nội', N'Cầu Giấy', N'Đông Nam', 'Rent', 'Approved', @LandlordId, GETDATE(), GETDATE(),
-     'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1502005229762-ee1b2da97e06?auto=format&fit=crop&w=1200&q=80',
+     'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80',
      89, 1, 1, DATEADD(DAY, 3, GETDATE())),
 
     (N'Cho thuê Nhà xưởng / Kho bãi KCN VSIP 1 Thuận An PCCC chuẩn quốc tế',
