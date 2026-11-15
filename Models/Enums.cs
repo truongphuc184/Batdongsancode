@@ -29,7 +29,8 @@ namespace Batdongsancode.Models
         Expired,    // Hết hạn
         Sold,       // Đã bán
         Rented,     // Đã cho thuê
-        Hidden      // Ẩn tin
+        Hidden,     // Ẩn tin
+        Closed      // Ngừng giao dịch (Đã đóng do BĐS đã bán)
     }
 
     // Trạng thái khách hàng trong phân hệ CRM (Class Diagram)

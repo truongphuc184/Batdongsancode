@@ -29,6 +29,8 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<Listing>()
             .Property(l => l.Status)
             .HasConversion<string>();
+        modelBuilder.Entity<Listing>()
+            .HasIndex(l => l.PropertyFingerprint);
 
         modelBuilder.Entity<Lead>()
             .Property(ld => ld.Status)

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authorization;
 using Batdongsancode.Models;
 using Batdongsancode.Services.Interfaces;
 using Batdongsancode.Data;
+using Batdongsancode.Helpers;
 using Microsoft.EntityFrameworkCore;
 
 namespace Batdongsancode.Controllers;
@@ -20,6 +21,7 @@ public class ListingsController : ControllerBase
 
     // 1. Lấy danh sách tin đã được duyệt (Hiển thị trang chủ)
     // Sắp xếp: Tin VIP/Đẩy tin lên đầu (PriorityTime), sau đó đến ngày tạo
+    // Gom nhóm khử trùng lặp theo PropertyFingerprint
     [HttpGet]
     public async Task<IActionResult> GetAll([FromQuery] PropertyType? type, [FromQuery] string? city)
     {
@@ -33,13 +35,9 @@ public class ListingsController : ControllerBase
         if (!string.IsNullOrWhiteSpace(city))
             query = query.Where(l => l.City.Contains(city));
 
-        var listings = await query
-            .OrderByDescending(l => l.PriorityTime ?? DateTime.MinValue)
-            .ThenByDescending(l => l.IsVip ?? false)
-            .ThenByDescending(l => l.CreatedAt ?? DateTime.MinValue)
-            .ToListAsync();
+        var listings = await query.ToListAsync();
 
-        return Ok(listings.Select(l => MapToListingDto(l)));
+        return Ok(DeduplicateAndMap(listings, null));
     }
 
     // 1.1 Thống kê xu hướng thị trường & Phân loại loại hình BĐS (Market Analytics & Trend Dashboard)
@@ -219,20 +217,8 @@ public class ListingsController : ControllerBase
             query = query.Where(l => l.Title.ToLower().Contains(proj) || l.Description.ToLower().Contains(proj) || l.Address.ToLower().Contains(proj));
         }
 
-        // Sắp xếp kết quả tìm kiếm
-        query = (sortBy?.ToLower()) switch
-        {
-            "price_asc" => query.OrderBy(l => l.Price),
-            "price_desc" => query.OrderByDescending(l => l.Price),
-            "area_desc" => query.OrderByDescending(l => l.Area ?? 0),
-            "newest" => query.OrderByDescending(l => l.CreatedAt ?? DateTime.MinValue),
-            _ => query.OrderByDescending(l => l.PriorityTime ?? DateTime.MinValue)
-                      .ThenByDescending(l => l.IsVip ?? false)
-                      .ThenByDescending(l => l.CreatedAt ?? DateTime.MinValue)
-        };
-
         var results = await query.ToListAsync();
-        return Ok(results.Select(l => MapToListingDto(l)));
+        return Ok(DeduplicateAndMap(results, sortBy));
     }
 
     // 3. Xem chi tiết BĐS + Tăng lượt xem (view_count = view_count + 1)
@@ -248,6 +234,56 @@ public class ListingsController : ControllerBase
         // Tăng viewCount
         listing.ViewCount = (listing.ViewCount ?? 0) + 1;
         await _context.SaveChangesAsync();
+
+        // Lấy danh sách các tin đăng khác của cùng BĐS (cùng PropertyFingerprint, khác Id, Status = Approved)
+        var otherListings = new List<object>();
+        object? counterpartListing = null;
+
+        if (!string.IsNullOrWhiteSpace(listing.PropertyFingerprint))
+        {
+            var others = await _context.Listings
+                .Include(l => l.Owner)
+                .Where(l => l.Status == ListingStatus.Approved 
+                         && l.PropertyFingerprint == listing.PropertyFingerprint 
+                         && l.Id != id)
+                .OrderByDescending(l => l.IsVip ?? false)
+                .ThenByDescending(l => l.PriorityTime ?? DateTime.MinValue)
+                .ThenBy(l => l.Price)
+                .ToListAsync();
+
+            otherListings = others.Select(o => new
+            {
+                o.Id,
+                o.Title,
+                o.Price,
+                Type = o.Type.ToString(),
+                o.IsVip,
+                o.IsVerified,
+                o.PriorityTime,
+                o.CreatedAt,
+                OwnerId = o.OwnerId,
+                OwnerName = o.Owner?.FullName ?? "Thành viên BĐS",
+                OwnerPhone = o.Owner?.Phone ?? "",
+                OwnerRole = o.Owner?.Role.ToString() ?? "Seller",
+                IsOwnerVerified = o.Owner?.IsVerified ?? false
+            }).Cast<object>().ToList();
+
+            // Tìm tin đăng đối ứng khác loại (Sale <-> Rent) của cùng BĐS
+            var counterpart = others.FirstOrDefault(o => o.Type != listing.Type);
+            if (counterpart != null)
+            {
+                counterpartListing = new
+                {
+                    counterpart.Id,
+                    counterpart.Title,
+                    counterpart.Price,
+                    Type = counterpart.Type.ToString(),
+                    OwnerName = counterpart.Owner?.FullName ?? "Thành viên BĐS",
+                    OwnerRole = counterpart.Owner?.Role.ToString() ?? "Seller",
+                    IsOwnerVerified = counterpart.Owner?.IsVerified ?? false
+                };
+            }
+        }
 
         return Ok(new
         {
@@ -272,9 +308,14 @@ public class ListingsController : ControllerBase
             listing.OwnerId,
             listing.CreatedAt,
             listing.UpdatedAt,
+            listing.PropertyFingerprint,
             OwnerName = listing.Owner?.FullName,
             OwnerEmail = listing.Owner?.Email,
-            OwnerRole = listing.Owner?.Role.ToString()
+            OwnerPhone = listing.Owner?.Phone,
+            OwnerRole = listing.Owner?.Role.ToString(),
+            IsOwnerVerified = listing.Owner?.IsVerified ?? false,
+            OtherListings = otherListings,
+            CounterpartListing = counterpartListing
         });
     }
 
@@ -291,7 +332,56 @@ public class ListingsController : ControllerBase
             .OrderByDescending(l => l.CreatedAt ?? DateTime.MinValue)
             .ToListAsync();
 
-        return Ok(listings.Select(l => MapToListingDto(l)));
+        // Nhóm các tin của user theo PropertyFingerprint để tìm cặp Bán - Thuê
+        var fpGroups = listings
+            .Where(l => !string.IsNullOrWhiteSpace(l.PropertyFingerprint))
+            .GroupBy(l => l.PropertyFingerprint!)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
+        var result = listings.Select(l =>
+        {
+            var counterpart = (!string.IsNullOrWhiteSpace(l.PropertyFingerprint) && fpGroups.TryGetValue(l.PropertyFingerprint, out var groupItems))
+                ? groupItems.FirstOrDefault(x => x.Id != l.Id && x.Type != l.Type && (x.Status == ListingStatus.Approved || x.Status == ListingStatus.Pending))
+                : null;
+
+            return new
+            {
+                l.Id,
+                l.Title,
+                Description = l.Description ?? "",
+                Address = l.Address ?? "",
+                City = l.City ?? "",
+                District = l.District ?? "",
+                Direction = l.Direction ?? "",
+                l.Price,
+                Area = l.Area ?? 0,
+                Bedrooms = l.Bedrooms ?? 0,
+                Bathrooms = l.Bathrooms ?? 0,
+                ImageUrls = l.ImageUrls ?? "",
+                IsVip = l.IsVip ?? false,
+                IsVerified = l.IsVerified ?? true,
+                ViewCount = l.ViewCount ?? 0,
+                l.PriorityTime,
+                RejectReason = l.RejectReason ?? "",
+                Type = l.Type.ToString(),
+                Status = l.Status.ToString(),
+                l.OwnerId,
+                CreatedAt = l.CreatedAt ?? DateTime.UtcNow,
+                l.UpdatedAt,
+                OwnerName = l.Owner?.FullName,
+                OwnerPhone = l.Owner?.Phone,
+                OwnerRole = l.Owner?.Role.ToString(),
+                PropertyFingerprint = l.PropertyFingerprint,
+                HasCounterpart = counterpart != null,
+                CounterpartId = counterpart?.Id,
+                CounterpartTitle = counterpart?.Title,
+                CounterpartPrice = counterpart?.Price,
+                CounterpartType = counterpart?.Type.ToString(),
+                CounterpartStatus = counterpart?.Status.ToString()
+            };
+        });
+
+        return Ok(result);
     }
 
     // 5. [ADMIN] Lấy danh sách tin chờ duyệt
@@ -438,8 +528,43 @@ public class ListingsController : ControllerBase
         {
             listing.Status = newStatus;
             listing.UpdatedAt = DateTime.UtcNow;
+
+            int closedRentCount = 0;
+            // ĐỒNG BỘ TRẠNG THÁI TỰ ĐỘNG KHI CHỐT GIAO DỊCH:
+            // Khi tin 'Sale' chuyển sang 'Sold' (Đã bán): Tự động tìm tất cả tin 'Rent' có cùng PropertyFingerprint
+            // đang ở trạng thái 'Approved' hoặc 'Pending' và chuyển sang 'Closed' (Ngừng giao dịch do BĐS đã bán).
+            if (listing.Type == PropertyType.Sale && newStatus == ListingStatus.Sold && !string.IsNullOrWhiteSpace(listing.PropertyFingerprint))
+            {
+                var relatedRentListings = await _context.Listings
+                    .Where(l => l.PropertyFingerprint == listing.PropertyFingerprint 
+                             && l.Type == PropertyType.Rent 
+                             && (l.Status == ListingStatus.Approved || l.Status == ListingStatus.Pending))
+                    .ToListAsync();
+
+                foreach (var rentListing in relatedRentListings)
+                {
+                    rentListing.Status = ListingStatus.Closed;
+                    rentListing.RejectReason = $"Hệ thống tự động đóng tin cho thuê (Closed) do bất động sản đã chốt bán thành công theo tin #{listing.Id}.";
+                    rentListing.UpdatedAt = DateTime.UtcNow;
+                }
+                closedRentCount = relatedRentListings.Count;
+            }
+            // Ngược lại, nếu tin 'Rent' chuyển sang 'Rented' (Đã cho thuê), tin 'Sale' cùng PropertyFingerprint
+            // vẫn giữ nguyên trạng thái hoạt động (vì thực tế nhà đang có hợp đồng thuê vẫn có thể bán kèm dòng tiền).
+
             await _context.SaveChangesAsync();
-            return Ok(new { message = $"Đã cập nhật trạng thái tin thành: {newStatus}" });
+
+            var msg = $"Đã cập nhật trạng thái tin thành: {newStatus}";
+            if (closedRentCount > 0)
+            {
+                msg += $". Hệ thống đã tự động đóng {closedRentCount} tin cho thuê liên quan của bất động sản này do BĐS đã bán.";
+            }
+
+            return Ok(new 
+            { 
+                message = msg,
+                closedRentCount = closedRentCount 
+            });
         }
 
         return BadRequest(new { message = "Trạng thái không hợp lệ" });
@@ -452,6 +577,10 @@ public class ListingsController : ControllerBase
     {
         if (string.IsNullOrWhiteSpace(request.Title))
             return BadRequest(new { message = "Tiêu đề không được để trống" });
+
+        // BẮT BUỘC PHẢI CÓ ÍT NHẤT 1 HÌNH ẢNH THỰC TẾ
+        if (string.IsNullOrWhiteSpace(request.ImageUrls))
+            return BadRequest(new { message = "Vui lòng tải lên ít nhất 1 hình ảnh thực tế của bất động sản. Tin đăng bắt buộc phải có ảnh!" });
 
         var userId = GetCurrentUserId();
         if (!userId.HasValue)
@@ -489,6 +618,31 @@ public class ListingsController : ControllerBase
         if (!Enum.TryParse<PropertyType>(request.Type, true, out var pType))
             pType = PropertyType.Sale;
 
+        // Sinh mã PropertyFingerprint định danh thực thể BĐS (dùng chung cho cả Bán và Thuê)
+        var fingerprint = PropertyFingerprintHelper.GenerateFingerprint(
+            request.City, 
+            request.District, 
+            request.Address, 
+            request.Area, 
+            request.Bedrooms);
+
+        // Quy tắc kiểm tra trùng lặp: Cho phép 1 tài khoản có tối đa 2 tin đang hoạt động cho cùng 1 BĐS:
+        // 1 tin Type = 'Sale' và 1 tin Type = 'Rent'.
+        // Chặn trùng lặp nếu tài khoản đã có tin cùng loại (Type) đang hoạt động (Approved hoặc Pending).
+        var duplicateOwnListing = await _context.Listings.FirstOrDefaultAsync(l => 
+            l.OwnerId == userId.Value 
+            && l.PropertyFingerprint == fingerprint 
+            && l.Type == pType
+            && (l.Status == ListingStatus.Approved || l.Status == ListingStatus.Pending));
+
+        if (duplicateOwnListing != null)
+        {
+            var typeLabel = pType == PropertyType.Sale ? "Bán" : "Cho thuê";
+            return BadRequest(new { 
+                message = $"Bạn đã có một tin đăng {typeLabel} đang hoạt động cho bất động sản này. Vui lòng cập nhật hoặc đẩy tin cũ thay vì đăng trùng." 
+            });
+        }
+
         var role = user.Role.ToString();
 
         // Tin đăng của Seller/Landlord/Agent tạo ra ở trạng thái Chờ duyệt (Pending)
@@ -525,6 +679,7 @@ public class ListingsController : ControllerBase
             ViewCount = 0,
             IsVip = false,
             IsVerified = false,
+            PropertyFingerprint = fingerprint,
             OwnerId = userId.Value,
             CreatedAt = DateTime.UtcNow,
             UpdatedAt = DateTime.UtcNow
@@ -538,6 +693,119 @@ public class ListingsController : ControllerBase
             : "Tin đăng đã gửi và đang chờ duyệt! Ban quản trị sẽ kiểm duyệt tin trước khi hiển thị.";
 
         return Ok(new { id = listing.Id, status = initialStatus.ToString(), message = msg });
+    }
+
+    // 10.1 Cập nhật / Chỉnh sửa tin đăng BĐS (CHỈ DÀNH RIÊNG CHO NGƯỜI ĐĂNG TIN ĐÓ)
+    [HttpPut("{id}")]
+    [Authorize]
+    public async Task<IActionResult> Update(int id, [FromBody] CreateListingRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Title))
+            return BadRequest(new { message = "Tiêu đề không được để trống" });
+
+        // BẮT BUỘC PHẢI CÓ ÍT NHẤT 1 HÌNH ẢNH THỰC TẾ
+        if (string.IsNullOrWhiteSpace(request.ImageUrls))
+            return BadRequest(new { message = "Vui lòng tải lên ít nhất 1 hình ảnh thực tế của bất động sản. Tin đăng bắt buộc phải có ảnh!" });
+
+        var userId = GetCurrentUserId();
+        if (!userId.HasValue)
+            return Unauthorized(new { message = "Phiên đăng nhập không hợp lệ" });
+
+        var listing = await _context.Listings.FindAsync(id);
+        if (listing == null)
+            return NotFound(new { message = "Không tìm thấy tin đăng" });
+
+        var user = await _context.Users.FindAsync(userId.Value);
+        if (user == null)
+            return Unauthorized(new { message = "Không tìm thấy thông tin tài khoản người dùng" });
+
+        // CHỈ NGƯỜI ĐĂNG TIN (CHỦ SỞ HỮU TIN ĐĂNG) MỚI ĐƯỢC PHÉP CHỈNH SỬA
+        // Quản trị viên (Admin) chỉ thực hiện nhiệm vụ kiểm duyệt (duyệt/từ chối) hoặc xóa tin vi phạm, không được sửa tin của người khác.
+        if (listing.OwnerId != userId.Value)
+        {
+            return StatusCode(403, new { 
+                message = "Chỉ người đăng tin mới có quyền chỉnh sửa tin đăng này. Quản trị viên chỉ thực hiện kiểm duyệt hoặc xóa tin vi phạm." 
+            });
+        }
+
+        if (!Enum.TryParse<PropertyType>(request.Type, true, out var pType))
+            pType = PropertyType.Sale;
+
+        // Sinh mã PropertyFingerprint định danh thực thể BĐS
+        // Sinh mã PropertyFingerprint định danh thực thể BĐS (dùng chung cho cả Bán và Thuê)
+        var fingerprint = PropertyFingerprintHelper.GenerateFingerprint(
+            request.City, 
+            request.District, 
+            request.Address, 
+            request.Area, 
+            request.Bedrooms);
+
+        // Chống spam cùng 1 tài khoản (OwnerId) và cùng loại (Type) - trừ chính tin hiện tại
+        var duplicateOwnListing = await _context.Listings.FirstOrDefaultAsync(l => 
+            l.Id != id
+            && l.OwnerId == userId.Value 
+            && l.PropertyFingerprint == fingerprint 
+            && l.Type == pType
+            && (l.Status == ListingStatus.Approved || l.Status == ListingStatus.Pending));
+
+        if (duplicateOwnListing != null)
+        {
+            var typeLabel = pType == PropertyType.Sale ? "Bán" : "Cho thuê";
+            return BadRequest(new { 
+                message = $"Bạn đã có một tin đăng {typeLabel} đang hoạt động cho bất động sản này. Vui lòng cập nhật hoặc đẩy tin cũ thay vì đăng trùng." 
+            });
+        }
+
+        listing.Title = request.Title.Trim();
+        listing.Type = pType;
+        listing.PropertyFingerprint = fingerprint;
+        listing.Price = request.Price > 0 ? request.Price : 0;
+        listing.Area = request.Area > 0 ? request.Area : 0;
+        listing.Bedrooms = request.Bedrooms > 0 ? request.Bedrooms : 0;
+        listing.Bathrooms = request.Bathrooms > 0 ? request.Bathrooms : 0;
+        listing.Address = request.Address?.Trim() ?? "";
+        listing.City = request.City?.Trim() ?? "";
+        listing.District = request.District?.Trim() ?? "";
+        listing.Direction = request.Direction?.Trim() ?? "";
+
+        if (request.ImageUrls != null)
+        {
+            listing.ImageUrls = request.ImageUrls;
+        }
+
+        var desc = request.Description?.Trim() ?? "";
+        var extraDetails = new List<string>();
+        if (!string.IsNullOrWhiteSpace(request.Category)) extraDetails.Add($"Loại BĐS: {request.Category.Trim()}");
+        if (!string.IsNullOrWhiteSpace(request.Legal)) extraDetails.Add($"Pháp lý: {request.Legal.Trim()}");
+        if (!string.IsNullOrWhiteSpace(request.Furniture)) extraDetails.Add($"Nội thất: {request.Furniture.Trim()}");
+        if (!string.IsNullOrWhiteSpace(request.Project)) extraDetails.Add($"Dự án: {request.Project.Trim()}");
+
+        if (extraDetails.Count > 0 && !desc.Contains("Loại BĐS:"))
+        {
+            desc = desc + (string.IsNullOrWhiteSpace(desc) ? "" : "\n\n") + "[Thông tin chi tiết]: " + string.Join(" • ", extraDetails);
+        }
+        listing.Description = desc;
+
+        // Nếu tin từng bị từ chối (Rejected), khi chủ tin cập nhật lại sẽ chuyển về Chờ duyệt (Pending) để Admin thẩm định lại
+        if (listing.Status == ListingStatus.Rejected)
+        {
+            listing.Status = ListingStatus.Pending;
+            listing.RejectReason = null;
+        }
+
+        listing.UpdatedAt = DateTime.UtcNow;
+
+        await _context.SaveChangesAsync();
+
+        var successMsg = (listing.Status == ListingStatus.Pending)
+            ? "Đã lưu chỉnh sửa thành công! Tin đăng đã được gửi lại vào danh sách Chờ duyệt của Ban quản trị."
+            : "Đã cập nhật thông tin tin đăng bất động sản thành công!";
+
+        return Ok(new { 
+            id = listing.Id, 
+            status = listing.Status.ToString(), 
+            message = successMsg 
+        });
     }
 
     // 11. Xóa tin đăng
@@ -628,7 +896,7 @@ public class ListingsController : ControllerBase
         return int.TryParse(subClaim, out var id) ? id : null;
     }
 
-    private static object MapToListingDto(Listing l)
+    private static object MapToListingDto(Listing l, int totalProviders = 1, decimal? minPrice = null, decimal? maxPrice = null)
     {
         return new
         {
@@ -654,8 +922,86 @@ public class ListingsController : ControllerBase
             l.OwnerId,
             CreatedAt = l.CreatedAt ?? DateTime.UtcNow,
             l.UpdatedAt,
-            OwnerName = l.Owner?.FullName
+            OwnerName = l.Owner?.FullName,
+            OwnerPhone = l.Owner?.Phone,
+            OwnerRole = l.Owner?.Role.ToString(),
+            PropertyFingerprint = l.PropertyFingerprint,
+            TotalProviders = totalProviders,
+            MinPrice = minPrice ?? l.Price,
+            MaxPrice = maxPrice ?? l.Price
         };
+    }
+
+    private static List<object> DeduplicateAndMap(List<Listing> listings, string? sortBy)
+    {
+        if (listings == null || listings.Count == 0) return new List<object>();
+
+        // Nhóm theo tổ hợp PropertyFingerprint và Type để tin Bán và tin Cho thuê của cùng 1 căn BĐS
+        // hiển thị thành 2 Card độc lập trên thanh tìm kiếm (không bị gộp nhầm)
+        var groups = listings.GroupBy(l => !string.IsNullOrWhiteSpace(l.PropertyFingerprint) 
+            ? $"{l.PropertyFingerprint}_{l.Type}" 
+            : $"id_{l.Id}");
+
+        var representativeList = new List<ListingGroupWrapper>();
+
+        foreach (var g in groups)
+        {
+            var items = g.ToList();
+            var totalProviders = items.Count;
+            var minPrice = items.Min(x => x.Price);
+            var maxPrice = items.Max(x => x.Price);
+
+            Listing primary;
+            if (string.Equals(sortBy, "price_asc", StringComparison.OrdinalIgnoreCase))
+            {
+                primary = items.OrderBy(x => x.Price).First();
+            }
+            else if (string.Equals(sortBy, "price_desc", StringComparison.OrdinalIgnoreCase))
+            {
+                primary = items.OrderByDescending(x => x.Price).First();
+            }
+            else
+            {
+                // Thứ tự ưu tiên sẵn có của hệ thống: IsVip DESC -> PriorityTime DESC -> IsVerified DESC -> CreatedAt DESC
+                primary = items
+                    .OrderByDescending(x => x.IsVip ?? false)
+                    .ThenByDescending(x => x.PriorityTime ?? DateTime.MinValue)
+                    .ThenByDescending(x => x.IsVerified ?? false)
+                    .ThenByDescending(x => x.CreatedAt ?? DateTime.MinValue)
+                    .First();
+            }
+
+            representativeList.Add(new ListingGroupWrapper
+            {
+                Primary = primary,
+                TotalProviders = totalProviders,
+                MinPrice = minPrice,
+                MaxPrice = maxPrice
+            });
+        }
+
+        // Sắp xếp danh sách đại diện trước khi trả về
+        IEnumerable<ListingGroupWrapper> sorted = (sortBy?.ToLower()) switch
+        {
+            "price_asc" => representativeList.OrderBy(x => x.Primary.Price),
+            "price_desc" => representativeList.OrderByDescending(x => x.Primary.Price),
+            "area_desc" => representativeList.OrderByDescending(x => x.Primary.Area ?? 0),
+            "newest" => representativeList.OrderByDescending(x => x.Primary.CreatedAt ?? DateTime.MinValue),
+            _ => representativeList
+                .OrderByDescending(x => x.Primary.PriorityTime ?? DateTime.MinValue)
+                .ThenByDescending(x => x.Primary.IsVip ?? false)
+                .ThenByDescending(x => x.Primary.CreatedAt ?? DateTime.MinValue)
+        };
+
+        return sorted.Select(x => MapToListingDto(x.Primary, x.TotalProviders, x.MinPrice, x.MaxPrice)).ToList();
+    }
+
+    private class ListingGroupWrapper
+    {
+        public Listing Primary { get; set; } = null!;
+        public int TotalProviders { get; set; }
+        public decimal MinPrice { get; set; }
+        public decimal MaxPrice { get; set; }
     }
 }
 

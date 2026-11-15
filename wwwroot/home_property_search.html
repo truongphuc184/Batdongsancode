@@ -311,7 +311,7 @@
         <!-- Ảnh bất động sản (Hỗ trợ nhiều ảnh) -->
         <div class="bg-indigo-50/50 p-4 rounded-xl border border-indigo-100">
           <div class="flex items-center justify-between mb-2">
-            <label class="block text-xs font-bold text-indigo-900 uppercase">Hình ảnh bất động sản (Tải lên nhiều ảnh)</label>
+            <label class="block text-xs font-bold text-indigo-900 uppercase">Hình ảnh bất động sản <span class="text-red-500">* (Bắt buộc tải ảnh)</span></label>
             <span id="imageCountBadge" class="text-xs font-bold text-indigo-600 bg-white px-2 py-0.5 rounded-full border border-indigo-200">0 ảnh</span>
           </div>
 
@@ -820,6 +820,28 @@
           ? `<svg class="w-5 h-5 fill-red-500 text-red-500 drop-shadow transition-transform active:scale-125" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`
           : `<svg class="w-5 h-5 fill-none stroke-current text-gray-500 hover:text-red-500 stroke-2 transition-transform active:scale-125" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>`;
 
+        // Xử lý thông tin gom nhóm trùng lặp BĐS (PropertyFingerprint)
+        const totalProviders = l.totalProviders || 1;
+        const minPrice = (l.minPrice !== undefined && l.minPrice !== null) ? l.minPrice : l.price;
+        const maxPrice = (l.maxPrice !== undefined && l.maxPrice !== null) ? l.maxPrice : l.price;
+
+        let providersBadgeHtml = '';
+        if (totalProviders > 1) {
+          const isSale = (l.type === 'Sale' || l.type === 0);
+          const roleLabel = isSale ? 'người bán' : 'người cho thuê';
+          const priceRange = (minPrice === maxPrice)
+            ? formatPrice(minPrice)
+            : `${formatPrice(minPrice)} - ${formatPrice(maxPrice)}`;
+          const suffix = isSale ? '' : '/tháng';
+
+          providersBadgeHtml = `
+            <div class="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-xs font-semibold shadow-xs">
+              <span class="material-symbols-outlined text-sm text-amber-600">groups</span>
+              <span>Có <b>${totalProviders}</b> ${roleLabel} • Giá từ <b>${priceRange}${suffix}</b></span>
+            </div>
+          `;
+        }
+
         return `
           <article class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-md hover:border-indigo-200 transition-all cursor-pointer group flex flex-col md:flex-row relative" onclick="viewDetail(${l.id})">
             <!-- Cột ảnh (Bên trái trên PC/iPad, trên cùng trên Mobile) -->
@@ -828,6 +850,11 @@
               <span class="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-bold shadow-md ${l.type === 'Sale' ? 'bg-emerald-600 text-white' : 'bg-blue-600 text-white'}">
                 ${l.type === 'Sale' ? 'Cần bán' : 'Cho thuê'}
               </span>
+              ${totalProviders > 1 ? `
+              <span class="absolute top-3 left-24 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500 text-white shadow-md flex items-center gap-1">
+                <span class="material-symbols-outlined text-xs">groups</span> ${totalProviders} người đăng
+              </span>
+              ` : ''}
               ${imgCount > 1 ? `
               <span class="absolute bottom-3 right-3 bg-black/60 backdrop-blur-md text-white text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 shadow">
                 <span class="material-symbols-outlined text-xs">photo_camera</span> ${imgCount} ảnh
@@ -857,6 +884,8 @@
                   <span class="material-symbols-outlined text-sm text-gray-400">location_on</span>
                   <span>${l.address ? l.address + ', ' : ''}${l.district ? l.district + ', ' : ''}${l.city || 'Toàn quốc'}</span>
                 </p>
+
+                ${providersBadgeHtml}
 
                 <!-- Các thông số chi tiết theo hàng -->
                 <div class="flex flex-wrap items-center gap-x-4 gap-y-2 mt-3 pt-3 border-t border-gray-100 text-xs text-gray-600 font-medium">
@@ -1137,13 +1166,48 @@
           }
           else if (l.status === 'Sold') statusBadge = '<span class="px-2.5 py-1 bg-purple-100 text-purple-800 rounded-full text-xs font-bold">🟣 Đã bán</span>';
           else if (l.status === 'Rented') statusBadge = '<span class="px-2.5 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-bold">🔵 Đã cho thuê</span>';
+          else if (l.status === 'Closed') statusBadge = '<span class="px-2.5 py-1 bg-gray-200 text-gray-700 rounded-full text-xs font-bold">🔒 Ngừng giao dịch</span>';
           else statusBadge = `<span class="px-2.5 py-1 bg-gray-100 text-gray-700 rounded-full text-xs font-bold">${l.status}</span>`;
 
+          // Huy hiệu liên kết Vừa Bán Vừa Cho Thuê
+          let counterpartBadge = '';
+          if (l.hasCounterpart) {
+            counterpartBadge = `
+              <span class="px-2.5 py-1 bg-indigo-100 text-indigo-800 rounded-full text-xs font-bold border border-indigo-200 flex items-center gap-1 shadow-2xs" title="Bất động sản này đang có cả tin Bán và tin Cho thuê song song">
+                <span class="material-symbols-outlined text-xs">sync_alt</span> 🌟 Vừa Bán & Cho thuê (#BDS-${l.counterpartId})
+              </span>
+            `;
+          } else {
+            counterpartBadge = `
+              <span class="px-2 py-0.5 ${l.type === 'Sale' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-blue-50 text-blue-700 border-blue-200'} rounded-full text-xs font-bold border">
+                ${l.type === 'Sale' ? '🏡 Đang rao Bán' : '🔑 Đang Cho thuê'}
+              </span>
+            `;
+          }
+
+          // Nút thao tác nhanh: Đăng thêm tin Bán / Cho thuê cho BĐS này (tự động điền form)
+          let counterpartActionBtn = '';
+          if (!l.hasCounterpart && l.status !== 'Rejected' && l.status !== 'Sold' && l.status !== 'Closed') {
+            if (l.type === 'Sale') {
+              counterpartActionBtn = `
+                <button onclick="prefillCreateForCounterpart('${safeDataStr}', 'Rent')" class="mt-2.5 px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1 shadow-2xs cursor-pointer">
+                  <span class="material-symbols-outlined text-sm">add_home</span> Đăng thêm tin Cho thuê cho BĐS này
+                </button>
+              `;
+            } else {
+              counterpartActionBtn = `
+                <button onclick="prefillCreateForCounterpart('${safeDataStr}', 'Sale')" class="mt-2.5 px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-bold transition-all inline-flex items-center gap-1 shadow-2xs cursor-pointer">
+                  <span class="material-symbols-outlined text-sm">real_estate_agent</span> Đăng thêm tin Bán cho BĐS này
+                </button>
+              `;
+            }
+          }
+
           let pushButtonHtml = '';
-          if (l.status === 'Rejected') {
+          if (l.status === 'Rejected' || l.status === 'Sold' || l.status === 'Closed') {
             pushButtonHtml = `
-              <button disabled class="flex-1 md:flex-none px-4 py-2 bg-gray-200 text-gray-400 rounded-xl text-xs font-bold flex items-center justify-center gap-1 cursor-not-allowed opacity-50 pointer-events-none select-none" title="Tin bị từ chối kiểm duyệt, đã bị khóa chức năng đẩy">
-                <span class="material-symbols-outlined text-xs">block</span> 🚫 Đã chặn đẩy tin
+              <button disabled class="flex-1 md:flex-none px-4 py-2 bg-gray-200 text-gray-400 rounded-xl text-xs font-bold flex items-center justify-center gap-1 cursor-not-allowed opacity-50 pointer-events-none select-none">
+                <span class="material-symbols-outlined text-xs">block</span> Đã đóng đẩy tin
               </button>
             `;
           } else if (l.status === 'Pending') {
@@ -1161,21 +1225,14 @@
           }
 
           let actionButtonsHtml = '';
-          if (l.status === 'Rejected') {
-            actionButtonsHtml = `
-              <button disabled class="flex-1 md:flex-none px-3.5 py-1.5 bg-gray-100 text-gray-300 rounded-xl text-xs font-semibold cursor-not-allowed pointer-events-none select-none opacity-50">
-                Đã bán
-              </button>
-              <button disabled class="flex-1 md:flex-none px-3.5 py-1.5 bg-gray-100 text-gray-300 rounded-xl text-xs font-semibold cursor-not-allowed pointer-events-none select-none opacity-50">
-                Đã cho thuê
-              </button>
-            `;
+          if (l.status === 'Rejected' || l.status === 'Sold' || l.status === 'Closed') {
+            actionButtonsHtml = '';
           } else {
             actionButtonsHtml = `
-              <button onclick="markStatus(${l.id}, 'Sold')" class="flex-1 md:flex-none px-3.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-semibold">
+              <button onclick="markStatus(${l.id}, 'Sold')" class="flex-1 md:flex-none px-3.5 py-1.5 bg-purple-50 hover:bg-purple-100 text-purple-700 rounded-xl text-xs font-semibold transition-colors" title="Đánh dấu đã bán (Tự động đóng tin cho thuê cùng căn)">
                 Đã bán
               </button>
-              <button onclick="markStatus(${l.id}, 'Rented')" class="flex-1 md:flex-none px-3.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-semibold">
+              <button onclick="markStatus(${l.id}, 'Rented')" class="flex-1 md:flex-none px-3.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-xl text-xs font-semibold transition-colors" title="Đánh dấu đã cho thuê">
                 Đã cho thuê
               </button>
             `;
@@ -1189,18 +1246,20 @@
               <div class="flex-1 min-w-0">
                 <div class="flex flex-wrap items-center gap-2 mb-1">
                   ${statusBadge}
+                  ${counterpartBadge}
                   <span class="text-xs text-gray-400">Lượt xem: <strong>${l.viewCount || 0}</strong></span>
                 </div>
                 <h3 class="font-bold text-gray-900 text-base mt-1">${l.title}</h3>
-                <div class="text-lg font-black text-red-600 mt-1">${formatPrice(l.price)}</div>
-                <p class="text-xs text-gray-500 mt-1">📍 ${l.address ? l.address + ', ' : ''}${l.city}</p>
-                <div class="text-xs text-gray-400 mt-2">Ngày tạo: ${new Date(l.createdAt).toLocaleDateString('vi-VN')}</div>
+                <div class="text-lg font-black text-red-600 mt-1">${formatPrice(l.price)}${l.type === 'Rent' ? '/tháng' : ''}</div>
+                <p class="text-xs text-gray-500 mt-1">📍 ${l.address ? l.address + ', ' : ''}${l.district ? l.district + ', ' : ''}${l.city}</p>
+                <div class="text-xs text-gray-400 mt-1">Ngày tạo: ${new Date(l.createdAt).toLocaleDateString('vi-VN')}</div>
+                ${counterpartActionBtn}
                 ${rejectBoxHtml}
               </div>
               <div class="flex flex-wrap md:flex-col gap-2 w-full md:w-auto shrink-0 justify-end">
                 ${pushButtonHtml}
                 ${actionButtonsHtml}
-                <button onclick="viewDetail(${l.id})" class="flex-1 md:flex-none px-3.5 py-1.5 text-indigo-600 hover:bg-indigo-50 rounded-xl text-xs font-semibold text-center">
+                <button onclick="viewDetail(${l.id})" class="flex-1 md:flex-none px-3.5 py-1.5 text-indigo-600 hover:bg-indigo-50 rounded-xl text-xs font-semibold text-center border border-indigo-100">
                   Xem chi tiết
                 </button>
               </div>
@@ -1271,6 +1330,73 @@
         loadMyListingsTab();
       } catch (err) {
         alert('Lỗi cập nhật');
+      }
+    }
+
+    // Tự động điền dữ liệu để đăng thêm tin Bán / Cho thuê cho cùng một BĐS
+    function prefillCreateForCounterpart(safeDataStr, targetType) {
+      try {
+        const l = typeof safeDataStr === 'string' ? JSON.parse(decodeURIComponent(safeDataStr)) : safeDataStr;
+        showCreateForm();
+
+        // 1. Gán loại giao dịch đối ứng
+        const typeSelect = document.getElementById('c_type');
+        if (typeSelect) typeSelect.value = targetType;
+
+        // 2. Điền thông tin địa chỉ & quận huyện
+        const citySelect = document.getElementById('c_city');
+        if (citySelect) {
+          citySelect.value = l.city || '';
+          handleFormCityChange(l.city || '');
+          setTimeout(() => {
+            const distSelect = document.getElementById('c_district');
+            if (distSelect && l.district) distSelect.value = l.district;
+          }, 80);
+        }
+
+        if (document.getElementById('c_address')) document.getElementById('c_address').value = l.address || '';
+        if (document.getElementById('c_area')) document.getElementById('c_area').value = l.area || '';
+        if (document.getElementById('c_bed')) document.getElementById('c_bed').value = l.bedrooms || '';
+        if (document.getElementById('c_bath')) document.getElementById('c_bath').value = l.bathrooms || '';
+        if (document.getElementById('c_direction')) document.getElementById('c_direction').value = l.direction || '';
+
+        // 3. Tự động gợi ý tiêu đề mới
+        const titleEl = document.getElementById('c_title');
+        if (titleEl) {
+          let cleanTitle = (l.title || '')
+            .replace(/^Bán\s+/i, '')
+            .replace(/^Cho thuê\s+/i, '')
+            .replace(/^Chính chủ cần bán\s+/i, '')
+            .replace(/^Chính chủ cho thuê\s+/i, '');
+          titleEl.value = (targetType === 'Rent' ? 'Cho thuê ' : 'Bán ') + cleanTitle;
+        }
+
+        // 4. Sao chép toàn bộ danh sách hình ảnh thực tế
+        if (l.imageUrls) {
+          document.getElementById('c_image').value = l.imageUrls;
+          uploadedImagesList = l.imageUrls.split(',').map(s => s.trim()).filter(Boolean);
+          updateImageGalleryPreview();
+        }
+
+        // 5. Gợi ý giá và focus vào ô giá
+        const priceEl = document.getElementById('c_price');
+        if (priceEl) {
+          priceEl.value = '';
+          priceEl.focus();
+        }
+
+        const priceHint = document.getElementById('priceHint');
+        if (priceHint) {
+          priceHint.textContent = (targetType === 'Rent')
+            ? '💡 Vui lòng nhập mức giá thuê mong muốn (ví dụ: 25000000 = 25 triệu/tháng)'
+            : '💡 Vui lòng nhập mức giá bán mong muốn (ví dụ: 4500000000 = 4.5 tỷ VNĐ)';
+          priceHint.className = 'text-xs text-indigo-600 font-bold mt-1';
+        }
+
+        const formEl = document.getElementById('createForm');
+        if (formEl) formEl.scrollIntoView({ behavior: 'smooth' });
+      } catch (e) {
+        console.error('Lỗi khi chuẩn bị dữ liệu đăng tin đối ứng:', e);
       }
     }
 
@@ -1699,6 +1825,12 @@
         return;
       }
 
+      if (!uploadedImagesList || uploadedImagesList.length === 0) {
+        alert('⚠️ Vui lòng tải lên hoặc cung cấp ít nhất 1 hình ảnh thực tế của bất động sản! Tin đăng bắt buộc phải có ảnh.');
+        document.getElementById('c_image_file')?.focus();
+        return;
+      }
+
       msgEl.textContent = '⏳ Đang lưu tin đăng vào hệ thống...';
       msgEl.className = 'mt-3 text-sm text-indigo-600 font-semibold';
       if (submitBtn) {
@@ -1810,7 +1942,7 @@
       if (e.key === 'Enter') searchListings();
     });
 
-    // Tự động mở tab Tin đã lưu hoặc Tin của tôi nếu chuyển từ Hồ sơ sang (?tab=saved hoặc ?tab=my)
+    // Tự động mở tab Tin đã lưu, Tin của tôi hoặc Form đăng tin (?tab=saved, ?tab=my, ?action=create)
     const searchParams = new URLSearchParams(window.location.search);
     if (searchParams.get('tab') === 'saved') {
       setTimeout(() => loadSavedListingsTab(), 200);
@@ -1820,6 +1952,17 @@
         const el = document.getElementById('listings');
         if (el) el.scrollIntoView({ behavior: 'smooth' });
       }, 200);
+    } else if (searchParams.get('action') === 'create') {
+      setTimeout(() => {
+        showCreateForm();
+        const counterpartRaw = sessionStorage.getItem('prefill_counterpart_listing');
+        const targetType = sessionStorage.getItem('prefill_target_type');
+        if (counterpartRaw) {
+          sessionStorage.removeItem('prefill_counterpart_listing');
+          sessionStorage.removeItem('prefill_target_type');
+          prefillCreateForCounterpart(counterpartRaw, targetType || 'Rent');
+        }
+      }, 300);
     } else {
       loadListings();
     }

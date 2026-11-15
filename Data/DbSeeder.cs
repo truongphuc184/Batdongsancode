@@ -1,5 +1,6 @@
 using Batdongsancode.Data;
 using Batdongsancode.Models;
+using Batdongsancode.Helpers;
 using Microsoft.EntityFrameworkCore;
 
 namespace Batdongsancode.Data;
@@ -135,6 +136,200 @@ public static class DbSeeder
 
             context.Listings.AddRange(sampleListings);
             await context.SaveChangesAsync();
+        }
+
+        // 3. Backfill PropertyFingerprint và tạo 2 cặp tin test trùng lặp thực thể BĐS
+        await BackfillFingerprintsAndDuplicateTestPairsAsync(context);
+    }
+
+    public static async Task BackfillFingerprintsAndDuplicateTestPairsAsync(AppDbContext context)
+    {
+        // A. Backfill toàn bộ tin cũ đang có PropertyFingerprint == null
+        var allListings = await context.Listings.ToListAsync();
+        bool hasChanges = false;
+
+        foreach (var l in allListings)
+        {
+            var calculatedFingerprint = PropertyFingerprintHelper.GenerateFingerprint(
+                l.Type.ToString(),
+                l.City,
+                l.District,
+                l.Address,
+                l.Area,
+                l.Bedrooms);
+
+            if (string.IsNullOrWhiteSpace(l.PropertyFingerprint) || l.PropertyFingerprint != calculatedFingerprint)
+            {
+                l.PropertyFingerprint = calculatedFingerprint;
+                hasChanges = true;
+            }
+        }
+
+        if (hasChanges)
+        {
+            await context.SaveChangesAsync();
+        }
+
+        // B. Seed 2 cặp tin mẫu trùng lặp thực thể BĐS để test UI
+        var seller = await context.Users.FirstOrDefaultAsync(u => u.Email == "seller@batdongsan.vn") 
+                     ?? await context.Users.FirstOrDefaultAsync(u => u.Role == Role.Seller);
+        var landlord = await context.Users.FirstOrDefaultAsync(u => u.Email == "landlord@batdongsan.vn") 
+                       ?? await context.Users.FirstOrDefaultAsync(u => u.Role == Role.Landlord);
+        var agent = await context.Users.FirstOrDefaultAsync(u => u.Email == "agent@batdongsan.vn") 
+                    ?? await context.Users.FirstOrDefaultAsync(u => u.Role == Role.Agent);
+
+        if (seller != null && agent != null)
+        {
+            // Cặp 1: Bán Căn hộ 2PN Landmark 81 (Seller: 6.75 tỷ, Agent: 6.8 tỷ)
+            var landmarkFingerprint = PropertyFingerprintHelper.GenerateFingerprint(
+                "Sale",
+                "Hồ Chí Minh",
+                "Bình Thạnh",
+                "208 Nguyễn Hữu Cảnh, Phường 22",
+                78.5,
+                2);
+
+            var existingSellerLandmark = await context.Listings.FirstOrDefaultAsync(l => 
+                l.OwnerId == seller.Id && l.PropertyFingerprint == landmarkFingerprint);
+
+            if (existingSellerLandmark == null)
+            {
+                var sellerLandmark = new Listing
+                {
+                    Title = "Chính chủ cần bán gấp Căn hộ 2PN Landmark 81 Vinhomes Central Park",
+                    Description = "Gia đình cần tiền kinh doanh bán gấp căn 2PN Landmark 81, tầng 32 view công viên và sông Sài Gòn. Sổ hồng trao tay, tặng toàn bộ nội thất cao cấp.",
+                    Type = PropertyType.Sale,
+                    Price = 6750000000m, // 6.75 tỷ
+                    Address = "208 Nguyễn Hữu Cảnh, Phường 22",
+                    City = "Hồ Chí Minh",
+                    District = "Bình Thạnh",
+                    Direction = "Đông Nam",
+                    Area = 78.5,
+                    Bedrooms = 2,
+                    Bathrooms = 2,
+                    ImageUrls = "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1200&q=80",
+                    Status = ListingStatus.Approved,
+                    IsVip = false,
+                    IsVerified = true,
+                    ViewCount = 145,
+                    OwnerId = seller.Id,
+                    PropertyFingerprint = landmarkFingerprint,
+                    CreatedAt = DateTime.UtcNow.AddDays(-3),
+                    UpdatedAt = DateTime.UtcNow
+                };
+                context.Listings.Add(sellerLandmark);
+                await context.SaveChangesAsync();
+            }
+
+            var existingAgentLandmark = await context.Listings.FirstOrDefaultAsync(l => 
+                l.OwnerId == agent.Id && l.PropertyFingerprint == landmarkFingerprint);
+
+            if (existingAgentLandmark == null)
+            {
+                var agentLandmark = new Listing
+                {
+                    Title = "Bán Căn hộ 2PN Landmark 81 Vinhomes Central Park view sông",
+                    Description = "Căn hộ cao cấp 2 phòng ngủ tòa The Landmark 81, diện tích 78.5m2, nội thất tiêu chuẩn 5 sao sang trọng. Hỗ trợ vay ngân hàng 70%.",
+                    Type = PropertyType.Sale,
+                    Price = 6800000000m, // 6.8 tỷ
+                    Address = "208 Nguyễn Hữu Cảnh, Phường 22",
+                    City = "Hồ Chí Minh",
+                    District = "Bình Thạnh",
+                    Direction = "Đông Nam",
+                    Area = 78.5,
+                    Bedrooms = 2,
+                    Bathrooms = 2,
+                    ImageUrls = "https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1200&q=80",
+                    Status = ListingStatus.Approved,
+                    IsVip = true,
+                    IsVerified = true,
+                    ViewCount = 380,
+                    OwnerId = agent.Id,
+                    PropertyFingerprint = landmarkFingerprint,
+                    PriorityTime = DateTime.UtcNow.AddHours(2),
+                    CreatedAt = DateTime.UtcNow.AddDays(-2),
+                    UpdatedAt = DateTime.UtcNow
+                };
+                context.Listings.Add(agentLandmark);
+                await context.SaveChangesAsync();
+            }
+        }
+
+        if (landlord != null && agent != null)
+        {
+            // Cặp 2: Cho thuê Duplex DCapitale Trần Duy Hưng (Landlord: 28 triệu, Agent: 29.5 triệu)
+            var dcapitaleFingerprint = PropertyFingerprintHelper.GenerateFingerprint(
+                "Rent",
+                "Hà Nội",
+                "Cầu Giấy",
+                "119 Trần Duy Hưng, Trung Hòa",
+                120,
+                3);
+
+            var existingLandlordDcap = await context.Listings.FirstOrDefaultAsync(l => 
+                l.OwnerId == landlord.Id && l.PropertyFingerprint == dcapitaleFingerprint);
+
+            if (existingLandlordDcap == null)
+            {
+                var landlordDcap = new Listing
+                {
+                    Title = "Cho thuê Căn hộ Duplex DCapitale Trần Duy Hưng full nội thất Ý",
+                    Description = "Chính chủ cho thuê căn hộ thông tầng Duplex DCapitale Trần Duy Hưng, diện tích 120m2, 3PN 3WC, full đồ xịn nhập khẩu từ Ý, ban công view hồ điều hòa.",
+                    Type = PropertyType.Rent,
+                    Price = 28000000m, // 28 triệu
+                    Address = "119 Trần Duy Hưng, Trung Hòa",
+                    City = "Hà Nội",
+                    District = "Cầu Giấy",
+                    Direction = "Đông Nam",
+                    Area = 120,
+                    Bedrooms = 3,
+                    Bathrooms = 3,
+                    ImageUrls = "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1200&q=80",
+                    Status = ListingStatus.Approved,
+                    IsVip = false,
+                    IsVerified = true,
+                    ViewCount = 210,
+                    OwnerId = landlord.Id,
+                    PropertyFingerprint = dcapitaleFingerprint,
+                    CreatedAt = DateTime.UtcNow.AddDays(-4),
+                    UpdatedAt = DateTime.UtcNow
+                };
+                context.Listings.Add(landlordDcap);
+                await context.SaveChangesAsync();
+            }
+
+            var existingAgentDcap = await context.Listings.FirstOrDefaultAsync(l => 
+                l.OwnerId == agent.Id && l.PropertyFingerprint == dcapitaleFingerprint);
+
+            if (existingAgentDcap == null)
+            {
+                var agentDcap = new Listing
+                {
+                    Title = "Môi giới độc quyền Cho thuê Căn hộ Duplex DCapitale Trần Duy Hưng",
+                    Description = "Văn phòng BĐS đại diện độc quyền cho thuê căn hộ Duplex sang trọng tại DCapitale Trần Duy Hưng, 120m2, 3 phòng ngủ master, tiện ích 5 sao đầy đủ.",
+                    Type = PropertyType.Rent,
+                    Price = 29500000m, // 29.5 triệu
+                    Address = "119 Trần Duy Hưng, Trung Hòa",
+                    City = "Hà Nội",
+                    District = "Cầu Giấy",
+                    Direction = "Đông Nam",
+                    Area = 120,
+                    Bedrooms = 3,
+                    Bathrooms = 3,
+                    ImageUrls = "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1200&q=80",
+                    Status = ListingStatus.Approved,
+                    IsVip = true,
+                    IsVerified = true,
+                    ViewCount = 420,
+                    OwnerId = agent.Id,
+                    PropertyFingerprint = dcapitaleFingerprint,
+                    PriorityTime = DateTime.UtcNow.AddHours(3),
+                    CreatedAt = DateTime.UtcNow.AddDays(-1),
+                    UpdatedAt = DateTime.UtcNow
+                };
+                context.Listings.Add(agentDcap);
+                await context.SaveChangesAsync();
+            }
         }
     }
 }

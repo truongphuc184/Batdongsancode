@@ -1461,6 +1461,17 @@
       return false;
     }
 
+    // Điều hướng sang form đăng tin có điền sẵn thông tin để tạo tin đối ứng (Bán <-> Cho thuê)
+    function prefillAndRedirectToCreate(safeDataStr, targetType) {
+      try {
+        sessionStorage.setItem('prefill_counterpart_listing', safeDataStr);
+        sessionStorage.setItem('prefill_target_type', targetType);
+        window.location.href = 'home_property_search.html?action=create';
+      } catch (e) {
+        window.location.href = 'home_property_search.html?action=create';
+      }
+    }
+
     function showKycGatekeepingModal() {
       const modal = document.getElementById('kycGatekeepingModal');
       const text = document.getElementById('gatekeepingStatusText');
@@ -2102,9 +2113,14 @@
                     "${l.rejectReason || 'Nội dung chưa đầy đủ hoặc không đạt tiêu chuẩn kiểm duyệt của sàn'}"
                   </p>
                 </div>
-                <button onclick="showRejectedNoticeModal('${safeDataStr}')" class="px-2.5 py-1 bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg text-[11px] shrink-0 self-center shadow-sm">
-                  Chi tiết
-                </button>
+                <div class="flex items-center gap-1.5 shrink-0 self-center">
+                  <button onclick="openEditListingModal(${l.id})" class="px-2.5 py-1 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-lg text-[11px] shadow-sm flex items-center gap-1" title="Sửa lại tin bị từ chối">
+                    <span class="material-symbols-outlined text-xs">edit</span> Sửa & Gửi duyệt
+                  </button>
+                  <button onclick="showRejectedNoticeModal('${safeDataStr}')" class="px-2 py-1 bg-red-100 hover:bg-red-200 text-red-800 font-bold rounded-lg text-[11px]">
+                    Chi tiết
+                  </button>
+                </div>
               </div>
             `;
           } else {
@@ -2132,34 +2148,65 @@
             `;
           }
 
+          let counterpartBadge = '';
+          if (l.hasCounterpart) {
+            counterpartBadge = `
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-100 text-purple-800 border border-purple-200 flex items-center gap-0.5 shadow-2xs" title="Đang liên kết cả tin Bán & Thuê">
+                <span class="material-symbols-outlined text-[11px]">sync_alt</span> 🌟 Vừa Bán & Thuê (#BDS-${l.counterpartId})
+              </span>
+            `;
+          }
+
+          let counterpartActionBtn = '';
+          if (!l.hasCounterpart && l.status !== 'Rejected' && l.status !== 'Sold' && l.status !== 'Closed') {
+            if (l.type === 'Sale') {
+              counterpartActionBtn = `
+                <button onclick="prefillAndRedirectToCreate('${safeDataStr}', 'Rent')" class="mt-1.5 px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition-all shadow-2xs">
+                  <span class="material-symbols-outlined text-xs">add_home</span> Đăng thêm tin Cho thuê
+                </button>
+              `;
+            } else {
+              counterpartActionBtn = `
+                <button onclick="prefillAndRedirectToCreate('${safeDataStr}', 'Sale')" class="mt-1.5 px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition-all shadow-2xs">
+                  <span class="material-symbols-outlined text-xs">real_estate_agent</span> Đăng thêm tin Bán
+                </button>
+              `;
+            }
+          }
+
           return `
             <div class="flex flex-col gap-2 p-3.5 bg-gray-50 rounded-2xl border ${l.status === 'Rejected' ? 'border-red-300 bg-red-50/20' : 'border-gray-200'} hover:border-indigo-300 transition-all">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0 flex-1">
                   <img src="${thumb}" class="w-20 h-16 rounded-lg object-cover shrink-0 bg-gray-200" onerror="this.src='https://placehold.co/120x80?text=BDS'"/>
                   <div class="min-w-0 flex-1">
-                    <div class="flex items-center gap-2 mb-0.5 flex-wrap">
+                    <div class="flex items-center gap-1.5 mb-0.5 flex-wrap">
                       <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${l.type === 'Sale' ? 'bg-indigo-100 text-indigo-700' : 'bg-blue-100 text-blue-700'}">
                         ${l.type === 'Sale' ? 'Bán' : 'Cho thuê'}
                       </span>
                       ${statusBadge}
+                      ${counterpartBadge}
                     </div>
                     <a href="property_detail.html?id=${l.id}" class="text-xs font-bold text-gray-900 hover:text-indigo-600 truncate block">
                       ${l.title}
                     </a>
                     <div class="text-xs font-extrabold text-red-600 mt-0.5">
-                      ${formatPrice(l.price)}
+                      ${formatPrice(l.price)}${l.type === 'Rent' ? '/tháng' : ''}
                       <span class="text-[11px] font-normal text-gray-400 ml-1">(${l.area ? l.area + ' m²' : ''})</span>
                     </div>
                     <p class="text-[11px] text-gray-400 truncate">
                       📍 ${l.district ? l.district + ', ' : ''}${l.city || ''} • Lượt xem: <strong>${l.viewCount || 0}</strong>
                     </p>
+                    ${counterpartActionBtn}
                   </div>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
                   <a href="property_detail.html?id=${l.id}" class="px-2.5 py-1.5 bg-white border border-gray-200 hover:border-indigo-500 text-indigo-600 rounded-lg text-xs font-bold shadow-sm">
                     Xem
                   </a>
+                  <button onclick="openEditListingModal(${l.id})" class="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg text-xs font-bold border border-indigo-200 flex items-center gap-1 transition-all" title="Chỉnh sửa tin đăng">
+                    <span class="material-symbols-outlined text-xs">edit</span> Sửa
+                  </button>
                   ${pushButtonHtml}
                   <button onclick="deleteListingInProfile(${l.id})" class="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors border border-transparent hover:border-red-200" title="Xóa tin">
                     <span class="material-symbols-outlined text-base">delete</span>
@@ -2198,6 +2245,7 @@
     function showRejectedNoticeModal(safeDataStr) {
       try {
         const l = typeof safeDataStr === 'string' ? JSON.parse(decodeURIComponent(safeDataStr)) : safeDataStr;
+        window.currentViewingRejectedListingId = l.id;
         document.getElementById('rejModalListingTitle').textContent = l.title || '--';
         document.getElementById('rejModalListingPrice').textContent = formatPrice(l.price);
         document.getElementById('rejModalListingId').textContent = '#BDS-' + l.id;
@@ -2252,6 +2300,173 @@
         loadMyProfileListings();
       } catch {
         alert('Lỗi xóa tin');
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // CHỨC NĂNG CHỈNH SỬA TIN ĐĂNG BĐS
+    // -------------------------------------------------------------------------
+    const editCityDistrictsMap = {
+      'Hà Nội': ['Ba Đình', 'Cầu Giấy', 'Đống Đa', 'Hai Bà Trưng', 'Hoàn Kiếm', 'Hoàng Mai', 'Long Biên', 'Nam Từ Liêm', 'Bắc Từ Liêm', 'Tây Hồ', 'Thanh Xuân', 'Hà Đông', 'Gia Lâm', 'Đông Anh', 'Thanh Trì', 'Hoài Đức', 'Đan Phượng', 'Sơn Tây', 'Khác'],
+      'Hồ Chí Minh': ['Quận 1', 'Quận 3', 'Quận 4', 'Quận 5', 'Quận 6', 'Quận 7', 'Quận 8', 'Quận 10', 'Quận 11', 'Quận 12', 'Bình Thạnh', 'Gò Vấp', 'Phú Nhuận', 'Tân Bình', 'Tân Phú', 'TP. Thủ Đức', 'Bình Chánh', 'Hóc Môn', 'Nhà Bè', 'Củ Chi', 'Khác'],
+      'Đà Nẵng': ['Hải Châu', 'Thanh Khê', 'Sơn Trà', 'Ngũ Hành Sơn', 'Liên Chiểu', 'Cẩm Lệ', 'Hòa Vang', 'Khác'],
+      'Bình Dương': ['TP. Thủ Dầu Một', 'TP. Thuận An', 'TP. Dĩ An', 'TP. Tân Uyên', 'Bến Cát', 'Bàu Bàng', 'Bắc Tân Uyên', 'Khác'],
+      'Đồng Nai': ['TP. Biên Hòa', 'Long Thành', 'Nhơn Trạch', 'Trảng Bom', 'Vĩnh Cửu', 'TP. Long Khánh', 'Khác'],
+      'Hải Phòng': ['Hồng Bàng', 'Ngô Quyền', 'Lê Chân', 'Hải An', 'Kiến An', 'Đồ Sơn', 'Thủy Nguyên', 'An Dương', 'Khác'],
+      'Cần Thơ': ['Ninh Kiều', 'Cái Răng', 'Bình Thủy', 'Ô Môn', 'Thốt Nốt', 'Phong Điền', 'Khác'],
+      'Bà Rịa - Vũng Tàu': ['TP. Vũng Tàu', 'TP. Bà Rịa', 'TX. Phú Mỹ', 'Long Điền', 'Xuyên Mộc', 'Khác'],
+      'Khánh Hòa': ['TP. Nha Trang', 'TP. Cam Ranh', 'TX. Ninh Hòa', 'Diên Khánh', 'Khác'],
+      'Quảng Ninh': ['TP. Hạ Long', 'TP. Cẩm Phả', 'TP. Uông Bí', 'TP. Móng Cái', 'TX. Quảng Yên', 'Khác'],
+      'Lâm Đồng': ['TP. Đà Lạt', 'TP. Bảo Lộc', 'Đức Trọng', 'Lạc Dương', 'Khác']
+    };
+
+    function handleEditCityChange(city, selectedDistrict = '') {
+      const distSelect = document.getElementById('edit_district');
+      if (!distSelect) return;
+      distSelect.innerHTML = '<option value="">-- Chọn Quận / Huyện --</option>';
+      if (city && editCityDistrictsMap[city]) {
+        editCityDistrictsMap[city].forEach(d => {
+          const opt = document.createElement('option');
+          opt.value = d;
+          opt.textContent = d;
+          if (d === selectedDistrict) opt.selected = true;
+          distSelect.appendChild(opt);
+        });
+      } else if (city) {
+        distSelect.innerHTML += '<option value="Quận / Huyện trung tâm">Quận / Huyện trung tâm</option><option value="Khu vực khác">Khu vực khác</option>';
+      }
+    }
+
+    function updateEditPriceHint(val) {
+      const hintEl = document.getElementById('editPriceHint');
+      if (!hintEl) return;
+      const num = parseFloat(val);
+      if (!num || num <= 0) { hintEl.textContent = ''; return; }
+      if (num >= 1000000000) {
+        const ty = num / 1000000000;
+        hintEl.textContent = '≈ ' + (Number.isInteger(ty) ? ty : ty.toFixed(2).replace(/\\.?0+$/, '')) + ' tỷ VNĐ';
+      } else if (num >= 1000000) {
+        const tr = num / 1000000;
+        hintEl.textContent = '≈ ' + (Number.isInteger(tr) ? tr : tr.toFixed(1).replace(/\\.?0+$/, '')) + ' triệu VNĐ';
+      } else {
+        hintEl.textContent = num.toLocaleString('vi-VN') + ' đ';
+      }
+    }
+
+    async function openEditListingModal(listingId) {
+      const modal = document.getElementById('editListingModal');
+      const msgEl = document.getElementById('editListingMsg');
+      if (msgEl) { msgEl.className = 'text-xs font-bold p-3 rounded-xl hidden'; msgEl.textContent = ''; }
+      
+      try {
+        const res = await fetch('/api/listings/' + listingId);
+        if (!res.ok) throw new Error('Không thể tải thông tin tin đăng');
+        const l = await res.json();
+
+        document.getElementById('edit_listing_id').value = l.id;
+        document.getElementById('editListingSubtitle').textContent = `Mã tin: #BDS-${l.id} • Người đăng: ${l.ownerName || 'Chính chủ'}`;
+        document.getElementById('edit_title').value = l.title || '';
+        document.getElementById('edit_type').value = l.type === 'Rent' ? 'Rent' : 'Sale';
+        document.getElementById('edit_price').value = l.price || '';
+        updateEditPriceHint(l.price);
+        document.getElementById('edit_area').value = l.area || '';
+        document.getElementById('edit_bedrooms').value = l.bedrooms || 0;
+        document.getElementById('edit_bathrooms').value = l.bathrooms || 0;
+        document.getElementById('edit_direction').value = l.direction || '';
+        document.getElementById('edit_address').value = l.address || '';
+        document.getElementById('edit_description').value = l.description || '';
+        document.getElementById('edit_imageUrls').value = l.imageUrls || '';
+
+        document.getElementById('edit_city').value = l.city || '';
+        handleEditCityChange(l.city || '', l.district || '');
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        document.body.style.overflow = 'hidden';
+      } catch (err) {
+        alert('Không thể mở thông tin chỉnh sửa: ' + err.message);
+      }
+    }
+
+    function closeEditListingModal() {
+      const modal = document.getElementById('editListingModal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+      document.body.style.overflow = '';
+    }
+
+    async function handleUpdateListingSubmit(e) {
+      e.preventDefault();
+      const listingId = document.getElementById('edit_listing_id').value;
+      const msgEl = document.getElementById('editListingMsg');
+      const submitBtn = document.getElementById('btnSaveEditListing');
+
+      const payload = {
+        title: document.getElementById('edit_title').value.trim(),
+        type: document.getElementById('edit_type').value,
+        price: parseFloat(document.getElementById('edit_price').value) || 0,
+        area: parseFloat(document.getElementById('edit_area').value) || 0,
+        bedrooms: parseInt(document.getElementById('edit_bedrooms').value) || 0,
+        bathrooms: parseInt(document.getElementById('edit_bathrooms').value) || 0,
+        direction: document.getElementById('edit_direction').value,
+        city: document.getElementById('edit_city').value,
+        district: document.getElementById('edit_district').value,
+        address: document.getElementById('edit_address').value.trim(),
+        description: document.getElementById('edit_description').value.trim(),
+        imageUrls: document.getElementById('edit_imageUrls').value.trim()
+      };
+
+      if (!payload.title) {
+        alert('Vui lòng nhập tiêu đề tin đăng');
+        return;
+      }
+      if (!payload.price || payload.price <= 0) {
+        alert('Vui lòng nhập mức giá hợp lệ');
+        return;
+      }
+      if (!payload.imageUrls) {
+        alert('⚠️ Vui lòng tải lên ít nhất 1 hình ảnh thực tế của bất động sản! Tin đăng bắt buộc phải có ảnh.');
+        return;
+      }
+      if (!payload.city) {
+        alert('Vui lòng chọn Tỉnh / Thành phố');
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = '<span class="material-symbols-outlined text-base animate-spin">refresh</span> Đang lưu...';
+
+      try {
+        const res = await fetch('/api/listings/' + listingId, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + token
+          },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+        if (res.ok) {
+          msgEl.className = 'text-xs font-bold p-3 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 block';
+          msgEl.textContent = '✅ ' + (data.message || 'Cập nhật tin đăng thành công!');
+          setTimeout(() => {
+            closeEditListingModal();
+            loadMyProfileListings();
+          }, 1000);
+        } else {
+          msgEl.className = 'text-xs font-bold p-3 rounded-xl bg-red-50 text-red-800 border border-red-200 block';
+          msgEl.textContent = '❌ Lỗi: ' + (data.message || 'Không thể cập nhật tin đăng');
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = '<span class="material-symbols-outlined text-base">save</span> Lưu thay đổi';
+        }
+      } catch (err) {
+        msgEl.className = 'text-xs font-bold p-3 rounded-xl bg-red-50 text-red-800 border border-red-200 block';
+        msgEl.textContent = '❌ Lỗi kết nối: ' + err.message;
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<span class="material-symbols-outlined text-base">save</span> Lưu thay đổi';
       }
     }
 
@@ -2625,9 +2840,12 @@
         </div>
       </div>
 
-      <div class="flex items-center justify-end gap-2 mt-5 pt-3 border-t">
-        <button onclick="closeRejectedNoticeModal()" class="w-full py-2.5 bg-gray-900 hover:bg-black text-white text-xs font-bold rounded-xl shadow transition-all">
-          Tôi đã hiểu
+      <div class="flex flex-col sm:flex-row items-center gap-2 mt-5 pt-3 border-t">
+        <button onclick="closeRejectedNoticeModal()" class="w-full sm:w-1/3 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold rounded-xl transition-all">
+          Để sau
+        </button>
+        <button onclick="closeRejectedNoticeModal(); openEditListingModal(window.currentViewingRejectedListingId)" class="w-full sm:w-2/3 py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl shadow transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+          <span class="material-symbols-outlined text-sm">edit</span> Chỉnh sửa & Gửi lại duyệt
         </button>
       </div>
     </div>
@@ -2661,6 +2879,143 @@
           Để sau / Đóng
         </button>
       </div>
+    </div>
+  </div>
+  <!-- MODAL CHỈNH SỬA TIN ĐĂNG BẤT ĐỘNG SẢN -->
+  <div id="editListingModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 hidden overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl relative border border-gray-100 my-8 max-h-[90vh] overflow-y-auto animate-in fade-in zoom-in duration-200">
+      <!-- Header Modal -->
+      <div class="flex items-center justify-between pb-3.5 border-b border-gray-100 sticky top-0 bg-white z-10 -mt-2 pt-2">
+        <div class="flex items-center gap-2">
+          <span class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center">
+            <span class="material-symbols-outlined text-xl">edit_note</span>
+          </span>
+          <div>
+            <h3 class="text-base font-bold text-gray-900">Chỉnh sửa tin đăng BĐS</h3>
+            <p id="editListingSubtitle" class="text-[11px] text-gray-500">Mã tin: #BDS---</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeEditListingModal()" class="w-8 h-8 rounded-full hover:bg-gray-100 text-gray-400 hover:text-gray-600 flex items-center justify-center transition-colors">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <!-- Form Chỉnh sửa -->
+      <form id="editListingForm" onsubmit="handleUpdateListingSubmit(event)" class="mt-4 space-y-4">
+        <input type="hidden" id="edit_listing_id" value=""/>
+
+        <!-- Tiêu đề -->
+        <div>
+          <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Tiêu đề tin đăng <span class="text-red-500">*</span></label>
+          <input type="text" id="edit_title" required class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white text-sm font-semibold"/>
+        </div>
+
+        <!-- Nhu cầu, Mức giá, Diện tích -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Hình thức</label>
+            <select id="edit_type" class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none text-sm font-semibold bg-white">
+              <option value="Sale">Cần bán</option>
+              <option value="Rent">Cho thuê</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Mức giá (VNĐ) <span class="text-red-500">*</span></label>
+            <input type="number" id="edit_price" required min="1000" oninput="updateEditPriceHint(this.value)" class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white text-sm font-bold text-red-600"/>
+            <p id="editPriceHint" class="text-[11px] text-indigo-600 font-semibold mt-0.5"></p>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Diện tích (m²)</label>
+            <input type="number" step="0.1" id="edit_area" placeholder="VD: 85.5" class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none text-sm font-medium"/>
+          </div>
+        </div>
+
+        <!-- Phòng ngủ, Phòng tắm, Hướng nhà -->
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Phòng ngủ</label>
+            <input type="number" id="edit_bedrooms" min="0" class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none text-sm font-medium"/>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Phòng tắm / WC</label>
+            <input type="number" id="edit_bathrooms" min="0" class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none text-sm font-medium"/>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Hướng phong thủy</label>
+            <select id="edit_direction" class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none text-sm bg-white font-medium">
+              <option value="">-- Không xác định --</option>
+              <option value="Đông">Hướng Đông</option>
+              <option value="Tây">Hướng Tây</option>
+              <option value="Nam">Hướng Nam</option>
+              <option value="Bắc">Hướng Bắc</option>
+              <option value="Đông Nam">Hướng Đông Nam</option>
+              <option value="Đông Bắc">Hướng Đông Bắc</option>
+              <option value="Tây Nam">Hướng Tây Nam</option>
+              <option value="Tây Bắc">Hướng Tây Bắc</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Tỉnh/Thành phố, Quận/Huyện, Địa chỉ chi tiết -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Tỉnh / Thành phố <span class="text-red-500">*</span></label>
+            <select id="edit_city" onchange="handleEditCityChange(this.value)" class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none text-sm font-semibold bg-white cursor-pointer">
+              <option value="">-- Chọn Tỉnh / TP --</option>
+              <option value="Hà Nội">Hà Nội</option>
+              <option value="Hồ Chí Minh">TP. Hồ Chí Minh</option>
+              <option value="Đà Nẵng">Đà Nẵng</option>
+              <option value="Bình Dương">Bình Dương</option>
+              <option value="Đồng Nai">Đồng Nai</option>
+              <option value="Hải Phòng">Hải Phòng</option>
+              <option value="Cần Thơ">Cần Thơ</option>
+              <option value="Bà Rịa - Vũng Tàu">Bà Rịa - Vũng Tàu</option>
+              <option value="Khánh Hòa">Khánh Hòa</option>
+              <option value="Quảng Ninh">Quảng Ninh</option>
+              <option value="Lâm Đồng">Lâm Đồng</option>
+              <option value="Khác">Tỉnh / Thành khác</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Quận / Huyện</label>
+            <select id="edit_district" class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none text-sm font-semibold bg-white cursor-pointer">
+              <option value="">-- Chọn Quận/Huyện --</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Địa chỉ / Tên đường</label>
+            <input type="text" id="edit_address" placeholder="VD: Số nhà, tên đường..." class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none text-sm font-medium"/>
+          </div>
+        </div>
+
+        <!-- Danh sách URL Hình ảnh -->
+        <div>
+          <label class="block text-xs font-bold text-gray-700 uppercase mb-1">
+            Danh sách URL Hình ảnh (cách nhau bằng dấu phẩy)
+          </label>
+          <textarea id="edit_imageUrls" rows="2" placeholder="https://domain.com/hinh1.jpg, https://domain.com/hinh2.jpg..." class="w-full px-3.5 py-2 bg-gray-50 border border-gray-300 rounded-xl outline-none text-xs font-mono"></textarea>
+        </div>
+
+        <!-- Mô tả chi tiết -->
+        <div>
+          <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Nội dung mô tả chi tiết</label>
+          <textarea id="edit_description" rows="4" placeholder="Mô tả thông tin chi tiết BĐS..." class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none text-sm leading-relaxed"></textarea>
+        </div>
+
+        <!-- Thông báo kết quả -->
+        <div id="editListingMsg" class="text-xs font-bold p-3 rounded-xl hidden"></div>
+
+        <!-- Nút Hủy & Lưu thay đổi -->
+        <div class="flex items-center justify-end gap-2.5 pt-3 border-t">
+          <button type="button" onclick="closeEditListingModal()" class="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-bold transition-colors">
+            Hủy bỏ
+          </button>
+          <button type="submit" id="btnSaveEditListing" class="px-6 py-2.5 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white rounded-xl text-xs font-bold shadow-md transition-all flex items-center gap-1.5 cursor-pointer">
+            <span class="material-symbols-outlined text-base">save</span>
+            <span>Lưu thay đổi</span>
+          </button>
+        </div>
+      </form>
     </div>
   </div>
 </body>

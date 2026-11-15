@@ -57,6 +57,9 @@ public class Listing
     [MaxLength(500)]
     public string? RejectReason { get; set; } = string.Empty;
 
+    [MaxLength(64)]
+    public string? PropertyFingerprint { get; set; }
+
     public int OwnerId { get; set; }
 
     [ForeignKey(nameof(OwnerId))]

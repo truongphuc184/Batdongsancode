@@ -1,4 +1,4 @@
--- ====================================================================
+﻿-- ====================================================================
 -- SCRIPT CẬP NHẬT DATABASE BẤT ĐỘNG SẢN (DÙNG ĐỂ UPDATE DATABASE ĐANG CÓ)
 -- Chạy an toàn: Tự thêm các cột còn thiếu, tự tạo bảng mới nếu chưa có,
 -- và nạp đầy đủ dữ liệu mẫu phong phú để Tìm kiếm & Lọc hoạt động hoàn hảo.
@@ -117,11 +117,15 @@ BEGIN
         IsVerified BIT NOT NULL DEFAULT 1,
         PriorityTime DATETIME2 NULL,
         RejectReason NVARCHAR(500) NULL,
+        PropertyFingerprint NVARCHAR(64) NULL,
         CONSTRAINT FK_Listings_Users FOREIGN KEY (OwnerId) REFERENCES Users(Id) ON DELETE CASCADE
     );
 END
 ELSE
 BEGIN
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'PropertyFingerprint')
+        ALTER TABLE Listings ADD PropertyFingerprint NVARCHAR(64) NULL;
+
     IF EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'UpdatedAt' AND is_nullable = 0)
         ALTER TABLE Listings ALTER COLUMN UpdatedAt DATETIME2 NULL;
 
@@ -142,6 +146,8 @@ BEGIN
 
     IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'RejectReason')
         ALTER TABLE Listings ADD RejectReason NVARCHAR(500) NULL;
+    ELSE IF EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'RejectReason' AND is_nullable = 0)
+        ALTER TABLE Listings ALTER COLUMN RejectReason NVARCHAR(500) NULL;
 
     -- Chuẩn hóa dữ liệu cũ không để NULL hoặc sai Status
     UPDATE Listings SET Status = 'Approved' WHERE Status = 'Active';
@@ -155,6 +161,11 @@ BEGIN
     UPDATE Listings SET CreatedAt = GETDATE() WHERE CreatedAt IS NULL;
     UPDATE Listings SET UpdatedAt = GETDATE() WHERE UpdatedAt IS NULL;
     DELETE FROM Listings WHERE Title IN ('NTP', 'NTTT') OR Price < 1000000;
+END
+
+IF NOT EXISTS (SELECT * FROM sys.indexes WHERE object_id = OBJECT_ID('Listings') AND name = 'IX_Listings_PropertyFingerprint')
+BEGIN
+    CREATE INDEX IX_Listings_PropertyFingerprint ON Listings(PropertyFingerprint);
 END
 GO
 
@@ -302,6 +313,13 @@ BEGIN
      'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1200&q=80', 
      145, 1, 1, DATEADD(DAY, 2, GETDATE())),
 
+    -- Tin trùng lặp thực thể BĐS mẫu 1 (Chính chủ Seller cùng bán căn 2PN Landmark 81 với giá 6.75 tỷ)
+    (N'Chính chủ cần bán gấp Căn hộ 2PN Landmark 81 Vinhomes Central Park',
+     N'Gia đình cần tiền bán gấp căn 2PN Landmark 81, view sông Sài Gòn. Sổ hồng trao tay, tặng nội thất cao cấp.',
+     6750000000, 78.5, 2, 2, N'208 Nguyễn Hữu Cảnh, Phường 22', N'Hồ Chí Minh', N'Bình Thạnh', N'Đông', 'Sale', 'Approved', @SellerId, GETDATE(), GETDATE(),
+     'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1200&q=80',
+     130, 0, 1, NULL),
+
     (N'Cho thuê Căn hộ Penthouse Duplex Thảo Điền Quận 2 view trọn thành phố', 
      N'Căn hộ cao cấp 3 phòng ngủ master, hồ bơi riêng trên tầng thượng, nội thất phong cách Châu Âu hiện đại.',
      45000000, 210, 3, 3, N'Đường Xuân Thủy, Phường Thảo Điền', N'Hồ Chí Minh', N'Quận 2', N'Nam', 'Rent', 'Approved', @LandlordId, GETDATE(), GETDATE(),
@@ -362,6 +380,13 @@ BEGIN
      'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1512918728675-ed5a9ecdebfd?auto=format&fit=crop&w=1200&q=80',
      89, 1, 1, DATEADD(DAY, 3, GETDATE())),
 
+    -- Tin trùng lặp thực thể BĐS mẫu 2 (Môi giới Agent cùng đăng cho thuê căn Duplex DCapitale với giá 29.5 triệu)
+    (N'Môi giới độc quyền Cho thuê Căn hộ Duplex DCapitale Trần Duy Hưng',
+     N'Đại diện độc quyền cho thuê căn hộ Duplex sang trọng tại DCapitale Trần Duy Hưng, 120m2, 3 phòng ngủ master full đồ Ý.',
+     29500000, 120, 3, 3, N'119 Trần Duy Hưng, Trung Hòa', N'Hà Nội', N'Cầu Giấy', N'Đông Nam', 'Rent', 'Approved', @AgentId, GETDATE(), GETDATE(),
+     'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80',
+     215, 1, 1, DATEADD(DAY, 4, GETDATE())),
+
     (N'Cho thuê Nhà xưởng / Kho bãi KCN VSIP 1 Thuận An PCCC chuẩn quốc tế',
      N'Cho thuê nhà xưởng tiêu chuẩn công nghiệp 1.500m2 tại KCN VSIP 1 Bình Dương. Trạm biến áp riêng 400kVA, trần cao 9m, sàn epoxy tải trọng 5 tấn/m2, hệ thống PCCC tự động nghiệm thu đầy đủ.',
      65000000, 1500, 0, 4, N'Đại lộ Hữu Nghị, KCN VSIP 1, An Phú', N'Bình Dương', N'Thuận An', N'Bắc', 'Rent', 'Approved', @LandlordId, GETDATE(), GETDATE(),
@@ -408,6 +433,64 @@ BEGIN
      0, 0, 1, NULL);
 END
 
+-- 4 CẶP BẤT ĐỘNG SẢN MẪU CÙNG PROPERTYFINGERPRINT VỪA ĐĂNG BÁN VỪA ĐĂNG CHO THUÊ (8 TIN MỚI)
+IF @SellerId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM Listings WHERE Title LIKE N'%Metropolis%')
+BEGIN
+    INSERT INTO Listings (Title, Description, Price, Area, Bedrooms, Bathrooms, Address, City, District, Direction, Type, Status, OwnerId, CreatedAt, UpdatedAt, ImageUrls, ViewCount, IsVip, IsVerified, PriorityTime, PropertyFingerprint)
+    VALUES 
+    -- Cặp 1: Chung cư cao cấp Hà Nội - Vinhomes Metropolis Liễu Giai (115m2, 3PN)
+    (N'Bán Căn hộ 3PN Vinhomes Metropolis Liễu Giai view trọn hồ Tây',
+     N'Căn hộ cao cấp 3 phòng ngủ tại tòa M2 Vinhomes Metropolis Liễu Giai. Ban công hướng Đông Nam ngắm trọn Hồ Tây lộng gió, full nội thất nhập khẩu Châu Âu cao cấp. Sổ đỏ lâu dài, bàn giao ở ngay.',
+     14500000000, 115, 3, 2, N'29 Liễu Giai, Phường Ngọc Khánh', N'Hà Nội', N'Ba Đình', N'Đông Nam', 'Sale', 'Approved', @SellerId, GETDATE(), GETDATE(),
+     'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1200&q=80',
+     210, 1, 1, DATEADD(DAY, 3, GETDATE()), 'a932cd33b5fd82976cdea465dd01346a5fca5c0f44b5ec3ed5f213d63e62ef07'),
+
+    (N'Cho thuê Căn hộ 3PN Vinhomes Metropolis Liễu Giai full nội thất cao cấp',
+     N'Cho thuê căn hộ cao cấp 3 phòng ngủ Vinhomes Metropolis 29 Liễu Giai. Nhà tầng cao view hồ Tây, đầy đủ nội thất sang trọng chỉ việc xách vali vào ở. Hỗ trợ khách nước ngoài hoặc gia đình thuê dài hạn.',
+     38000000, 115, 3, 2, N'29 Liễu Giai, Phường Ngọc Khánh', N'Hà Nội', N'Ba Đình', N'Đông Nam', 'Rent', 'Approved', @SellerId, GETDATE(), GETDATE(),
+     'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1200&q=80',
+     165, 0, 1, NULL, 'a932cd33b5fd82976cdea465dd01346a5fca5c0f44b5ec3ed5f213d63e62ef07'),
+
+    -- Cặp 2: Nhà phố mặt tiền kèm dòng tiền TP.HCM - Hai Bà Trưng Quận 1 (95m2, 4PN)
+    (N'Bán Nhà phố Mặt tiền Hai Bà Trưng Quận 1 vị trí kim cương sinh lời cao',
+     N'Vị trí siêu đắc địa ngay trung tâm Quận 1, tuyến phố thời trang và ẩm thực sầm uất. Diện tích 95m2, kết cấu 1 trệt 3 lầu kiên cố, đang có hợp đồng thuê dài hạn tạo dòng tiền ổn định 85 triệu/tháng. Pháp lý sổ hồng chính chủ.',
+     42000000000, 95, 4, 4, N'135 Hai Bà Trưng, Phường Bến Nghé', N'Hồ Chí Minh', N'Quận 1', N'Nam', 'Sale', 'Approved', @AgentId, GETDATE(), GETDATE(),
+     'https://images.unsplash.com/photo-1568605117036-5fe5e7bab0b7?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80',
+     280, 1, 1, DATEADD(DAY, 4, GETDATE()), '7ef39090bee5cd7d52b68ac89785e89b1bd0f6ae117b4b0f2343d9a32662ca66'),
+
+    (N'Cho thuê Nhà phố Mặt tiền Hai Bà Trưng Quận 1 tiện làm Showroom văn phòng',
+     N'Cho thuê nguyên căn nhà phố mặt tiền số 135 Hai Bà Trưng, P. Bến Nghé, Quận 1. Diện tích sàn 95m2 x 4 tầng, vỉa hè rộng 6m để xe thoải mái, thích hợp mở thẩm mỹ viện, ngân hàng, showroom thời trang, chuỗi F&B.',
+     85000000, 95, 4, 4, N'135 Hai Bà Trưng, Phường Bến Nghé', N'Hồ Chí Minh', N'Quận 1', N'Nam', 'Rent', 'Approved', @LandlordId, GETDATE(), GETDATE(),
+     'https://images.unsplash.com/photo-1568605117036-5fe5e7bab0b7?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80',
+     195, 1, 1, DATEADD(DAY, 2, GETDATE()), '7ef39090bee5cd7d52b68ac89785e89b1bd0f6ae117b4b0f2343d9a32662ca66'),
+
+    -- Cặp 3: Shophouse thương mại Đà Nẵng - Bạch Đằng Hải Châu (130m2, 4PN)
+    (N'Bán Shophouse 4 tầng Mặt tiền Bạch Đằng Hải Châu view trực diện sông Hàn',
+     N'Shophouse thương mại 4 tầng mặt tiền cung đường du lịch đắt giá nhất Đà Nẵng. View trực diện cầu Rồng và sông Hàn, vỉa hè đi bộ rộng rãi, thuận tiện kinh doanh nhà hàng, khách sạn boutique hoặc quán cà phê.',
+     24000000000, 130, 4, 4, N'180 Bạch Đằng, Phường Hải Châu 1', N'Đà Nẵng', N'Hải Châu', N'Đông', 'Sale', 'Approved', @SellerId, GETDATE(), GETDATE(),
+     'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1512918728675-ed5a9ecdebfd?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1200&q=80',
+     175, 1, 1, DATEADD(DAY, 2, GETDATE()), '29f0126ca6bb6a167221a9c75450d5a55dd5c5f573b123b37d46a6d16ee98e2b'),
+
+    (N'Cho thuê Shophouse 4 tầng đường Bạch Đằng Hải Châu Đà Nẵng view sông Hàn',
+     N'Chính chủ cho thuê dài hạn shophouse 4 tầng mặt tiền đường Bạch Đằng, Hải Châu 1. Diện tích 130m2 x 4 tầng sàn thông suốt, hệ thống PCCC đạt chuẩn, vị trí cực đẹp để đặt trụ sở công ty hoặc kinh doanh dịch vụ du lịch.',
+     55000000, 130, 4, 4, N'180 Bạch Đằng, Phường Hải Châu 1', N'Đà Nẵng', N'Hải Châu', N'Đông', 'Rent', 'Approved', @SellerId, GETDATE(), GETDATE(),
+     'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1512918728675-ed5a9ecdebfd?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1200&q=80',
+     130, 0, 1, NULL, '29f0126ca6bb6a167221a9c75450d5a55dd5c5f573b123b37d46a6d16ee98e2b'),
+
+    -- Cặp 4: Biệt thự nghỉ dưỡng / Đô thị Hưng Yên - San Hô Vinhomes Ocean Park 2 (160m2, 4PN)
+    (N'Bán Biệt thự Song lập San Hô Vinhomes Ocean Park 2 gần biển tạo sóng',
+     N'Biệt thự song lập phân khu San Hô đắt giá, cách công viên biển tạo sóng Royal Wave Park chỉ 100m. Diện tích 160m2 xây 4 tầng thô hoàn thiện mặt ngoài, không gian sân vườn thoáng mát, thích hợp nghỉ dưỡng cuối tuần hoặc kinh doanh homestay.',
+     19800000000, 160, 4, 4, N'Phân khu San Hô, Vinhomes Ocean Park 2, Xã Nghĩa Trụ', N'Hưng Yên', N'Văn Giang', N'Đông Nam', 'Sale', 'Approved', @AgentId, GETDATE(), GETDATE(),
+     'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1600566753376-12c8ab7fb75b?auto=format&fit=crop&w=1200&q=80',
+     190, 1, 1, DATEADD(DAY, 3, GETDATE()), '3573b512220120748bf06e31d6dd3eb06593acd189c0b10193d8b8352ec4e2a6'),
+
+    (N'Cho thuê Biệt thự Song lập San Hô Vinhomes Ocean Park 2 làm văn phòng hoặc ở',
+     N'Cho thuê căn biệt thự song lập phân khu San Hô KĐT Vinhomes Ocean Park 2. Diện tích đất 160m2, nhà mới tinh sạch sẽ, bảo vệ 24/7, xe ô tô đỗ cửa. Phù hợp làm văn phòng đại diện, trường mầm non hoặc gia đình chuyên gia ở.',
+     32000000, 160, 4, 4, N'Phân khu San Hô, Vinhomes Ocean Park 2, Xã Nghĩa Trụ', N'Hưng Yên', N'Văn Giang', N'Đông Nam', 'Rent', 'Approved', @AgentId, GETDATE(), GETDATE(),
+     'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1600566753376-12c8ab7fb75b?auto=format&fit=crop&w=1200&q=80',
+     140, 0, 1, NULL, '3573b512220120748bf06e31d6dd3eb06593acd189c0b10193d8b8352ec4e2a6');
+END
+
 -- ĐỒNG BỘ CẬP NHẬT NHIỀU ẢNH THỰC TẾ CHO CÁC TIN HIỆN CÓ
 UPDATE Listings 
 SET ImageUrls = 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1600566753376-12c8ab7fb75b?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1600573472591-ee6b68d14c68?auto=format&fit=crop&w=1200&q=80'
@@ -437,85 +520,40 @@ UPDATE Listings
 SET ImageUrls = 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1497215728101-856f4ea42174?auto=format&fit=crop&w=1200&q=80'
 WHERE Title LIKE N'%Shophouse chân đế%';
 
-    (N'Biệt thự Đảo Ecopark Grand The Island ven hồ sinh thái',
-     N'Tuyệt tác biệt thự ven hồ sinh thái Ecopark Grand. Diện tích 300m2, thiết kế 3 tầng phong cách Châu Âu hiện đại, sân vườn riêng biệt, bể bơi vô cực ngắm hồ. Sổ đỏ lâu dài.',
-     32000000000, 300, 5, 6, N'Khu đô thị Ecopark, Phụng Công', N'Hưng Yên', N'Văn Giang', N'Đông Nam', 'Sale', 'Approved', @SellerId, GETDATE(), GETDATE(),
-     'https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1600566753376-12c8ab7fb75b?auto=format&fit=crop&w=1200&q=80',
-     185, 1, 1, DATEADD(DAY, 5, GETDATE())),
+-- CẬP NHẬT MÃ ĐỊNH DANH PROPERTYFINGERPRINT CHO CÁC TIN MẪU (ĐẶC BIỆT 2 CẶP TRÙNG LẶP ĐỂ TEST)
+UPDATE Listings SET PropertyFingerprint = 'edc5a34ab1cb6eb2ebe864d17cc943ca057198656d22fb255ffa0c6735c1b425' WHERE Title LIKE N'%Landmark 81%' AND Area = 78.5;
+UPDATE Listings SET PropertyFingerprint = 'd09b570d85b56103270d3ec6b5b1636dbb34f5ee28f59e73cc2634a08c33de89' WHERE Title LIKE N'%DCapitale%';
+UPDATE Listings SET PropertyFingerprint = '7fe58d22d98218805c13c958b99bdb8f53c763c2bf5421a7fb0fa091dc7aec35' WHERE Title LIKE N'%Riverside%';
+UPDATE Listings SET PropertyFingerprint = '24adb5c583077339edac393938bbd7671c0582472780b91fffd9268ab8f93cad' WHERE Title LIKE N'%Duplex Thảo Điền%';
+UPDATE Listings SET PropertyFingerprint = 'cc89959a4b2a852e73ddbc56272a4d0c521470650db78a7f6a998de9d3cd9277' WHERE Title LIKE N'%Nguyễn Văn Linh%';
+UPDATE Listings SET PropertyFingerprint = '6d9d5b8800bcb70fd0e727e71765e84ede9b28c693281689d1e8744f62ee0815' WHERE Title LIKE N'%Cầu Giấy%';
+UPDATE Listings SET PropertyFingerprint = 'c39bf01061f352c54ae5c919e120b76fbb497f135f4ade2bb2aa6a4b5e108bb6' WHERE Title LIKE N'%Smart City%';
+UPDATE Listings SET PropertyFingerprint = '7a9580c4e5ed7f571599ae4dd4d35fa4f948abd777ece07b6b2c44cf8de88b3c' WHERE Title LIKE N'%Shophouse chân đế%';
+UPDATE Listings SET PropertyFingerprint = '095413c5fbdb6eb6ecaae3867d8e3a3e458bcbbd1e57e2653267acca20e5d58c' WHERE Title LIKE N'%Ecopark Grand%';
+UPDATE Listings SET PropertyFingerprint = 'd4520f9ae85a9a1e5ee1a4de8457210d1296b462bacae1792792f362c74afde2' WHERE Title LIKE N'%The Metropole%';
+UPDATE Listings SET PropertyFingerprint = 'e1a7ede873b149b386afb2e7bf99729f7944f494db64ec1f7344def40c360052' WHERE Title LIKE N'%Gamuda Gardens%';
+UPDATE Listings SET PropertyFingerprint = '5fa5d56ad5eb5f92a4e1a9e7eb36f260ad55d75862b745331e5ec040ff84039f' WHERE Title LIKE N'%Masteri Centre Point%';
+UPDATE Listings SET PropertyFingerprint = '78fce931ec6633b7e9a8e20c2495d09196a4712dfc07522f7962ff340ab962f9' WHERE Title LIKE N'%KCN VSIP 1%';
+UPDATE Listings SET PropertyFingerprint = 'eada5e1e2f565424ab406ffc1a72aeeab7b11dc79038195f7841ff8d61112a84' WHERE Title LIKE N'%Thái Hà%';
+UPDATE Listings SET PropertyFingerprint = '8abd035858f4442324f0ec7b99aec986930e0f0ca356283283fce83bf9254913' WHERE Title LIKE N'%Sky Oasis%';
+UPDATE Listings SET PropertyFingerprint = '9272e693de9aa4bfe673ae719c1cb991dcf20e8b5c1c39d32fe65a24f5f82ac1' WHERE Title LIKE N'%Hòa Xuân%';
+UPDATE Listings SET PropertyFingerprint = '24bd22db8b9f57b317f96a47e2f2859734415e094bd0538f1caee6f0accdc4bf' WHERE Title LIKE N'%Phố Huế%';
+UPDATE Listings SET PropertyFingerprint = '55924c7023fa4aea6cf39ebce238d9dbb65105a98d8a8306356129bb2df8a329' WHERE Title LIKE N'%Ocean Park%';
+UPDATE Listings SET PropertyFingerprint = '694b26a6e3fdbfcccc7be6a9c49bd61676563487443f773ba8f37b6ec9a39f80' WHERE Title LIKE N'%Wilton Tower%';
 
-    (N'Căn hộ The Metropole Thủ Thiêm 2PN view trực diện sông Sài Gòn',
-     N'Cần bán căn hộ cao cấp The Metropole Thủ Thiêm phân khu The Opera Residence. Tầng cao view Panorama trực diện sông Sài Gòn và Bitexco, nội thất bàn giao ngoại nhập cao cấp.',
-     11500000000, 85, 2, 2, N'Khu đô thị mới Thủ Thiêm, An Khánh', N'Hồ Chí Minh', N'Thành phố Thủ Đức', N'Tây Nam', 'Sale', 'Approved', @AgentId, GETDATE(), GETDATE(),
-     'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1512918728675-ed5a9ecdebfd?auto=format&fit=crop&w=1200&q=80',
-     142, 1, 1, DATEADD(DAY, 4, GETDATE())),
-
-    (N'Nhà phố liền kề Gamuda Gardens Hoàng Mai đầy đủ nội thất gỗ lim',
-     N'Nhà xây 4 tầng chắc chắn, diện tích đất 118m2, mặt tiền 5.5m. Đường trước nhà 13m ô tô tránh thoải mái, tiện ích club house, bể bơi Olympic, trường quốc tế SIS.',
-     18500000000, 118, 4, 5, N'KĐT Gamuda Gardens, Yên Sở', N'Hà Nội', N'Hoàng Mai', N'Nam', 'Sale', 'Approved', @SellerId, GETDATE(), GETDATE(),
-     'https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&w=1200&q=80',
-     98, 0, 1, NULL),
-
-    (N'Căn hộ Masteri Centre Point Vinhomes Grand Park công viên 36ha',
-     N'Căn 2 phòng ngủ 72m2 tại Masteri Centre Point phân khu compound cao cấp nhất đại đô thị. View trọn đại công viên 36ha và biển hồ cát trắng. Sắp bàn giao nhận nhà ngay.',
-     3850000000, 72, 2, 2, N'Khu đô thị Vinhomes Grand Park, Long Thạnh Mỹ', N'Hồ Chí Minh', N'Thành phố Thủ Đức', N'Đông', 'Sale', 'Approved', @AgentId, GETDATE(), GETDATE(),
-     'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1200&q=80',
-     115, 0, 1, NULL),
-
-    (N'Cho thuê Căn hộ Duplex DCapitale Trần Duy Hưng full nội thất Ý',
-     N'Cho thuê căn Duplex thông tầng toà C6 DCapitale Trần Duy Hưng. Thiết kế sang trọng 3 phòng ngủ, kính Low-E full từ sàn tới trần, view hồ công viên Thanh Xuân. Phù hợp chuyên gia nước ngoài.',
-     28000000, 120, 3, 3, N'119 Trần Duy Hưng, Trung Hòa', N'Hà Nội', N'Cầu Giấy', N'Đông Nam', 'Rent', 'Approved', @LandlordId, GETDATE(), GETDATE(),
-     'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80',
-     89, 1, 1, DATEADD(DAY, 3, GETDATE())),
-
-    (N'Cho thuê Nhà xưởng / Kho bãi KCN VSIP 1 Thuận An PCCC chuẩn quốc tế',
-     N'Cho thuê nhà xưởng tiêu chuẩn công nghiệp 1.500m2 tại KCN VSIP 1 Bình Dương. Trạm biến áp riêng 400kVA, trần cao 9m, sàn epoxy tải trọng 5 tấn/m2, hệ thống PCCC tự động nghiệm thu đầy đủ.',
-     65000000, 1500, 0, 4, N'Đại lộ Hữu Nghị, KCN VSIP 1, An Phú', N'Bình Dương', N'Thuận An', N'Bắc', 'Rent', 'Approved', @LandlordId, GETDATE(), GETDATE(),
-     'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1587293852726-70cdb56c2866?auto=format&fit=crop&w=1200&q=80',
-     74, 0, 1, NULL);
-
-    -- 6 TIN CHỜ KIỂM DUYỆT (PENDING) DÀNH CHO ADMIN
-    INSERT INTO Listings (Title, Description, Price, Area, Bedrooms, Bathrooms, Address, City, District, Direction, Type, Status, OwnerId, CreatedAt, UpdatedAt, ImageUrls, ViewCount, IsVip, IsVerified, PriorityTime)
-    VALUES 
-    (N'Bán nhà riêng ngõ 3 tầng phố Thái Hà Đống Đa ngõ thông thoáng',
-     N'Nhà xây khung cột bê tông 3 tầng kiên cố, ngõ 2.5m thông ra Hoàng Cầu, gần các trường đại học lớn. Sổ đỏ vuông vắn cất két sẵn sàng giao dịch.',
-     6200000000, 45, 3, 3, N'Ngõ 117 Thái Hà, Trung Liệt', N'Hà Nội', N'Đống Đa', N'Đông', 'Sale', 'Pending', @SellerId, GETDATE(), GETDATE(),
-     'https://images.unsplash.com/photo-1568605117036-5fe5e7bab0b7?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1200&q=80',
-     0, 0, 1, NULL),
-
-    (N'Căn hộ góc 3PN Sky Oasis Ecopark tầng trung ngắm trọn vịnh đảo',
-     N'Cần bán căn hộ 3 phòng ngủ 2 WC toà S2 Sky Oasis Ecopark. Ban công Đông Nam mát mẻ quanh năm, view trực diện biệt thự đảo Marina và hồ Thiên Nga.',
-     4100000000, 88, 3, 2, N'KĐT Ecopark, Phụng Công', N'Hưng Yên', N'Văn Giang', N'Đông Nam', 'Sale', 'Pending', @AgentId, GETDATE(), GETDATE(),
-     'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=80',
-     0, 0, 1, NULL),
-
-    (N'Bán đất nền dự án KĐT Sinh Thái Hòa Xuân Cẩm Lệ đường 7.5m',
-     N'Lô đất đẹp đường 7.5m vỉa hè mỗi bên 4m, khu dân cư đông đúc trí thức cao. Gần cầu Hòa Xuân, cách siêu thị Metro chỉ 5 phút đi xe.',
-     3450000000, 100, 0, 0, N'Đường Mẹ Thứ, KĐT Nam Hòa Xuân', N'Đà Nẵng', N'Cẩm Lệ', N'Nam', 'Sale', 'Pending', @SellerId, GETDATE(), GETDATE(),
-     'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=1200&q=80',
-     0, 0, 1, NULL),
-
-    (N'Cho thuê Mặt bằng kinh doanh Phố Huế Hai Bà Trưng vị trí đắc địa',
-     N'Mặt tiền 6m vỉa hè rộng 5m để được nhiều xe máy. Phù hợp làm showroom thời trang, nha khoa, văn phòng đại diện hoặc ngân hàng. Hợp đồng dài hạn.',
-     45000000, 90, 1, 2, N'182 Phố Huế, Ngô Thì Nhậm', N'Hà Nội', N'Hai Bà Trưng', N'Tây', 'Rent', 'Pending', @LandlordId, GETDATE(), GETDATE(),
-     'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80',
-     0, 0, 1, NULL),
-
-    (N'Bán căn hộ 1PN+1 Vinhomes Ocean Park Gia Lâm bao phí sang tên',
-     N'Căn hộ 1 phòng ngủ cộng toà S2.05 Vinhomes Ocean Park. Đã có nội thất cơ bản liền tường, ban công Đông Bắc thoáng mát, gần trường học Vinschool.',
-     2150000000, 48, 1, 1, N'KĐT Vinhomes Ocean Park, Đa Tốn', N'Hà Nội', N'Gia Lâm', N'Đông Bắc', 'Sale', 'Pending', @AgentId, GETDATE(), GETDATE(),
-     'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1200&q=80',
-     0, 0, 1, NULL),
-
-    (N'Cho thuê Căn hộ Officetel Wilton Tower Bình Thạnh đầy đủ tiện ích',
-     N'Cho thuê căn officetel vừa ở vừa làm văn phòng công ty. Diện tích 42m2 có sẵn máy lạnh, rèm cửa, bàn làm việc, bảo vệ 24/7 an ninh tuyệt đối.',
-     13500000, 42, 1, 1, N'71/3 Nguyễn Văn Thương, Phường 25', N'Hồ Chí Minh', N'Bình Thạnh', N'Nam', 'Rent', 'Pending', @LandlordId, GETDATE(), GETDATE(),
-     'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=80',
-     0, 0, 1, NULL);
-END
+-- Cập nhật PropertyFingerprint cho 4 cặp BĐS mẫu vừa Bán vừa Cho thuê
+UPDATE Listings SET PropertyFingerprint = 'a932cd33b5fd82976cdea465dd01346a5fca5c0f44b5ec3ed5f213d63e62ef07' WHERE Title LIKE N'%Metropolis%';
+UPDATE Listings SET PropertyFingerprint = '7ef39090bee5cd7d52b68ac89785e89b1bd0f6ae117b4b0f2343d9a32662ca66' WHERE Title LIKE N'%Hai Bà Trưng%' AND City = N'Hồ Chí Minh';
+UPDATE Listings SET PropertyFingerprint = '29f0126ca6bb6a167221a9c75450d5a55dd5c5f573b123b37d46a6d16ee98e2b' WHERE Title LIKE N'%Bạch Đằng%';
+UPDATE Listings SET PropertyFingerprint = '3573b512220120748bf06e31d6dd3eb06593acd189c0b10193d8b8352ec4e2a6' WHERE Title LIKE N'%San Hô%';
+GO
 
 -- 7. DỮ LIỆU MẪU CHO LEADS (CRM KHÁCH HÀNG & LỊCH XEM NHÀ & PHẢN HỒI)
 DECLARE @FirstListingId INT = (SELECT TOP 1 Id FROM Listings WHERE Status = 'Approved' ORDER BY Id ASC);
 DECLARE @SecondListingId INT = (SELECT TOP 1 Id FROM Listings WHERE Status = 'Approved' ORDER BY Id DESC);
+DECLARE @SellerId INT = (SELECT TOP 1 Id FROM Users WHERE Email = 'seller@batdongsan.vn');
+DECLARE @LandlordId INT = (SELECT TOP 1 Id FROM Users WHERE Email = 'landlord@batdongsan.vn');
+DECLARE @AgentId INT = (SELECT TOP 1 Id FROM Users WHERE Email = 'agent@batdongsan.vn');
 IF @FirstListingId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM Leads)
 BEGIN
     INSERT INTO Leads (ListingId, OwnerId, CustomerName, CustomerPhone, CustomerEmail, Notes, Status, ResponseMessage, RespondedAt, CreatedAt)
@@ -581,7 +619,7 @@ BEGIN
      'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=600&q=80',
      'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=600&q=80',
      '0312987654', N'Doanh nghiệp / Hộ kinh doanh', 'Agent', 
-     'BĐS-HN-2024-8899', 'https://images.unsplash.com/photo-1450133064473-71024230f91b?auto=format&fit=crop&w=600&q=80',
+     N'BĐS-HN-2024-8899', 'https://images.unsplash.com/photo-1450133064473-71024230f91b?auto=format&fit=crop&w=600&q=80',
      'PENDING', DATEADD(HOUR, -2, GETDATE()));
 END
 GO
