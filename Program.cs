@@ -75,6 +75,10 @@ using (var scope = app.Services.CreateScope())
     {
         // Tự động tạo Database và các bảng (Users, Listings, Leads, Reports...) nếu chưa tồn tại
         await db.Database.EnsureCreatedAsync();
+
+        // Tự động kiểm tra và thêm các cột mới nếu Database đã tồn tại từ trước (Tránh lỗi Invalid column name 'AvatarUrl', v.v.)
+        await EnsureDatabaseSchemaUpdatedAsync(db);
+
         await DbSeeder.SeedAsync(db);
         Console.ForegroundColor = ConsoleColor.Green;
         Console.WriteLine(">>> [DATABASE OK] Đã kết nối cơ sở dữ liệu và nạp dữ liệu mẫu thành công!");
@@ -164,5 +168,104 @@ static string ResolveSqlConnectionString(IConfiguration config)
     return string.IsNullOrWhiteSpace(configured) 
         ? "Server=.;Database=batdongsan;Trusted_Connection=True;TrustServerCertificate=True;" 
         : configured;
+}
+
+// ====================================================================
+// HÀM TỰ ĐỘNG BỔ SUNG CỘT CÒN THIẾU TRONG DATABASE NẾU ĐÃ TẠO TỪ TRƯỚC
+// (Tự động chữa lành Database, ngăn triệt để lỗi Invalid column name)
+// ====================================================================
+static async Task EnsureDatabaseSchemaUpdatedAsync(AppDbContext db)
+{
+    var alterSql = @"
+        -- 1. BẢNG USERS
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'AvatarUrl')
+            ALTER TABLE Users ADD AvatarUrl NVARCHAR(1000) NULL;
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'RemainingPushes')
+            ALTER TABLE Users ADD RemainingPushes INT NOT NULL DEFAULT 5;
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'CurrentPackage')
+            ALTER TABLE Users ADD CurrentPackage NVARCHAR(100) NULL DEFAULT N'Thành viên thường';
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'IsVerified')
+            ALTER TABLE Users ADD IsVerified BIT NOT NULL DEFAULT 0;
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'KycStatus')
+            ALTER TABLE Users ADD KycStatus NVARCHAR(50) NOT NULL DEFAULT 'None';
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'Phone')
+            ALTER TABLE Users ADD Phone NVARCHAR(50) NULL;
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'PhoneVerified')
+            ALTER TABLE Users ADD PhoneVerified BIT NOT NULL DEFAULT 0;
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'IdCardNumber')
+            ALTER TABLE Users ADD IdCardNumber NVARCHAR(50) NULL;
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'IdCardFront')
+            ALTER TABLE Users ADD IdCardFront NVARCHAR(MAX) NULL;
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'IdCardBack')
+            ALTER TABLE Users ADD IdCardBack NVARCHAR(MAX) NULL;
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'TaxCode')
+            ALTER TABLE Users ADD TaxCode NVARCHAR(50) NULL;
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'TaxType')
+            ALTER TABLE Users ADD TaxType NVARCHAR(50) NULL;
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'BrokerLicenseNumber')
+            ALTER TABLE Users ADD BrokerLicenseNumber NVARCHAR(100) NULL;
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'BrokerLicenseImage')
+            ALTER TABLE Users ADD BrokerLicenseImage NVARCHAR(MAX) NULL;
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'PendingRoles')
+            ALTER TABLE Users ADD PendingRoles NVARCHAR(100) NULL;
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'KycRejectReason')
+            ALTER TABLE Users ADD KycRejectReason NVARCHAR(500) NULL;
+
+        -- 2. BẢNG LISTINGS
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'PriorityTime')
+            ALTER TABLE Listings ADD PriorityTime DATETIME2 NULL;
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'PropertyFingerprint')
+            ALTER TABLE Listings ADD PropertyFingerprint NVARCHAR(200) NULL;
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'RejectReason')
+            ALTER TABLE Listings ADD RejectReason NVARCHAR(500) NULL;
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'ViewCount')
+            ALTER TABLE Listings ADD ViewCount INT NOT NULL DEFAULT 0;
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'IsVip')
+            ALTER TABLE Listings ADD IsVip BIT NOT NULL DEFAULT 0;
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'IsVerified')
+            ALTER TABLE Listings ADD IsVerified BIT NOT NULL DEFAULT 0;
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'Direction')
+            ALTER TABLE Listings ADD Direction NVARCHAR(50) NULL;
+
+        -- 3. BẢNG LEADS
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Leads') AND name = 'ViewingDate')
+            ALTER TABLE Leads ADD ViewingDate DATETIME2 NULL;
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Leads') AND name = 'ResponseNotes')
+            ALTER TABLE Leads ADD ResponseNotes NVARCHAR(MAX) NULL;
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Leads') AND name = 'RespondedAt')
+            ALTER TABLE Leads ADD RespondedAt DATETIME2 NULL;
+    ";
+
+    try
+    {
+        await Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.ExecuteSqlRawAsync(db.Database, alterSql);
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($">>> [SCHEMA SYNC INFO] {ex.Message}");
+    }
 }
 

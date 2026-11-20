@@ -36,7 +36,10 @@
           <span>🛡️</span> <span class="hidden sm:inline">Hệ Thống Quản Trị</span>
         </a>
         <a href="user_profile.html" class="flex items-center gap-1.5 sm:gap-2 bg-gray-50 hover:bg-gray-100 py-1 sm:py-1.5 px-2.5 sm:px-3 rounded-full transition-colors border shrink-0">
-          <div class="w-7 h-7 bg-indigo-600 rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0" id="avatar">U</div>
+          <div class="w-7 h-7 bg-indigo-600 rounded-full overflow-hidden flex items-center justify-center text-white text-xs font-bold shrink-0" id="navAvatarBox">
+            <span id="avatar">U</span>
+            <img id="navAvatarImg" src="" class="w-full h-full object-cover hidden"/>
+          </div>
           <span class="text-xs font-semibold text-gray-700 hidden sm:inline" id="userDisplayName">Tài khoản</span>
           <span class="text-[10px] bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full font-bold uppercase hidden md:inline" id="userRoleBadge"></span>
         </a>
@@ -70,6 +73,49 @@
           <span class="hidden sm:inline">Tìm kiếm</span>
           <span class="sm:hidden font-bold">Tìm</span>
         </button>
+      </div>
+
+      <!-- THANH GỢI Ý TÌM KIẾM NHANH (QUICK FILTER CHIPS) -->
+      <div class="mt-3 pt-3 border-t border-gray-100">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-1.5 text-xs text-gray-500 font-bold">
+            <span class="w-2 h-2 rounded-full bg-indigo-600 animate-pulse"></span>
+            <span>Gợi ý tìm kiếm nhanh:</span>
+          </div>
+          <button id="btnClearQuickChip" onclick="clearQuickFilterChip()" class="text-[11px] text-gray-400 hover:text-red-500 font-semibold hidden flex items-center gap-0.5 cursor-pointer">
+            <span class="material-symbols-outlined text-xs">close</span> Bỏ chọn gợi ý
+          </button>
+        </div>
+        <div class="flex items-center gap-2 overflow-x-auto pb-1.5 no-scrollbar scroll-smooth" id="quickFilterChipsList">
+          <button type="button" onclick="handleQuickFilterChip('vip')" id="chip_vip" 
+            class="quick-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-all cursor-pointer bg-white text-gray-700 border-gray-200 hover:border-indigo-300 hover:bg-indigo-50/40 flex items-center gap-1.5 shadow-xs">
+            <span>⭐</span> BĐS Nổi bật / VIP
+          </button>
+          <button type="button" onclick="handleQuickFilterChip('most_viewed')" id="chip_most_viewed" 
+            class="quick-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-all cursor-pointer bg-white text-gray-700 border-gray-200 hover:border-indigo-300 hover:bg-indigo-50/40 flex items-center gap-1.5 shadow-xs">
+            <span>🔥</span> Xem nhiều nhất
+          </button>
+          <button type="button" onclick="handleQuickFilterChip('hanoi')" id="chip_hanoi" 
+            class="quick-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-all cursor-pointer bg-white text-gray-700 border-gray-200 hover:border-indigo-300 hover:bg-indigo-50/40 flex items-center gap-1.5 shadow-xs">
+            <span>🏛️</span> Nhà đất Hà Nội
+          </button>
+          <button type="button" onclick="handleQuickFilterChip('hcm')" id="chip_hcm" 
+            class="quick-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-all cursor-pointer bg-white text-gray-700 border-gray-200 hover:border-indigo-300 hover:bg-indigo-50/40 flex items-center gap-1.5 shadow-xs">
+            <span>🌆</span> Nhà đất TP.HCM
+          </button>
+          <button type="button" onclick="handleQuickFilterChip('sale_under_5b')" id="chip_sale_under_5b" 
+            class="quick-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-all cursor-pointer bg-white text-gray-700 border-gray-200 hover:border-indigo-300 hover:bg-indigo-50/40 flex items-center gap-1.5 shadow-xs">
+            <span>🏷️</span> Mua bán dưới 5 tỷ
+          </button>
+          <button type="button" onclick="handleQuickFilterChip('rent_under_20m')" id="chip_rent_under_20m" 
+            class="quick-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-all cursor-pointer bg-white text-gray-700 border-gray-200 hover:border-indigo-300 hover:bg-indigo-50/40 flex items-center gap-1.5 shadow-xs">
+            <span>🔑</span> Thuê căn hộ / nhà dưới 20 triệu
+          </button>
+          <button type="button" onclick="handleQuickFilterChip('beds_2_3')" id="chip_beds_2_3" 
+            class="quick-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-all cursor-pointer bg-white text-gray-700 border-gray-200 hover:border-indigo-300 hover:bg-indigo-50/40 flex items-center gap-1.5 shadow-xs">
+            <span>🛏️</span> Từ 2 - 3 Phòng ngủ
+          </button>
+        </div>
       </div>
 
       <!-- Thanh chọn nhanh nhu cầu & Sắp xếp -->
@@ -301,17 +347,69 @@
       </div>
 
       <div class="space-y-4">
-        <!-- Tiêu đề -->
+        <!-- 1. BƯỚC CHỌN LOẠI GIAO DỊCH: 2 TAB LỚN TÁCH BIỆT RÕ RÀNG (SALE & RENT) -->
         <div>
-          <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Tiêu đề tin đăng <span class="text-red-500">*</span></label>
-          <input type="text" id="c_title" placeholder="VD: Bán căn hộ 2PN Vinhomes Central Park view sông Sài Gòn" 
-            class="w-full px-4 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white text-sm font-medium"/>
+          <label class="block text-xs font-bold text-gray-700 uppercase mb-2">
+            Loại giao dịch bất động sản <span class="text-red-500">*</span>
+          </label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="createTypeTabsContainer">
+            <!-- Tab Bán (Sale) -->
+            <button type="button" id="tabCreateSale" onclick="selectCreateType('Sale')"
+              class="create-type-tab relative p-4 rounded-2xl border-2 transition-all flex items-center gap-3.5 cursor-pointer bg-emerald-50 border-emerald-500 text-emerald-950 shadow-sm text-left">
+              <div class="w-12 h-12 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-2xl shadow-sm shrink-0">
+                🏡
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="font-black text-base">Đăng tin Bán</span>
+                  <span id="badgeSaleActive" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600 text-white">Đang chọn</span>
+                </div>
+                <p class="text-xs text-emerald-700 mt-0.5 truncate">Chuyển nhượng nhà phố, căn hộ, biệt thự, đất nền...</p>
+              </div>
+            </button>
+
+            <!-- Tab Cho thuê (Rent) -->
+            <button type="button" id="tabCreateRent" onclick="selectCreateType('Rent')"
+              class="create-type-tab relative p-4 rounded-2xl border-2 transition-all flex items-center gap-3.5 cursor-pointer bg-white border-gray-200 text-gray-600 hover:border-blue-300 hover:bg-blue-50/30 text-left">
+              <div class="w-12 h-12 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center text-2xl shadow-sm shrink-0">
+                🔑
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="font-black text-base text-gray-800">Đăng tin Cho thuê</span>
+                  <span id="badgeRentActive" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-600 text-white hidden">Đang chọn</span>
+                </div>
+                <p class="text-xs text-gray-500 mt-0.5 truncate">Cho thuê căn hộ, nhà nguyên căn, phòng trọ, mặt bằng...</p>
+              </div>
+            </button>
+          </div>
+          <p id="roleTypeWarning" class="text-xs text-amber-700 bg-amber-50 p-2.5 rounded-xl border border-amber-200 mt-2 hidden flex items-center gap-1.5 font-medium">
+            <span class="material-symbols-outlined text-base text-amber-600 shrink-0">info</span>
+            <span id="roleTypeWarningText"></span>
+          </p>
+          <input type="hidden" id="c_type" value="Sale"/>
         </div>
 
-        <!-- Ảnh bất động sản (Hỗ trợ nhiều ảnh) -->
+        <!-- Tiêu đề tin đăng (Bắt buộc 10-200 ký tự) -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-xs font-bold text-gray-700 uppercase">
+              Tiêu đề tin đăng <span class="text-red-500">*</span>
+            </label>
+            <span id="titleCharCount" class="text-[11px] font-semibold text-gray-400">0/200 ký tự (tối thiểu 10)</span>
+          </div>
+          <input type="text" id="c_title" minlength="10" maxlength="200"
+            oninput="document.getElementById('titleCharCount').textContent = this.value.length + '/200 ký tự (tối thiểu 10)';"
+            placeholder="VD: Bán căn hộ 2PN Vinhomes Central Park view sông Sài Gòn thoáng mát" 
+            class="w-full px-4 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white text-sm font-semibold"/>
+        </div>
+
+        <!-- Ảnh bất động sản (Bắt buộc ít nhất 1 ảnh) -->
         <div class="bg-indigo-50/50 p-4 rounded-xl border border-indigo-100">
           <div class="flex items-center justify-between mb-2">
-            <label class="block text-xs font-bold text-indigo-900 uppercase">Hình ảnh bất động sản <span class="text-red-500">* (Bắt buộc tải ảnh)</span></label>
+            <label class="block text-xs font-bold text-indigo-900 uppercase">
+              Hình ảnh bất động sản <span class="text-red-500">* (Bắt buộc tối thiểu 1 ảnh)</span>
+            </label>
             <span id="imageCountBadge" class="text-xs font-bold text-indigo-600 bg-white px-2 py-0.5 rounded-full border border-indigo-200">0 ảnh</span>
           </div>
 
@@ -339,18 +437,13 @@
           </div>
         </div>
 
-        <!-- Hàng 1: Nhu cầu, Loại BĐS, Giá tiền, Diện tích -->
+        <!-- Hàng 1: Loại BĐS, Mức giá (đổi nhãn theo Tab), Diện tích, Hướng nhà -->
         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
           <div>
-            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Nhu cầu</label>
-            <select id="c_type" class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none text-sm font-semibold bg-white">
-              <option value="Sale">Cần bán</option>
-              <option value="Rent">Cho thuê</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Loại bất động sản <span class="text-red-500">*</span></label>
-            <select id="c_category" class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none text-sm font-semibold bg-white">
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">
+              Loại bất động sản <span class="text-red-500">*</span>
+            </label>
+            <select id="c_category" class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none text-sm font-semibold bg-white cursor-pointer">
               <option value="Căn hộ">Căn hộ / Chung cư</option>
               <option value="Nhà phố">Nhà phố / Nhà riêng</option>
               <option value="Biệt thự">Biệt thự cao cấp</option>
@@ -360,23 +453,25 @@
             </select>
           </div>
           <div>
-            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Mức giá (VNĐ) <span class="text-red-500">*</span></label>
-            <input type="number" id="c_price" placeholder="VD: 3500000000" oninput="updatePriceHint(this.value)"
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1" id="lblPrice">
+              Giá bán (VNĐ) <span class="text-red-500">*</span>
+            </label>
+            <input type="number" id="c_price" min="1000000" step="1" placeholder="VD: 3500000000 (tối thiểu 1.000.000)" oninput="updatePriceHint(this.value)"
               class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white text-sm font-semibold"/>
             <p id="priceHint" class="text-xs text-indigo-600 font-semibold mt-1"></p>
           </div>
           <div>
-            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Diện tích (m²)</label>
-            <input type="number" id="c_area" placeholder="VD: 75.5"
-              class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white text-sm font-medium"/>
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">
+              Diện tích (m²) <span class="text-red-500">*</span>
+            </label>
+            <input type="number" id="c_area" min="0.1" step="0.1" placeholder="VD: 75.5 (> 0 m²)"
+              class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white text-sm font-semibold"/>
           </div>
-        </div>
-
-        <!-- Hàng 2: Hướng nhà, Phòng ngủ, Phòng tắm/WC, Dự án -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
           <div>
-            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Hướng nhà (Phong thủy)</label>
-            <select id="c_direction" class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none text-sm bg-white font-medium">
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">
+              Hướng nhà (Tùy chọn)
+            </label>
+            <select id="c_direction" class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none text-sm bg-white font-medium cursor-pointer">
               <option value="">-- Không xác định --</option>
               <option value="Đông">Hướng Đông</option>
               <option value="Tây">Hướng Tây</option>
@@ -388,47 +483,14 @@
               <option value="Tây Bắc">Hướng Tây Bắc</option>
             </select>
           </div>
-          <div>
-            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Số phòng ngủ</label>
-            <input type="number" id="c_bed" placeholder="VD: 2" min="0"
-              class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none text-sm font-medium"/>
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Số phòng tắm/WC</label>
-            <input type="number" id="c_bath" placeholder="VD: 2" min="0"
-              class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none text-sm font-medium"/>
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Dự án (nếu có)</label>
-            <input type="text" id="c_project" placeholder="VD: Vinhomes, Ecopark..."
-              class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none text-sm font-medium"/>
-          </div>
         </div>
 
-        <!-- Hàng 3: Pháp lý, Tình trạng nội thất -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">📑 Giấy tờ pháp lý</label>
-            <select id="c_legal" class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none text-sm bg-white font-medium">
-              <option value="Đã có sổ đỏ / sổ hồng chính chủ">Đã có Sổ đỏ / Sổ hồng chính chủ</option>
-              <option value="Hợp đồng mua bán">Hợp đồng mua bán trực tiếp CĐT</option>
-              <option value="Đang chờ cấp sổ">Đang chờ cấp sổ / Giấy tờ hợp lệ</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">🛋️ Tình trạng nội thất</label>
-            <select id="c_furniture" class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none text-sm bg-white font-medium">
-              <option value="Full nội thất cao cấp">Full nội thất cao cấp (xách vali vào ở ngay)</option>
-              <option value="Nội thất cơ bản">Nội thất cơ bản liền tường</option>
-              <option value="Nhà trống bàn giao thô">Nhà mới / Bàn giao thô nguyên bản</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- Địa chỉ, Tỉnh/Thành, Quận/Huyện -->
+        <!-- Hàng 2: Tỉnh/Thành phố, Quận/Huyện, Địa chỉ chi tiết (Bắt buộc để tạo PropertyFingerprint) -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
-            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">📍 Tỉnh / Thành phố <span class="text-red-500">*</span></label>
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">
+              📍 Tỉnh / Thành phố <span class="text-red-500">*</span>
+            </label>
             <select id="c_city" onchange="handleFormCityChange(this.value)" class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-semibold bg-white cursor-pointer">
               <option value="">-- Chọn Tỉnh / Thành phố --</option>
               <option value="Hà Nội">Hà Nội</option>
@@ -446,22 +508,93 @@
             </select>
           </div>
           <div>
-            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">🏘️ Quận / Huyện <span class="text-red-500">*</span></label>
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">
+              🏘️ Quận / Huyện <span class="text-red-500">*</span>
+            </label>
             <select id="c_district" class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-semibold bg-white cursor-pointer">
               <option value="">-- Vui lòng chọn Tỉnh/Thành trước --</option>
             </select>
           </div>
           <div>
-            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">🏠 Địa chỉ cụ thể / Tên đường</label>
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">
+              🏠 Địa chỉ cụ thể / Tên đường <span class="text-red-500">*</span>
+            </label>
             <input type="text" id="c_address" placeholder="VD: 208 Nguyễn Hữu Cảnh, Phường 22"
-              class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-medium"/>
+              class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-semibold"/>
           </div>
         </div>
 
-        <!-- Mô tả chi tiết -->
+        <!-- Hàng 3: Các trường tùy chọn (Phòng ngủ, Phòng tắm, Dự án) -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">
+              Số phòng ngủ (Tùy chọn, mặc định 0)
+            </label>
+            <input type="number" id="c_bed" placeholder="0" min="0" value="0"
+              class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none text-sm font-medium"/>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">
+              Số phòng tắm/WC (Tùy chọn, mặc định 0)
+            </label>
+            <input type="number" id="c_bath" placeholder="0" min="0" value="0"
+              class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none text-sm font-medium"/>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">
+              Dự án BĐS (Tùy chọn)
+            </label>
+            <input type="text" id="c_project" placeholder="VD: Vinhomes, Ecopark..."
+              class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none text-sm font-medium"/>
+          </div>
+        </div>
+
+        <!-- Hàng 4: Pháp lý & Nội thất (Tùy chọn) -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">📑 Giấy tờ pháp lý (Tùy chọn)</label>
+            <select id="c_legal" class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none text-sm bg-white font-medium cursor-pointer">
+              <option value="Đã có sổ đỏ / sổ hồng chính chủ">Đã có Sổ đỏ / Sổ hồng chính chủ</option>
+              <option value="Hợp đồng mua bán">Hợp đồng mua bán trực tiếp CĐT</option>
+              <option value="Đang chờ cấp sổ">Đang chờ cấp sổ / Giấy tờ hợp lệ</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">🛋️ Tình trạng nội thất (Tùy chọn)</label>
+            <select id="c_furniture" class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none text-sm bg-white font-medium cursor-pointer">
+              <option value="Full nội thất cao cấp">Full nội thất cao cấp (xách vali vào ở ngay)</option>
+              <option value="Nội thất cơ bản">Nội thất cơ bản liền tường</option>
+              <option value="Nhà trống bàn giao thô">Nhà mới / Bàn giao thô nguyên bản</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Tùy chọn Đẩy tin VIP nổi bật (Tùy chọn) -->
+        <div class="p-3.5 bg-amber-50/70 rounded-xl border border-amber-200 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="text-xl">⭐</span>
+            <div>
+              <div class="text-xs font-bold text-gray-900">Đăng tin VIP nổi bật (Tùy chọn)</div>
+              <div class="text-[11px] text-gray-500">Tin VIP được gắn huy hiệu nổi bật và ưu tiên hiển thị ở vị trí hàng đầu</div>
+            </div>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="c_isVip" class="sr-only peer"/>
+            <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+          </label>
+        </div>
+
+        <!-- Mô tả chi tiết (Bắt buộc tối thiểu 30 ký tự) -->
         <div>
-          <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Mô tả chi tiết</label>
-          <textarea id="c_desc" placeholder="Thông tin chi tiết về pháp lý, sổ hồng, tiện ích xung quanh, nội thất..." rows="3"
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-xs font-bold text-gray-700 uppercase">
+              Mô tả chi tiết <span class="text-red-500">*</span>
+            </label>
+            <span id="descCharCount" class="text-[11px] font-semibold text-gray-400">0/30 ký tự tối thiểu</span>
+          </div>
+          <textarea id="c_desc" rows="3" minlength="30"
+            oninput="document.getElementById('descCharCount').textContent = this.value.length + '/30 ký tự tối thiểu';"
+            placeholder="Mô tả thông tin chi tiết về căn nhà, vị trí, tiện ích xung quanh, hiện trạng nội thất, pháp lý sổ hồng... (tối thiểu 30 ký tự)"
             class="w-full px-4 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white text-sm"></textarea>
         </div>
       </div>
@@ -658,6 +791,15 @@
         currentUserKycStatus = u.kycStatus || 'None';
         currentUserIsVerified = Boolean(u.isVerified);
         if (u.role) applyRoleRestrictions(u.role);
+        if (u.avatarUrl) {
+          const navImg = document.getElementById('navAvatarImg');
+          const navTxt = document.getElementById('avatar');
+          if (navImg && navTxt) {
+            navImg.src = u.avatarUrl;
+            navImg.classList.remove('hidden');
+            navTxt.classList.add('hidden');
+          }
+        }
         if (u.fullName) {
           document.getElementById('avatar').textContent = u.fullName[0].toUpperCase();
           document.getElementById('userDisplayName').textContent = u.fullName;
@@ -1339,9 +1481,8 @@
         const l = typeof safeDataStr === 'string' ? JSON.parse(decodeURIComponent(safeDataStr)) : safeDataStr;
         showCreateForm();
 
-        // 1. Gán loại giao dịch đối ứng
-        const typeSelect = document.getElementById('c_type');
-        if (typeSelect) typeSelect.value = targetType;
+        // 1. Gán loại giao dịch đối ứng và chuyển đổi Tab giao diện
+        selectCreateType(targetType);
 
         // 2. Điền thông tin địa chỉ & quận huyện
         const citySelect = document.getElementById('c_city');
@@ -1564,7 +1705,45 @@
       }
     }
 
+    // BIẾN & HÀM ĐIỀU KHIỂN GỢI Ý TÌM KIẾM NHANH (QUICK FILTER CHIPS)
+    let currentQuickChip = null;
+
+    function handleQuickFilterChip(chipKey) {
+      if (currentQuickChip === chipKey) {
+        currentQuickChip = null; // Bấm lại để hủy lọc
+      } else {
+        currentQuickChip = chipKey;
+      }
+      updateQuickFilterChipsUI();
+      executeSearch();
+    }
+
+    function clearQuickFilterChip() {
+      currentQuickChip = null;
+      updateQuickFilterChipsUI();
+      executeSearch();
+    }
+
+    function updateQuickFilterChipsUI() {
+      document.querySelectorAll('.quick-filter-btn').forEach(btn => {
+        btn.className = 'quick-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-all cursor-pointer bg-white text-gray-700 border-gray-200 hover:border-indigo-300 hover:bg-indigo-50/40 flex items-center gap-1.5 shadow-xs';
+      });
+
+      const clearBtn = document.getElementById('btnClearQuickChip');
+      if (currentQuickChip) {
+        const activeBtn = document.getElementById('chip_' + currentQuickChip);
+        if (activeBtn) {
+          activeBtn.className = 'quick-filter-btn px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap border transition-all cursor-pointer bg-gradient-to-r from-indigo-600 to-blue-600 text-white border-indigo-600 shadow-md ring-2 ring-indigo-200 flex items-center gap-1.5 scale-102';
+        }
+        if (clearBtn) clearBtn.classList.remove('hidden');
+      } else {
+        if (clearBtn) clearBtn.classList.add('hidden');
+      }
+    }
+
     function resetFilters() {
+      currentQuickChip = null;
+      updateQuickFilterChipsUI();
       document.getElementById('searchInput').value = '';
       document.getElementById('btnClearSearch').classList.add('hidden');
       document.getElementById('f_city').value = '';
@@ -1602,41 +1781,90 @@
     async function executeSearch() {
       updateFilterUI();
       const keyword = document.getElementById('searchInput')?.value?.trim() || '';
-      const city = document.getElementById('f_city')?.value?.trim() || '';
+      let city = document.getElementById('f_city')?.value?.trim() || '';
       const category = document.getElementById('f_category')?.value?.trim() || '';
       const direction = document.getElementById('f_direction')?.value?.trim() || '';
       const legal = document.getElementById('f_legal')?.value?.trim() || '';
       const furniture = document.getElementById('f_furniture')?.value?.trim() || '';
       const project = document.getElementById('f_project')?.value?.trim() || '';
-      const sortBy = document.getElementById('sortBy')?.value || 'priority';
+      let sortBy = document.getElementById('sortBy')?.value || 'priority';
 
       const titleEl = document.getElementById('section-title');
       if (titleEl) titleEl.textContent = 'Kết quả tìm kiếm & Lọc bất động sản';
 
       const params = new URLSearchParams();
       if (keyword) params.append('keyword', keyword);
-      if (city) params.append('city', city);
       if (category) params.append('category', category);
-      if (currentFilter) params.append('type', currentFilter === 'Sale' ? 0 : 1);
-      if (selectedMinPrice) params.append('minPrice', selectedMinPrice);
-      if (selectedMaxPrice) params.append('maxPrice', selectedMaxPrice);
-      if (selectedMinArea) params.append('minArea', selectedMinArea);
-      if (selectedMaxArea) params.append('maxArea', selectedMaxArea);
-      if (selectedBeds > 0) params.append('bedrooms', selectedBeds);
-      if (selectedBaths > 0) params.append('bathrooms', selectedBaths);
       if (direction) params.append('direction', direction);
       if (legal) params.append('legal', legal);
       if (furniture) params.append('furniture', furniture);
       if (project) params.append('project', project);
+
+      let effectiveType = currentFilter;
+      let effectiveMinPrice = selectedMinPrice;
+      let effectiveMaxPrice = selectedMaxPrice;
+      let effectiveMinBeds = selectedBeds > 0 ? selectedBeds : null;
+      let effectiveMaxBeds = null;
+      let effectiveIsVip = false;
+
+      // Áp dụng bộ lọc từ Quick Filter Chip
+      if (currentQuickChip === 'vip') {
+        effectiveIsVip = true;
+        params.append('isVip', 'true');
+      } else if (currentQuickChip === 'most_viewed') {
+        sortBy = 'views_desc';
+      } else if (currentQuickChip === 'hanoi') {
+        city = 'Hà Nội';
+      } else if (currentQuickChip === 'hcm') {
+        city = 'Hồ Chí Minh';
+      } else if (currentQuickChip === 'sale_under_5b') {
+        effectiveType = 'Sale';
+        effectiveMaxPrice = 5000000000;
+      } else if (currentQuickChip === 'rent_under_20m') {
+        effectiveType = 'Rent';
+        effectiveMaxPrice = 20000000;
+      } else if (currentQuickChip === 'beds_2_3') {
+        effectiveMinBeds = 2;
+        effectiveMaxBeds = 3;
+        params.append('minBedrooms', '2');
+        params.append('maxBedrooms', '3');
+      }
+
+      if (city) params.append('city', city);
+      if (effectiveType) params.append('type', effectiveType === 'Sale' ? 0 : 1);
+      if (effectiveMinPrice) params.append('minPrice', effectiveMinPrice);
+      if (effectiveMaxPrice) params.append('maxPrice', effectiveMaxPrice);
+      if (selectedMinArea) params.append('minArea', selectedMinArea);
+      if (selectedMaxArea) params.append('maxArea', selectedMaxArea);
+      if (effectiveMinBeds && currentQuickChip !== 'beds_2_3') params.append('bedrooms', effectiveMinBeds);
+      if (selectedBaths > 0) params.append('bathrooms', selectedBaths);
       if (sortBy) params.append('sortBy', sortBy);
 
       // Hàm tiện ích lọc đồng bộ Client-side
       const applyClientFilters = (list) => {
         let res = list || [];
+        if (effectiveIsVip) {
+          res = res.filter(l => l.isVip === true);
+        }
+        if (currentQuickChip === 'hanoi') {
+          res = res.filter(l => (l.city || '').toLowerCase().includes('hà nội'));
+        }
+        if (currentQuickChip === 'hcm') {
+          res = res.filter(l => (l.city || '').toLowerCase().includes('hồ chí minh'));
+        }
+        if (currentQuickChip === 'sale_under_5b') {
+          res = res.filter(l => (l.type === 'Sale' || l.type === 0) && Number(l.price) <= 5000000000);
+        }
+        if (currentQuickChip === 'rent_under_20m') {
+          res = res.filter(l => (l.type === 'Rent' || l.type === 1) && Number(l.price) <= 20000000);
+        }
+        if (currentQuickChip === 'beds_2_3') {
+          res = res.filter(l => (Number(l.bedrooms) || 0) >= 2 && (Number(l.bedrooms) || 0) <= 3);
+        }
         if (selectedBaths > 0) {
           res = res.filter(l => (Number(l.bathrooms) || 0) >= selectedBaths);
         }
-        if (selectedBeds > 0) {
+        if (selectedBeds > 0 && currentQuickChip !== 'beds_2_3') {
           res = res.filter(l => (Number(l.bedrooms) || 0) >= selectedBeds);
         }
         if (category) {
@@ -1654,6 +1882,9 @@
         if (project) {
           const proj = project.toLowerCase();
           res = res.filter(l => ((l.title || '') + ' ' + (l.description || '') + ' ' + (l.address || '')).toLowerCase().includes(proj));
+        }
+        if (sortBy === 'views_desc') {
+          res = [...res].sort((a, b) => (Number(b.viewCount) || 0) - (Number(a.viewCount) || 0));
         }
         return res;
       };
@@ -1684,7 +1915,105 @@
       window.location.href = 'property_detail.html?id=' + id;
     }
 
-    function showCreateForm() {
+        // =========================================================================
+    // QUẢN LÝ TAB LOẠI GIAO DỊCH (BÁN / CHO THUÊ) VÀ PHÂN QUYỀN ROLE
+    // =========================================================================
+    let currentCreateType = 'Sale';
+
+    function initCreateTypeByRole() {
+      const tabSale = document.getElementById('tabCreateSale');
+      const tabRent = document.getElementById('tabCreateRent');
+      const warningEl = document.getElementById('roleTypeWarning');
+      const warningText = document.getElementById('roleTypeWarningText');
+
+      const isSeller = currentUserRole.includes('Seller');
+      const isLandlord = currentUserRole.includes('Landlord');
+      const isAgent = currentUserRole.includes('Agent') || currentUserRole.includes('Broker') || currentUserRole.includes('Admin') || (isSeller && isLandlord);
+
+      if (tabSale) {
+        tabSale.disabled = false;
+        tabSale.classList.remove('opacity-40', 'cursor-not-allowed');
+      }
+      if (tabRent) {
+        tabRent.disabled = false;
+        tabRent.classList.remove('opacity-40', 'cursor-not-allowed');
+      }
+      if (warningEl) warningEl.classList.add('hidden');
+
+      if (isAgent) {
+        // Môi giới / Có cả 2 quyền -> Được phép chọn cả 2 tab tự do
+        selectCreateType(currentCreateType || 'Sale');
+      } else if (isSeller && !isLandlord) {
+        // Chỉ có vai trò Người bán -> Chỉ được chọn Tab Bán
+        if (tabRent) {
+          tabRent.disabled = true;
+          tabRent.classList.add('opacity-40', 'cursor-not-allowed');
+          tabRent.title = 'Tài khoản Người bán chỉ được phép đăng tin Bán';
+        }
+        selectCreateType('Sale');
+        if (warningEl && warningText) {
+          warningText.textContent = 'Tài khoản của bạn là Người bán (Seller) nên chỉ đăng được tin Bán. Để đăng tin Cho thuê, vui lòng nâng cấp/đăng ký tài khoản Cho thuê hoặc Môi giới.';
+          warningEl.classList.remove('hidden');
+        }
+      } else if (isLandlord && !isSeller) {
+        // Chỉ có vai trò Cho thuê -> Chỉ được chọn Tab Cho thuê
+        if (tabSale) {
+          tabSale.disabled = true;
+          tabSale.classList.add('opacity-40', 'cursor-not-allowed');
+          tabSale.title = 'Tài khoản Cho thuê chỉ được phép đăng tin Cho thuê';
+        }
+        selectCreateType('Rent');
+        if (warningEl && warningText) {
+          warningText.textContent = 'Tài khoản của bạn là Người cho thuê (Landlord) nên chỉ đăng được tin Cho thuê. Để đăng tin Bán, vui lòng nâng cấp/đăng ký tài khoản Người bán hoặc Môi giới.';
+          warningEl.classList.remove('hidden');
+        }
+      } else {
+        selectCreateType('Sale');
+      }
+    }
+
+    function selectCreateType(type) {
+      currentCreateType = type;
+      const typeInput = document.getElementById('c_type');
+      if (typeInput) typeInput.value = type;
+
+      const tabSale = document.getElementById('tabCreateSale');
+      const tabRent = document.getElementById('tabCreateRent');
+      const badgeSale = document.getElementById('badgeSaleActive');
+      const badgeRent = document.getElementById('badgeRentActive');
+      const lblPrice = document.getElementById('lblPrice');
+      const inputPrice = document.getElementById('c_price');
+
+      if (type === 'Sale') {
+        if (tabSale) {
+          tabSale.className = 'create-type-tab relative p-4 rounded-2xl border-2 transition-all flex items-center gap-3.5 cursor-pointer bg-emerald-50 border-emerald-500 text-emerald-950 shadow-sm text-left';
+        }
+        if (tabRent) {
+          tabRent.className = 'create-type-tab relative p-4 rounded-2xl border-2 transition-all flex items-center gap-3.5 cursor-pointer bg-white border-gray-200 text-gray-600 hover:border-blue-300 hover:bg-blue-50/30 text-left' + (tabRent.disabled ? ' opacity-40 cursor-not-allowed' : '');
+        }
+        if (badgeSale) badgeSale.classList.remove('hidden');
+        if (badgeRent) badgeRent.classList.add('hidden');
+        if (lblPrice) lblPrice.innerHTML = 'Giá bán (VNĐ) <span class="text-red-500">*</span>';
+        if (inputPrice) inputPrice.placeholder = 'VD: 3500000000 (tối thiểu 1.000.000)';
+      } else {
+        if (tabRent) {
+          tabRent.className = 'create-type-tab relative p-4 rounded-2xl border-2 transition-all flex items-center gap-3.5 cursor-pointer bg-blue-50 border-blue-500 text-blue-950 shadow-sm text-left';
+        }
+        if (tabSale) {
+          tabSale.className = 'create-type-tab relative p-4 rounded-2xl border-2 transition-all flex items-center gap-3.5 cursor-pointer bg-white border-gray-200 text-gray-600 hover:border-emerald-300 hover:bg-emerald-50/30 text-left' + (tabSale.disabled ? ' opacity-40 cursor-not-allowed' : '');
+        }
+        if (badgeRent) badgeRent.classList.remove('hidden');
+        if (badgeSale) badgeSale.classList.add('hidden');
+        if (lblPrice) lblPrice.innerHTML = 'Giá thuê (VNĐ/tháng) <span class="text-red-500">*</span>';
+        if (inputPrice) inputPrice.placeholder = 'VD: 15000000 (tối thiểu 1.000.000)';
+      }
+
+      if (inputPrice && inputPrice.value) {
+        updatePriceHint(inputPrice.value);
+      }
+    }
+
+function showCreateForm() {
       const isPoster = currentUserRole.includes('Seller') || 
                        currentUserRole.includes('Landlord') || 
                        currentUserRole.includes('Agent') || 
@@ -1707,6 +2036,7 @@
       if (form) {
         form.classList.remove('hidden');
         form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        initCreateTypeByRole();
         setTimeout(() => document.getElementById('c_title')?.focus(), 250);
       }
     }
@@ -1798,36 +2128,95 @@
       const msgEl = document.getElementById('create-msg');
       const submitBtn = document.getElementById('btnSubmitListing');
       
+      const currentType = document.getElementById('c_type')?.value || currentCreateType;
       const title = document.getElementById('c_title').value.trim();
       const city = document.getElementById('c_city').value.trim();
+      const district = document.getElementById('c_district').value.trim();
+      const address = document.getElementById('c_address').value.trim();
       const priceRaw = document.getElementById('c_price').value.trim();
       const price = parseFloat(priceRaw);
+      const area = parseFloat(document.getElementById('c_area').value);
+      const customDesc = document.getElementById('c_desc').value.trim();
 
-      if (!title) {
-        alert('⚠️ Vui lòng nhập Tiêu đề tin đăng!');
+      // 1. Kiểm tra Loại giao dịch
+      if (!currentType || (currentType !== 'Sale' && currentType !== 'Rent')) {
+        alert('⚠️ Vui lòng chọn Loại giao dịch (Đăng tin Bán hoặc Đăng tin Cho thuê)!');
+        return;
+      }
+
+      // Phân quyền Role trên client
+      const isSeller = currentUserRole.includes('Seller');
+      const isLandlord = currentUserRole.includes('Landlord');
+      const isAgent = currentUserRole.includes('Agent') || currentUserRole.includes('Broker') || currentUserRole.includes('Admin') || (isSeller && isLandlord);
+      if (!isAgent) {
+        if (isSeller && currentType !== 'Sale') {
+          alert('🚫 Tài khoản Người bán (Seller) chỉ được phép đăng tin Bán!');
+          selectCreateType('Sale');
+          return;
+        }
+        if (isLandlord && currentType !== 'Rent') {
+          alert('🚫 Tài khoản Cho thuê (Landlord) chỉ được phép đăng tin Cho thuê!');
+          selectCreateType('Rent');
+          return;
+        }
+      }
+
+      // 2. Kiểm tra Tiêu đề (10 - 200 ký tự)
+      if (!title || title.length < 10 || title.length > 200) {
+        alert('⚠️ Tiêu đề tin đăng bắt buộc phải từ 10 đến 200 ký tự (Hiện có ' + (title ? title.length : 0) + ' ký tự)!');
         document.getElementById('c_title').focus();
         return;
       }
-      if (!priceRaw || isNaN(price) || price <= 0) {
-        alert('⚠️ Vui lòng nhập Giá bất động sản hợp lệ (chỉ nhập số)!');
-        document.getElementById('c_price').focus();
-        return;
-      }
+
+      // 3. Kiểm tra Tỉnh/Thành phố & Quận/Huyện
       if (!city) {
-        alert('⚠️ Vui lòng chọn Tỉnh/Thành phố!');
+        alert('⚠️ Vui lòng chọn Tỉnh / Thành phố!');
         document.getElementById('c_city').focus();
         return;
       }
-      const district = document.getElementById('c_district').value.trim();
       if (!district) {
-        alert('⚠️ Vui lòng chọn Quận/Huyện!');
+        alert('⚠️ Vui lòng chọn Quận / Huyện!');
         document.getElementById('c_district').focus();
         return;
       }
 
-      if (!uploadedImagesList || uploadedImagesList.length === 0) {
-        alert('⚠️ Vui lòng tải lên hoặc cung cấp ít nhất 1 hình ảnh thực tế của bất động sản! Tin đăng bắt buộc phải có ảnh.');
-        document.getElementById('c_image_file')?.focus();
+      // 4. Kiểm tra Địa chỉ chi tiết (số nhà, tên đường/dự án)
+      if (!address) {
+        alert('⚠️ Vui lòng nhập Địa chỉ chi tiết (số nhà, tên đường, khu dân cư hoặc dự án) để định danh chính xác bất động sản!');
+        document.getElementById('c_address').focus();
+        return;
+      }
+
+      // 5. Kiểm tra Mức giá (số nguyên >= 1.000.000 VNĐ)
+      if (!priceRaw || isNaN(price) || price < 1000000 || price % 1 !== 0) {
+        alert('⚠️ Mức giá phải là số nguyên tối thiểu từ 1.000.000 VNĐ trở lên!');
+        document.getElementById('c_price').focus();
+        return;
+      }
+
+      // 6. Kiểm tra Diện tích (số > 0 m²)
+      if (isNaN(area) || area <= 0) {
+        alert('⚠️ Diện tích bất động sản bắt buộc phải lớn hơn 0 m²!');
+        document.getElementById('c_area').focus();
+        return;
+      }
+
+      // 7. Kiểm tra Mô tả chi tiết (tối thiểu 30 ký tự)
+      if (!customDesc || customDesc.length < 30) {
+        alert('⚠️ Nội dung mô tả chi tiết bắt buộc phải có tối thiểu 30 ký tự để cung cấp đủ thông tin cho người xem (Hiện có ' + (customDesc ? customDesc.length : 0) + ' ký tự)!');
+        document.getElementById('c_desc').focus();
+        return;
+      }
+
+      // 8. BẮT BUỘC ÍT NHẤT 1 ẢNH THỰC TẾ
+      const rawImageVal = document.getElementById('c_image').value.trim();
+      const finalImages = (uploadedImagesList && uploadedImagesList.length > 0)
+        ? uploadedImagesList.join(',')
+        : rawImageVal;
+
+      if (!finalImages) {
+        alert('⚠️ Tin đăng bắt buộc phải có ít nhất 1 hình ảnh thực tế của bất động sản!\nVui lòng tải ảnh lên từ máy tính hoặc dán link ảnh trực tiếp.');
+        document.getElementById('imageFileInput')?.focus();
         return;
       }
 
@@ -1851,7 +2240,6 @@
         const furniture = document.getElementById('c_furniture')?.value || '';
         const project = document.getElementById('c_project')?.value?.trim() || '';
 
-        const customDesc = document.getElementById('c_desc').value.trim();
         const detailsList = [];
         if (category) detailsList.push(`• Loại BĐS: ${category}`);
         if (legal) detailsList.push(`• Pháp lý: ${legal}`);
@@ -1872,20 +2260,21 @@
           body: JSON.stringify({
             title: title,
             description: fullDesc,
-            type: document.getElementById('c_type').value,
+            type: currentType,
             category: category,
             legal: legal,
             furniture: furniture,
             project: project,
             price: price,
-            address: document.getElementById('c_address').value.trim(),
+            address: address,
             city: city,
-            district: document.getElementById('c_district').value.trim(),
-            direction: document.getElementById('c_direction').value,
-            area: parseFloat(document.getElementById('c_area').value) || 0,
+            district: district,
+            direction: document.getElementById('c_direction').value || '',
+            area: area,
             bedrooms: parseInt(document.getElementById('c_bed').value) || 0,
             bathrooms: parseInt(document.getElementById('c_bath').value) || 0,
-            imageUrls: document.getElementById('c_image').value.trim()
+            imageUrls: finalImages,
+            isVip: document.getElementById('c_isVip')?.checked || false
           })
         });
 
@@ -1902,11 +2291,14 @@
           document.getElementById('c_city').value = '';
           handleFormCityChange('');
           document.getElementById('c_area').value = '';
-          document.getElementById('c_bed').value = '';
-          document.getElementById('c_bath').value = '';
+          document.getElementById('c_bed').value = '0';
+          document.getElementById('c_bath').value = '0';
           document.getElementById('c_image').value = '';
           document.getElementById('c_direction').value = '';
           if (document.getElementById('c_project')) document.getElementById('c_project').value = '';
+          if (document.getElementById('c_isVip')) document.getElementById('c_isVip').checked = false;
+          if (document.getElementById('titleCharCount')) document.getElementById('titleCharCount').textContent = '0/200 ký tự (tối thiểu 10)';
+          if (document.getElementById('descCharCount')) document.getElementById('descCharCount').textContent = '0 ký tự (tối thiểu 30)';
           document.getElementById('priceHint').textContent = '';
           uploadedImagesList = [];
           updateImageGalleryPreview();

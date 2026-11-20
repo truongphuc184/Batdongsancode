@@ -151,6 +151,9 @@ public class ListingsController : ControllerBase
         [FromQuery] string? legal,
         [FromQuery] string? furniture,
         [FromQuery] string? project,
+        [FromQuery] bool? isVip,
+        [FromQuery] int? minBedrooms,
+        [FromQuery] int? maxBedrooms,
         [FromQuery] string? sortBy)
     {
         var query = _context.Listings
@@ -172,6 +175,9 @@ public class ListingsController : ControllerBase
         if (type.HasValue)
             query = query.Where(l => l.Type == type.Value);
 
+        if (isVip.HasValue && isVip.Value)
+            query = query.Where(l => l.IsVip == true);
+
         if (minPrice.HasValue && minPrice.Value > 0)
             query = query.Where(l => l.Price >= minPrice.Value);
 
@@ -186,6 +192,12 @@ public class ListingsController : ControllerBase
 
         if (bedrooms.HasValue && bedrooms.Value > 0)
             query = query.Where(l => (l.Bedrooms ?? 0) >= bedrooms.Value);
+
+        if (minBedrooms.HasValue && minBedrooms.Value > 0)
+            query = query.Where(l => (l.Bedrooms ?? 0) >= minBedrooms.Value);
+
+        if (maxBedrooms.HasValue && maxBedrooms.Value > 0)
+            query = query.Where(l => (l.Bedrooms ?? 0) <= maxBedrooms.Value);
 
         if (bathrooms.HasValue && bathrooms.Value > 0)
             query = query.Where(l => (l.Bathrooms ?? 0) >= bathrooms.Value);
@@ -221,9 +233,21 @@ public class ListingsController : ControllerBase
         return Ok(DeduplicateAndMap(results, sortBy));
     }
 
-    // 3. Xem chi tiết BĐS + Tăng lượt xem (view_count = view_count + 1)
+    // 3.0 API Tăng lượt xem tin đăng (Được gọi có kiểm soát từ Frontend theo Session để chống spam F5)
+    [HttpPost("{id}/view")]
+    public async Task<IActionResult> IncrementViewCount(int id)
+    {
+        var listing = await _context.Listings.FindAsync(id);
+        if (listing == null) return NotFound(new { message = "Không tìm thấy bất động sản" });
+
+        listing.ViewCount = (listing.ViewCount ?? 0) + 1;
+        await _context.SaveChangesAsync();
+        return Ok(new { success = true, viewCount = listing.ViewCount });
+    }
+
+    // 3. Xem chi tiết BĐS (hỗ trợ cờ countView, mặc định false để tránh F5 spam viewCount)
     [HttpGet("{id}")]
-    public async Task<IActionResult> GetById(int id)
+    public async Task<IActionResult> GetById(int id, [FromQuery] bool countView = false)
     {
         var listing = await _context.Listings
             .Include(l => l.Owner)
@@ -231,9 +255,12 @@ public class ListingsController : ControllerBase
 
         if (listing == null) return NotFound(new { message = "Không tìm thấy bất động sản" });
 
-        // Tăng viewCount
-        listing.ViewCount = (listing.ViewCount ?? 0) + 1;
-        await _context.SaveChangesAsync();
+        // Tăng viewCount có kiểm soát (chống thao túng F5 ảo)
+        if (countView)
+        {
+            listing.ViewCount = (listing.ViewCount ?? 0) + 1;
+            await _context.SaveChangesAsync();
+        }
 
         // Lấy danh sách các tin đăng khác của cùng BĐS (cùng PropertyFingerprint, khác Id, Status = Approved)
         var otherListings = new List<object>();
@@ -317,6 +344,66 @@ public class ListingsController : ControllerBase
             OtherListings = otherListings,
             CounterpartListing = counterpartListing
         });
+    }
+
+    // 3.1 Gợi ý Bất động sản tương tự (GET /api/listings/{id}/similar)
+    [HttpGet("{id}/similar")]
+    public async Task<IActionResult> GetSimilar(int id)
+    {
+        var current = await _context.Listings.FindAsync(id);
+        if (current == null) return NotFound(new { message = "Không tìm thấy bất động sản" });
+
+        var currentPrice = current.Price;
+        var currentArea = current.Area ?? 0;
+        var currentCity = (current.City ?? "").Trim().ToLower();
+        var currentDistrict = (current.District ?? "").Trim().ToLower();
+
+        // 1. Bắt buộc cùng Type (Sale hoặc Rent), cùng City, Status = Approved, loại trừ chính tin hiện tại Id != id
+        var query = _context.Listings
+            .Include(l => l.Owner)
+            .Where(l => l.Status == ListingStatus.Approved 
+                     && l.Id != id 
+                     && l.Type == current.Type);
+
+        // 2. Loại trừ các tin có cùng PropertyFingerprint nếu khác null
+        if (!string.IsNullOrWhiteSpace(current.PropertyFingerprint))
+        {
+            query = query.Where(l => l.PropertyFingerprint != current.PropertyFingerprint);
+        }
+
+        var candidateList = await query.ToListAsync();
+
+        // Lọc theo City (case-insensitive)
+        candidateList = candidateList
+            .Where(l => (l.City ?? "").Trim().ToLower() == currentCity)
+            .ToList();
+
+        // 3. Ưu tiên cùng District (Quận/Huyện), sắp xếp theo ABS(Price - currentPrice) và ABS(Area - currentArea)
+        var sameDistrict = candidateList
+            .Where(l => !string.IsNullOrWhiteSpace(l.District) && l.District.Trim().ToLower() == currentDistrict)
+            .OrderBy(l => Math.Abs(l.Price - currentPrice))
+            .ThenBy(l => Math.Abs((l.Area ?? 0) - currentArea))
+            .ThenByDescending(l => l.IsVip ?? false)
+            .ToList();
+
+        var result = new List<Listing>(sameDistrict.Take(4));
+
+        // 4. Nếu cùng quận không đủ 4 tin, tự động lấy thêm các tin cùng City và cùng Type có giá gần nhất để bù cho đủ 4 thẻ
+        if (result.Count < 4)
+        {
+            var remainingCount = 4 - result.Count;
+            var otherDistricts = candidateList
+                .Where(l => string.IsNullOrWhiteSpace(l.District) || l.District.Trim().ToLower() != currentDistrict)
+                .OrderBy(l => Math.Abs(l.Price - currentPrice))
+                .ThenBy(l => Math.Abs((l.Area ?? 0) - currentArea))
+                .ThenByDescending(l => l.IsVip ?? false)
+                .Take(remainingCount)
+                .ToList();
+
+            result.AddRange(otherDistricts);
+        }
+
+        return Ok(result.Select(l => MapToListingDto(l)));
     }
 
     // 4. Lấy danh sách tin của chính người đăng (Người bán/Cho thuê/Môi giới)
@@ -433,9 +520,10 @@ public class ListingsController : ControllerBase
         var listing = await _context.Listings.FindAsync(id);
         if (listing == null) return NotFound();
 
-        var reason = !string.IsNullOrWhiteSpace(req?.Reason) 
-            ? req.Reason.Trim() 
-            : "Không đạt tiêu chuẩn kiểm duyệt nội dung của sàn";
+        if (string.IsNullOrWhiteSpace(req?.Reason))
+            return BadRequest(new { message = "Vui lòng nhập lý do từ chối tin đăng!" });
+
+        var reason = req.Reason.Trim();
 
         listing.Status = ListingStatus.Rejected;
         listing.RejectReason = reason;
@@ -575,10 +663,55 @@ public class ListingsController : ControllerBase
     [Authorize]
     public async Task<IActionResult> Create([FromBody] CreateListingRequest request)
     {
-        if (string.IsNullOrWhiteSpace(request.Title))
-            return BadRequest(new { message = "Tiêu đề không được để trống" });
+        // Hỗ trợ nhận ảnh từ mảng images hoặc chuỗi imageUrls
+        if (string.IsNullOrWhiteSpace(request.ImageUrls) && request.Images.HasValue)
+        {
+            if (request.Images.Value.ValueKind == System.Text.Json.JsonValueKind.Array)
+            {
+                var urls = request.Images.Value.EnumerateArray()
+                    .Select(x => x.GetString())
+                    .Where(s => !string.IsNullOrWhiteSpace(s))
+                    .ToList();
+                if (urls.Count > 0)
+                    request.ImageUrls = string.Join(",", urls);
+            }
+            else if (request.Images.Value.ValueKind == System.Text.Json.JsonValueKind.String)
+            {
+                request.ImageUrls = request.Images.Value.GetString();
+            }
+        }
 
-        // BẮT BUỘC PHẢI CÓ ÍT NHẤT 1 HÌNH ẢNH THỰC TẾ
+        // 1. Kiểm tra Tiêu đề (bắt buộc từ 10 đến 200 ký tự)
+        if (string.IsNullOrWhiteSpace(request.Title) || request.Title.Trim().Length < 10 || request.Title.Trim().Length > 200)
+            return BadRequest(new { message = "Tiêu đề tin đăng bắt buộc phải từ 10 đến 200 ký tự." });
+
+        // 2. Kiểm tra Loại giao dịch
+        if (!Enum.TryParse<PropertyType>(request.Type, true, out var pType))
+            return BadRequest(new { message = "Loại giao dịch không hợp lệ (Bắt buộc là Sale hoặc Rent)." });
+
+        // 3. Kiểm tra Tỉnh/Thành phố & Quận/Huyện
+        if (string.IsNullOrWhiteSpace(request.City))
+            return BadRequest(new { message = "Vui lòng chọn Tỉnh / Thành phố." });
+        if (string.IsNullOrWhiteSpace(request.District))
+            return BadRequest(new { message = "Vui lòng chọn Quận / Huyện." });
+
+        // 4. Kiểm tra Địa chỉ chi tiết (số nhà, tên đường/dự án — bắt buộc để tạo PropertyFingerprint)
+        if (string.IsNullOrWhiteSpace(request.Address))
+            return BadRequest(new { message = "Vui lòng nhập Địa chỉ chi tiết (số nhà, tên đường/khu phố/dự án) để định danh chính xác bất động sản." });
+
+        // 5. Kiểm tra Mức giá (số nguyên >= 1.000.000 VNĐ)
+        if (request.Price < 1000000 || request.Price % 1 != 0)
+            return BadRequest(new { message = "Mức giá phải là số nguyên tối thiểu từ 1.000.000 VNĐ trở lên." });
+
+        // 6. Kiểm tra Diện tích (số > 0 m²)
+        if (request.Area <= 0)
+            return BadRequest(new { message = "Diện tích bất động sản bắt buộc phải lớn hơn 0 m²." });
+
+        // 7. Kiểm tra Mô tả chi tiết (tối thiểu 30 ký tự)
+        if (string.IsNullOrWhiteSpace(request.Description) || request.Description.Trim().Length < 30)
+            return BadRequest(new { message = "Nội dung mô tả chi tiết bắt buộc phải có tối thiểu 30 ký tự để cung cấp đủ thông tin cho người xem." });
+
+        // 8. BẮT BUỘC PHẢI CÓ ÍT NHẤT 1 HÌNH ẢNH THỰC TẾ
         if (string.IsNullOrWhiteSpace(request.ImageUrls))
             return BadRequest(new { message = "Vui lòng tải lên ít nhất 1 hình ảnh thực tế của bất động sản. Tin đăng bắt buộc phải có ảnh!" });
 
@@ -598,12 +731,35 @@ public class ListingsController : ControllerBase
             });
         }
 
-        bool canPost = user.Role.HasFlag(Role.Seller) || user.Role.HasFlag(Role.Landlord) || user.Role.HasFlag(Role.Agent);
+        bool isAgent = user.Role.HasFlag(Role.Agent);
+        bool isSeller = user.Role.HasFlag(Role.Seller);
+        bool isLandlord = user.Role.HasFlag(Role.Landlord);
+        bool canPost = isSeller || isLandlord || isAgent;
         if (!canPost)
         {
             return StatusCode(403, new { 
                 message = "Tài khoản của bạn chưa có quyền đăng tin. Vui lòng vào Hồ sơ cá nhân chọn vai trò Người bán, Cho thuê hoặc Môi giới để đăng tin bất động sản!" 
             });
+        }
+
+        // PHÂN QUYỀN THEO ROLE CHO LOẠI GIAO DỊCH (TYPE):
+        // - Seller: chỉ đăng được tin Bán (Sale)
+        // - Landlord: chỉ đăng được tin Cho thuê (Rent)
+        // - Agent / composite roles: đăng được cả 2
+        if (!isAgent)
+        {
+            if (pType == PropertyType.Sale && !isSeller)
+            {
+                return StatusCode(403, new { 
+                    message = "Tài khoản của bạn chỉ có quyền Cho thuê (Landlord). Để đăng tin Bán, vui lòng vào Hồ sơ đăng ký thêm vai trò Người bán hoặc Môi giới!" 
+                });
+            }
+            if (pType == PropertyType.Rent && !isLandlord)
+            {
+                return StatusCode(403, new { 
+                    message = "Tài khoản của bạn chỉ có quyền Người bán (Seller). Để đăng tin Cho thuê, vui lòng vào Hồ sơ đăng ký thêm vai trò Cho thuê hoặc Môi giới!" 
+                });
+            }
         }
 
         // BẮT BUỘC ĐÃ HOÀN TẤT XÁC MINH DANH TÍNH (KYC) ĐỐI VỚI VAI TRÒ ĐĂNG TIN
@@ -614,9 +770,6 @@ public class ListingsController : ControllerBase
                 message = "Tài khoản chưa hoàn tất xác minh danh tính (KYC). Vui lòng gửi hồ sơ xác thực CCCD & SĐT để Ban quản trị phê duyệt trước khi tạo tin đăng mới!" 
             });
         }
-
-        if (!Enum.TryParse<PropertyType>(request.Type, true, out var pType))
-            pType = PropertyType.Sale;
 
         // Sinh mã PropertyFingerprint định danh thực thể BĐS (dùng chung cho cả Bán và Thuê)
         var fingerprint = PropertyFingerprintHelper.GenerateFingerprint(
@@ -661,6 +814,26 @@ public class ListingsController : ControllerBase
             desc = desc + (string.IsNullOrWhiteSpace(desc) ? "" : "\n\n") + "[Thông tin chi tiết]: " + string.Join(" • ", extraDetails);
         }
 
+        bool isVipRequested = request.IsVip ?? false;
+        DateTime? priorityTime = null;
+
+        if (isVipRequested)
+        {
+            if (role != "Admin")
+            {
+                if (user.RemainingPushes <= 0)
+                {
+                    return BadRequest(new 
+                    { 
+                        code = "OUT_OF_PUSHES", 
+                        message = "Bạn đã bật tùy chọn tin VIP nhưng tài khoản đã hết lượt đẩy tin. Vui lòng tắt tùy chọn VIP hoặc nạp thêm lượt đẩy!" 
+                    });
+                }
+                user.RemainingPushes -= 1;
+            }
+            priorityTime = DateTime.UtcNow;
+        }
+
         var listing = new Listing
         {
             Title = request.Title.Trim(),
@@ -677,7 +850,8 @@ public class ListingsController : ControllerBase
             ImageUrls = request.ImageUrls ?? "",
             Status = initialStatus,
             ViewCount = 0,
-            IsVip = false,
+            IsVip = isVipRequested,
+            PriorityTime = priorityTime,
             IsVerified = false,
             PropertyFingerprint = fingerprint,
             OwnerId = userId.Value,
@@ -700,10 +874,37 @@ public class ListingsController : ControllerBase
     [Authorize]
     public async Task<IActionResult> Update(int id, [FromBody] CreateListingRequest request)
     {
-        if (string.IsNullOrWhiteSpace(request.Title))
-            return BadRequest(new { message = "Tiêu đề không được để trống" });
+        // 1. Kiểm tra Tiêu đề (bắt buộc từ 10 đến 200 ký tự)
+        if (string.IsNullOrWhiteSpace(request.Title) || request.Title.Trim().Length < 10 || request.Title.Trim().Length > 200)
+            return BadRequest(new { message = "Tiêu đề tin đăng bắt buộc phải từ 10 đến 200 ký tự." });
 
-        // BẮT BUỘC PHẢI CÓ ÍT NHẤT 1 HÌNH ẢNH THỰC TẾ
+        // 2. Kiểm tra Loại giao dịch
+        if (!Enum.TryParse<PropertyType>(request.Type, true, out var pType))
+            return BadRequest(new { message = "Loại giao dịch không hợp lệ (Bắt buộc là Sale hoặc Rent)." });
+
+        // 3. Kiểm tra Tỉnh/Thành phố & Quận/Huyện
+        if (string.IsNullOrWhiteSpace(request.City))
+            return BadRequest(new { message = "Vui lòng chọn Tỉnh / Thành phố." });
+        if (string.IsNullOrWhiteSpace(request.District))
+            return BadRequest(new { message = "Vui lòng chọn Quận / Huyện." });
+
+        // 4. Kiểm tra Địa chỉ chi tiết (số nhà, tên đường/dự án)
+        if (string.IsNullOrWhiteSpace(request.Address))
+            return BadRequest(new { message = "Vui lòng nhập Địa chỉ chi tiết (số nhà, tên đường/khu phố/dự án) để định danh chính xác bất động sản." });
+
+        // 5. Kiểm tra Mức giá (số nguyên >= 1.000.000 VNĐ)
+        if (request.Price < 1000000 || request.Price % 1 != 0)
+            return BadRequest(new { message = "Mức giá phải là số nguyên tối thiểu từ 1.000.000 VNĐ trở lên." });
+
+        // 6. Kiểm tra Diện tích (số > 0 m²)
+        if (request.Area <= 0)
+            return BadRequest(new { message = "Diện tích bất động sản bắt buộc phải lớn hơn 0 m²." });
+
+        // 7. Kiểm tra Mô tả chi tiết (tối thiểu 30 ký tự)
+        if (string.IsNullOrWhiteSpace(request.Description) || request.Description.Trim().Length < 30)
+            return BadRequest(new { message = "Nội dung mô tả chi tiết bắt buộc phải có tối thiểu 30 ký tự để cung cấp đủ thông tin cho người xem." });
+
+        // 8. BẮT BUỘC PHẢI CÓ ÍT NHẤT 1 HÌNH ẢNH THỰC TẾ
         if (string.IsNullOrWhiteSpace(request.ImageUrls))
             return BadRequest(new { message = "Vui lòng tải lên ít nhất 1 hình ảnh thực tế của bất động sản. Tin đăng bắt buộc phải có ảnh!" });
 
@@ -728,8 +929,25 @@ public class ListingsController : ControllerBase
             });
         }
 
-        if (!Enum.TryParse<PropertyType>(request.Type, true, out var pType))
-            pType = PropertyType.Sale;
+        bool isAgent = user.Role.HasFlag(Role.Agent);
+        bool isSeller = user.Role.HasFlag(Role.Seller);
+        bool isLandlord = user.Role.HasFlag(Role.Landlord);
+
+        if (!isAgent)
+        {
+            if (pType == PropertyType.Sale && !isSeller)
+            {
+                return StatusCode(403, new { 
+                    message = "Tài khoản của bạn chỉ có quyền Cho thuê (Landlord). Không thể chuyển tin sang Bán!" 
+                });
+            }
+            if (pType == PropertyType.Rent && !isLandlord)
+            {
+                return StatusCode(403, new { 
+                    message = "Tài khoản của bạn chỉ có quyền Người bán (Seller). Không thể chuyển tin sang Cho thuê!" 
+                });
+            }
+        }
 
         // Sinh mã PropertyFingerprint định danh thực thể BĐS
         // Sinh mã PropertyFingerprint định danh thực thể BĐS (dùng chung cho cả Bán và Thuê)
@@ -786,8 +1004,9 @@ public class ListingsController : ControllerBase
         }
         listing.Description = desc;
 
-        // Nếu tin từng bị từ chối (Rejected), khi chủ tin cập nhật lại sẽ chuyển về Chờ duyệt (Pending) để Admin thẩm định lại
-        if (listing.Status == ListingStatus.Rejected)
+        // Nếu người dùng chỉnh sửa nội dung/giá/địa chỉ của tin (dù đang Approved hay Rejected),
+        // tự động chuyển trạng thái về Chờ duyệt (Pending) để Ban quản trị kiểm duyệt lại trước khi tiếp tục hiển thị ngoài trang chủ.
+        if (listing.Status == ListingStatus.Approved || listing.Status == ListingStatus.Rejected)
         {
             listing.Status = ListingStatus.Pending;
             listing.RejectReason = null;
@@ -960,6 +1179,10 @@ public class ListingsController : ControllerBase
             {
                 primary = items.OrderByDescending(x => x.Price).First();
             }
+            else if (string.Equals(sortBy, "views_desc", StringComparison.OrdinalIgnoreCase))
+            {
+                primary = items.OrderByDescending(x => x.ViewCount ?? 0).First();
+            }
             else
             {
                 // Thứ tự ưu tiên sẵn có của hệ thống: IsVip DESC -> PriorityTime DESC -> IsVerified DESC -> CreatedAt DESC
@@ -987,6 +1210,7 @@ public class ListingsController : ControllerBase
             "price_desc" => representativeList.OrderByDescending(x => x.Primary.Price),
             "area_desc" => representativeList.OrderByDescending(x => x.Primary.Area ?? 0),
             "newest" => representativeList.OrderByDescending(x => x.Primary.CreatedAt ?? DateTime.MinValue),
+            "views_desc" => representativeList.OrderByDescending(x => x.Primary.ViewCount ?? 0),
             _ => representativeList
                 .OrderByDescending(x => x.Primary.PriorityTime ?? DateTime.MinValue)
                 .ThenByDescending(x => x.Primary.IsVip ?? false)
@@ -1019,10 +1243,12 @@ public class CreateListingRequest
     public int Bedrooms { get; set; }
     public int Bathrooms { get; set; }
     public string? ImageUrls { get; set; }
+    public System.Text.Json.JsonElement? Images { get; set; }
     public string? Category { get; set; }
     public string? Legal { get; set; }
     public string? Furniture { get; set; }
     public string? Project { get; set; }
+    public bool? IsVip { get; set; } = false;
 }
 
 public class RejectRequest

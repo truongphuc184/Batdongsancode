@@ -107,18 +107,28 @@ public class ReportsController : ControllerBase
         if (report == null)
             return NotFound(new { message = "Không tìm thấy báo cáo vi phạm" });
 
-        if (dto.Action == "HideListing")
+        if (dto.Action == "HideListing" || dto.Action == "RejectListing")
         {
             report.Status = "Resolved";
             if (report.Listing != null)
             {
-                report.Listing.Status = ListingStatus.Hidden; // Ẩn tin vi phạm khỏi trang chủ
+                report.Listing.Status = ListingStatus.Rejected; // Gỡ tin vi phạm (chuyển sang Rejected để ẩn khỏi trang chủ)
                 report.Listing.RejectReason = "Tin bị gỡ do vi phạm: " + report.Reason;
+                report.Listing.UpdatedAt = DateTime.UtcNow;
+
+                // Đồng thời giải quyết tất cả các báo cáo Pending khác của cùng listing này
+                var otherReports = await _context.Reports
+                    .Where(r => r.ListingId == report.ListingId && r.Id != report.Id && r.Status == "Pending")
+                    .ToListAsync();
+                foreach (var other in otherReports)
+                {
+                    other.Status = "Resolved";
+                }
             }
         }
         else
         {
-            report.Status = "Dismissed"; // Bác bỏ / Báo cáo không đúng
+            report.Status = "Dismissed"; // Bác bỏ / Bỏ qua báo cáo không đúng
         }
 
         await _context.SaveChangesAsync();

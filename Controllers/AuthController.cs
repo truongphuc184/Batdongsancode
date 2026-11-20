@@ -53,6 +53,7 @@ public class AuthController : ControllerBase
             user.Id, 
             user.Email, 
             user.FullName, 
+            user.AvatarUrl,
             Role = user.Role.ToString(),
             user.IsVerified,
             user.KycStatus,
@@ -116,6 +117,9 @@ public class AuthController : ControllerBase
         if (!string.IsNullOrWhiteSpace(request.FullName))
             user.FullName = request.FullName.Trim();
 
+        if (request.AvatarUrl != null)
+            user.AvatarUrl = string.IsNullOrWhiteSpace(request.AvatarUrl) ? null : request.AvatarUrl.Trim();
+
         if (!string.IsNullOrWhiteSpace(request.NewPassword))
         {
             if (request.NewPassword.Trim().Length < 6)
@@ -128,7 +132,57 @@ public class AuthController : ControllerBase
         return Ok(new 
         { 
             message = "Cập nhật thông tin cá nhân thành công!", 
-            user = new { user.Id, user.Email, user.FullName, Role = user.Role.ToString() } 
+            user = new { user.Id, user.Email, user.FullName, user.AvatarUrl, Role = user.Role.ToString() } 
+        });
+    }
+
+    // Upload ảnh đại diện cá nhân (Hỗ trợ tất cả vai trò: Buyer, Seller, Landlord, Agent, Admin)
+    [HttpPost("avatar")]
+    [Authorize]
+    public async Task<IActionResult> UploadAvatar(IFormFile? file, [FromServices] Batdongsancode.Data.AppDbContext context, [FromServices] Microsoft.AspNetCore.Hosting.IWebHostEnvironment env)
+    {
+        var subClaim = User.FindFirst("sub")?.Value 
+            ?? User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+        if (string.IsNullOrEmpty(subClaim) || !int.TryParse(subClaim, out var userId))
+            return Unauthorized(new { message = "Phiên đăng nhập không hợp lệ" });
+
+        var user = await context.Users.FindAsync(userId);
+        if (user == null)
+            return NotFound(new { message = "Không tìm thấy người dùng" });
+
+        if (file == null || file.Length == 0)
+            return BadRequest(new { message = "Vui lòng chọn file hình ảnh hợp lệ" });
+
+        var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".webp", ".gif" };
+        var ext = System.IO.Path.GetExtension(file.FileName).ToLowerInvariant();
+        if (!allowedExtensions.Contains(ext))
+            return BadRequest(new { message = "Chỉ chấp nhận file ảnh (.jpg, .jpeg, .png, .webp, .gif)" });
+
+        if (file.Length > 5 * 1024 * 1024)
+            return BadRequest(new { message = "Dung lượng ảnh đại diện không được vượt quá 5MB" });
+
+        var webRoot = env.WebRootPath ?? System.IO.Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+        var uploadsDir = System.IO.Path.Combine(webRoot, "uploads", "avatars");
+        if (!System.IO.Directory.Exists(uploadsDir))
+            System.IO.Directory.CreateDirectory(uploadsDir);
+
+        var fileName = $"avatar_{userId}_{DateTime.UtcNow.Ticks}{ext}";
+        var filePath = System.IO.Path.Combine(uploadsDir, fileName);
+
+        using (var stream = new System.IO.FileStream(filePath, System.IO.FileMode.Create))
+        {
+            await file.CopyToAsync(stream);
+        }
+
+        var avatarUrl = $"/uploads/avatars/{fileName}";
+        user.AvatarUrl = avatarUrl;
+        await context.SaveChangesAsync();
+
+        return Ok(new 
+        { 
+            message = "Cập nhật ảnh đại diện thành công!", 
+            avatarUrl = avatarUrl 
         });
     }
 
@@ -289,5 +343,6 @@ public class UpdateProfileRequest
 {
     public string? FullName { get; set; }
     public string? NewPassword { get; set; }
+    public string? AvatarUrl { get; set; }
 }
 

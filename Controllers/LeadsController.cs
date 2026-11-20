@@ -47,6 +47,13 @@ public class LeadsController : ControllerBase
         if (listing == null)
             return NotFound(new { message = "Không tìm thấy bất động sản" });
 
+        // Chặn không cho chủ tin (OwnerId) tự gửi yêu cầu tư vấn/đặt lịch vào chính tin đăng của mình
+        var subClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? User.FindFirst("sub")?.Value;
+        if (int.TryParse(subClaim, out var callerUserId) && listing.OwnerId == callerUserId)
+        {
+            return BadRequest(new { message = "Bạn là người đăng tin bất động sản này, không thể tự gửi yêu cầu tư vấn cho chính mình!" });
+        }
+
         var lead = new Lead
         {
             ListingId = dto.ListingId,

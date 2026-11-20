@@ -26,31 +26,80 @@
   <div class="max-w-4xl lg:max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 sm:mt-6">
     <!-- Profile Card -->
     <div class="bg-white rounded-2xl shadow-sm p-6 text-center">
-      <div class="w-20 h-20 bg-indigo-600 rounded-full flex items-center justify-center mx-auto text-white text-3xl font-bold" id="avatar">U</div>
+      <!-- Avatar with Upload Button -->
+      <div class="relative w-24 h-24 mx-auto">
+        <div id="avatarContainer" class="w-24 h-24 rounded-full overflow-hidden shadow-md border-3 border-indigo-100 flex items-center justify-center bg-indigo-600 text-white text-3xl font-bold cursor-pointer relative group" onclick="document.getElementById('avatarFileInput').click()" title="Bấm để đổi ảnh đại diện">
+          <div id="avatar">U</div>
+          <img id="avatarImg" src="" alt="Avatar" class="w-full h-full object-cover hidden"/>
+          <div class="absolute inset-0 bg-black/40 text-white flex flex-col items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+            <span class="material-symbols-outlined text-xl">photo_camera</span>
+            <span class="text-[9px] font-bold">Đổi ảnh</span>
+          </div>
+        </div>
+        <label for="avatarFileInput" class="absolute bottom-0 right-0 w-7 h-7 bg-indigo-600 hover:bg-indigo-700 text-white rounded-full flex items-center justify-center shadow-md cursor-pointer border-2 border-white transition-transform hover:scale-110" title="Tải ảnh đại diện từ máy tính">
+          <span class="material-symbols-outlined text-sm">photo_camera</span>
+        </label>
+        <input type="file" id="avatarFileInput" accept="image/*" class="hidden" onchange="handleAvatarUpload(event)"/>
+      </div>
+      <p id="avatarUploadMsg" class="text-[11px] font-semibold text-indigo-600 mt-1 hidden"></p>
       <h2 class="text-xl font-bold text-gray-800 mt-4" id="fullName">Đang tải...</h2>
       <p class="text-gray-500" id="email"></p>
+      <!-- Số điện thoại & Xác thực Phone (Users.Phone, Users.PhoneVerified) -->
+      <div id="userPhoneWrapper" class="text-xs text-gray-500 mt-1 flex items-center justify-center gap-1.5 flex-wrap hidden">
+        <span class="material-symbols-outlined text-sm text-gray-400">call</span>
+        <span id="userPhoneDisplay" class="font-semibold text-gray-700"></span>
+        <span id="userPhoneVerifiedBadge" class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 hidden">
+          <span class="material-symbols-outlined text-xs">verified</span> Đã xác thực
+        </span>
+        <span id="userPhoneUnverifiedBadge" class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 text-gray-500 border border-gray-200 hidden">
+          Chưa xác thực SĐT
+        </span>
+      </div>
       <!-- Badge KYC Header (Chỉ hiển thị với Người bán, Cho thuê, Môi giới - Ẩn với Người mua/thuê) -->
       <div class="flex items-center justify-center gap-2 mt-2 flex-wrap">
         <span class="inline-block px-3.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200" id="role"></span>
         <span id="kycStatusBadge" onclick="toggleKycSection(true)" class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 cursor-pointer shadow-xs hover:bg-emerald-200 transition-colors hidden" title="Bấm để xem chi tiết hồ sơ xác minh KYC">
-          <span class="material-symbols-outlined text-xs text-emerald-600">verified</span>
-          <span id="kycBadgeHeaderLabel">✓ Đã xác minh (KYC)</span>
+          <span class="material-symbols-outlined text-xs text-emerald-600" id="kycBadgeIcon">verified</span>
+          <span id="kycBadgeHeaderLabel">✓ Đã xác minh KYC</span>
         </span>
         <button type="button" id="openSwitchRoleBtn" onclick="openSwitchRoleModal()" class="px-2.5 py-1 text-[11px] font-bold text-indigo-600 hover:text-indigo-800 bg-white hover:bg-indigo-50 border border-indigo-200 rounded-full transition-all flex items-center gap-0.5 shadow-xs cursor-pointer" title="Đổi sang vai trò khác">
           <span class="material-symbols-outlined text-xs">sync_alt</span> Đổi vai trò
         </button>
       </div>
 
+      <!-- Khối hiển thị lý do từ chối KYC & Nút nộp lại hồ sơ (Users.KycRejectReason) -->
+      <div id="kycRejectedCardAlert" class="mt-3 p-3 bg-rose-50 border border-rose-200 rounded-xl text-left text-xs hidden animate-in fade-in">
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex items-start gap-2">
+            <span class="material-symbols-outlined text-rose-600 text-base shrink-0 mt-0.5">error</span>
+            <div>
+              <span class="font-bold text-rose-800">Hồ sơ KYC bị từ chối:</span>
+              <p id="kycRejectedCardReason" class="text-rose-700 mt-0.5 italic">Lý do: Giấy tờ chưa hợp lệ</p>
+            </div>
+          </div>
+          <button type="button" onclick="toggleKycSection(true)" class="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold shrink-0 transition-colors cursor-pointer shadow-xs">
+            Nộp lại hồ sơ
+          </button>
+        </div>
+      </div>
+
       <!-- Trạng thái gói hội viên (Chỉ hiển thị cho Seller, Landlord, Agent, Admin - Ẩn với Người mua/thuê) -->
       <div id="packagePushBox" class="mt-4 pt-4 border-t border-gray-100 flex items-center justify-around text-xs hidden">
         <div>
-          <span class="text-gray-400">Gói dịch vụ:</span>
-          <div class="font-bold text-gray-900 mt-0.5" id="userPackageName">Đang tải...</div>
+          <span class="text-gray-400">Gói hiện tại:</span>
+          <div class="font-bold text-gray-900 mt-0.5" id="userPackageName">Thành viên thường</div>
         </div>
         <div class="h-6 w-px bg-gray-200"></div>
         <div>
           <span class="text-gray-400">Lượt đẩy tin còn lại:</span>
-          <div class="font-extrabold text-indigo-600 mt-0.5" id="userPushesCount">-- lượt</div>
+          <div class="font-extrabold text-indigo-600 mt-0.5" id="userPushesCount">0 lượt</div>
+        </div>
+        <div class="h-6 w-px bg-gray-200"></div>
+        <div>
+          <span class="text-gray-400">Lối tắt:</span>
+          <button type="button" onclick="scrollToMyListings()" class="font-bold text-indigo-600 hover:text-indigo-800 mt-0.5 flex items-center gap-1 cursor-pointer" title="Xem danh sách tin đăng của tôi">
+            <span class="material-symbols-outlined text-sm">real_estate_agent</span> Quản lý tin đăng
+          </button>
         </div>
       </div>
       <!-- Nút Gói Dịch Vụ: Chuyển sang trang Bảng giá Gói Dịch Vụ & Đẩy Tin (Chỉ dành cho Người bán, Cho thuê, Môi giới - Ẩn hoàn toàn với Người mua/thuê) -->
@@ -875,6 +924,11 @@
           <p class="text-[11px] text-gray-400 mt-0.5">Email tài khoản không thể thay đổi</p>
         </div>
         <div>
+          <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Link Ảnh đại diện (Tùy chọn)</label>
+          <input type="text" id="edit_avatarUrl" placeholder="https://... hoặc /uploads/avatars/..."
+            class="w-full px-4 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-medium"/>
+        </div>
+        <div>
           <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Mật khẩu mới (Tùy chọn)</label>
           <input type="password" id="edit_newPassword" placeholder="Bỏ trống nếu không đổi mật khẩu"
             class="w-full px-4 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-medium"/>
@@ -1141,7 +1195,44 @@
           document.getElementById('fullName').textContent = u.fullName || 'Người dùng';
           document.getElementById('email').textContent = u.email || '';
           document.getElementById('role').textContent = formatRoleDisplay(u.role);
-          document.getElementById('avatar').textContent = u.fullName ? u.fullName[0].toUpperCase() : 'U';
+          currentAvatarUrl = u.avatarUrl || '';
+          renderAvatarDisplay(u.avatarUrl, u.fullName);
+
+          // 1. Số điện thoại & Huy hiệu xác thực (Users.Phone, Users.PhoneVerified)
+          const phoneWrapper = document.getElementById('userPhoneWrapper');
+          const phoneDisplay = document.getElementById('userPhoneDisplay');
+          const phoneVerifiedBadge = document.getElementById('userPhoneVerifiedBadge');
+          const phoneUnverifiedBadge = document.getElementById('userPhoneUnverifiedBadge');
+          if (u.phone && u.phone.trim().length > 0) {
+            phoneWrapper.classList.remove('hidden');
+            phoneDisplay.textContent = u.phone.trim();
+            phoneDisplay.classList.remove('italic', 'text-gray-400');
+            if (u.phoneVerified) {
+              phoneVerifiedBadge.classList.remove('hidden');
+              phoneUnverifiedBadge.classList.add('hidden');
+            } else {
+              phoneVerifiedBadge.classList.add('hidden');
+              phoneUnverifiedBadge.classList.remove('hidden');
+            }
+          } else {
+            phoneWrapper.classList.remove('hidden');
+            phoneDisplay.textContent = 'Chưa cập nhật SĐT';
+            phoneDisplay.classList.add('italic', 'text-gray-400');
+            phoneVerifiedBadge.classList.add('hidden');
+            phoneUnverifiedBadge.classList.remove('hidden');
+          }
+
+          // 2. Trạng thái xác minh danh tính (Users.KycStatus & KycRejectReason)
+          updateKycStatusBadge(u);
+
+          // 3. Gói hiện tại & Lượt đẩy tin còn lại (Users.CurrentPackage, Users.RemainingPushes)
+          if (u.currentPackage) {
+            document.getElementById('userPackageName').textContent = u.currentPackage;
+          }
+          if (u.remainingPushes !== undefined) {
+            document.getElementById('userPushesCount').textContent = u.remainingPushes + ' lượt';
+          }
+
           if (u.role && u.role.includes('Admin')) {
             const adminBtn = document.getElementById('adminPortalBtn');
             if (adminBtn) adminBtn.classList.remove('hidden');
@@ -1846,10 +1937,135 @@
     // ====================================================================
     // 4. CHỨC NĂNG CHỈNH SỬA THÔNG TIN CÁ NHÂN
     // ====================================================================
-    function openEditProfileModal() {
+        let currentAvatarUrl = '';
+
+    function renderAvatarDisplay(url, fallbackName) {
+      const imgEl = document.getElementById('avatarImg');
+      const textEl = document.getElementById('avatar');
+      if (!imgEl || !textEl) return;
+      if (url && url.trim().length > 0) {
+        imgEl.src = url;
+        imgEl.classList.remove('hidden');
+        textEl.classList.add('hidden');
+      } else {
+        imgEl.classList.add('hidden');
+        textEl.classList.remove('hidden');
+        const name = fallbackName || document.getElementById('fullName')?.textContent || 'U';
+        textEl.textContent = name ? name.trim()[0].toUpperCase() : 'U';
+      }
+    }
+
+    async function handleAvatarUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      if (!file.type.startsWith('image/')) {
+        alert('Vui lòng chọn một file hình ảnh (.jpg, .png, .webp)!');
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        alert('Dung lượng ảnh đại diện không được vượt quá 5MB!');
+        return;
+      }
+
+      const msgEl = document.getElementById('avatarUploadMsg');
+      if (msgEl) {
+        msgEl.textContent = '⏳ Đang tải ảnh đại diện lên...';
+        msgEl.className = 'text-[11px] font-semibold text-indigo-600 mt-1 block';
+      }
+
+      const formData = new FormData();
+      formData.append('file', file);
+
+      try {
+        const res = await fetch('/api/auth/avatar', {
+          method: 'POST',
+          headers: {
+            'Authorization': 'Bearer ' + token
+          },
+          body: formData
+        });
+
+        const data = await res.json();
+        if (res.ok && data.avatarUrl) {
+          currentAvatarUrl = data.avatarUrl;
+          renderAvatarDisplay(data.avatarUrl);
+          if (msgEl) {
+            msgEl.textContent = '✓ Cập nhật ảnh đại diện thành công!';
+            msgEl.className = 'text-[11px] font-semibold text-emerald-600 mt-1 block';
+            setTimeout(() => msgEl.classList.add('hidden'), 3500);
+          }
+        } else {
+          alert('Lỗi cập nhật ảnh: ' + (data.message || 'Không thể tải ảnh'));
+          if (msgEl) msgEl.classList.add('hidden');
+        }
+      } catch (err) {
+        alert('Lỗi kết nối khi tải ảnh: ' + err.message);
+        if (msgEl) msgEl.classList.add('hidden');
+      }
+    }
+
+    function scrollToMyListings() {
+      const section = document.getElementById('myListingsSection');
+      if (section && section.classList.contains('hidden')) {
+        toggleMyListingsSection();
+      } else if (section) {
+        section.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    function updateKycStatusBadge(u) {
+      const isApproved = u.isVerified || (u.kycStatus && u.kycStatus.toLowerCase() === 'approved');
+      const isPending = u.kycStatus && u.kycStatus.toLowerCase() === 'pending';
+      const isRejected = u.kycStatus && u.kycStatus.toLowerCase() === 'rejected';
+
+      const badge = document.getElementById('kycStatusBadge');
+      const label = document.getElementById('kycBadgeHeaderLabel');
+      const icon = document.getElementById('kycBadgeIcon');
+      const rejCard = document.getElementById('kycRejectedCardAlert');
+      const rejReason = document.getElementById('kycRejectedCardReason');
+
+      if (isApproved) {
+        if (badge) {
+          badge.className = 'inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 cursor-pointer shadow-xs hover:bg-emerald-200 transition-colors';
+          badge.title = 'Bấm để xem chi tiết hồ sơ xác minh KYC';
+          if (label) label.textContent = '✓ Đã xác minh KYC';
+          if (icon) icon.textContent = 'verified';
+          badge.classList.remove('hidden');
+        }
+        if (rejCard) rejCard.classList.add('hidden');
+      } else if (isPending) {
+        if (badge) {
+          badge.className = 'inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300 cursor-pointer shadow-xs hover:bg-amber-200 transition-colors';
+          badge.title = 'Hồ sơ KYC đang chờ Quản trị viên duyệt';
+          if (label) label.textContent = '⏳ Đang chờ duyệt nâng cấp quyền';
+          if (icon) icon.textContent = 'hourglass_top';
+          badge.classList.remove('hidden');
+        }
+        if (rejCard) rejCard.classList.add('hidden');
+      } else if (isRejected) {
+        if (badge) {
+          badge.className = 'inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300 cursor-pointer shadow-xs hover:bg-rose-200 transition-colors';
+          badge.title = 'Bấm để nộp lại hồ sơ xác minh KYC';
+          if (label) label.textContent = '✕ Hồ sơ KYC bị từ chối';
+          if (icon) icon.textContent = 'cancel';
+          badge.classList.remove('hidden');
+        }
+        if (rejCard) {
+          rejCard.classList.remove('hidden');
+          if (rejReason) rejReason.textContent = 'Lý do: ' + (u.kycRejectReason || 'Thông tin giấy tờ chưa chính xác');
+        }
+      } else {
+        if (badge) badge.classList.add('hidden');
+        if (rejCard) rejCard.classList.add('hidden');
+      }
+    }
+
+function openEditProfileModal() {
       document.getElementById('edit_fullName').value = document.getElementById('fullName').textContent || '';
       document.getElementById('edit_email').value = document.getElementById('email').textContent || '';
       document.getElementById('edit_newPassword').value = '';
+      document.getElementById('edit_avatarUrl').value = currentAvatarUrl || '';
       const msgEl = document.getElementById('editProfileMsg');
       msgEl.classList.add('hidden');
       msgEl.textContent = '';
@@ -1878,6 +2094,8 @@
 
       try {
         const bodyData = { fullName: newName };
+        const newAvatar = document.getElementById('edit_avatarUrl').value.trim();
+        bodyData.avatarUrl = newAvatar;
         if (newPass) bodyData.newPassword = newPass;
 
         const res = await fetch('/api/auth/profile', {
@@ -1892,6 +2110,8 @@
         const data = await res.json();
         if (res.ok) {
           document.getElementById('fullName').textContent = newName;
+          currentAvatarUrl = bodyData.avatarUrl;
+          renderAvatarDisplay(bodyData.avatarUrl, newName);
           document.getElementById('avatar').textContent = newName[0].toUpperCase();
           msgEl.className = 'text-xs font-semibold p-2.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 block';
           msgEl.textContent = '✅ ' + (data.message || 'Cập nhật thành công!');
@@ -1938,12 +2158,12 @@
 
       if (favs.length === 0) {
         container.innerHTML = `
-          <div class="text-center py-6 text-gray-400 text-xs">
-            <span class="text-3xl block mb-1">❤️</span>
-            <p class="font-bold text-gray-700">Chưa có bất động sản nào được lưu</p>
-            <p class="text-gray-400 mt-0.5">Bấm biểu tượng trái tim trên các tin đăng ở trang tìm kiếm để lưu vào đây.</p>
-            <a href="home_property_search.html" class="inline-block mt-3 px-4 py-1.5 bg-indigo-600 text-white rounded-xl font-bold text-xs shadow-sm">
-              Khám phá ngay
+          <div class="text-center py-12 bg-gray-50/70 rounded-2xl border border-dashed border-gray-200">
+            <span class="text-4xl block mb-2">❤️</span>
+            <p class="font-bold text-gray-800 text-sm">Chưa có bất động sản nào được lưu yêu thích</p>
+            <p class="text-xs text-gray-500 mt-1 max-w-md mx-auto">Bấm biểu tượng trái tim trên các tin đăng ở trang tìm kiếm để lưu và theo dõi giá bất cứ lúc nào.</p>
+            <a href="home_property_search.html" class="inline-flex items-center gap-1 mt-3.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-xs shadow-sm transition">
+              <span class="material-symbols-outlined text-sm">search</span> Khám phá bất động sản ngay
             </a>
           </div>
         `;
@@ -1956,7 +2176,16 @@
         const savedList = allListings.filter(l => favs.includes(Number(l.id)));
 
         if (savedList.length === 0) {
-          container.innerHTML = '<p class="text-xs text-gray-400 text-center py-4">Các tin bạn đã lưu có thể đã bị gỡ hoặc không tồn tại.</p>';
+          container.innerHTML = `
+            <div class="text-center py-10 bg-gray-50/70 rounded-2xl border border-dashed border-gray-200">
+              <span class="text-3xl block mb-1">🔍</span>
+              <p class="font-bold text-gray-700 text-xs">Các bất động sản bạn từng lưu hiện không còn hiển thị</p>
+              <p class="text-[11px] text-gray-400 mt-0.5">Các tin đăng này có thể đã được giao dịch thành công (Đã bán / Cho thuê) hoặc đã được gỡ.</p>
+              <a href="home_property_search.html" class="inline-block mt-3 px-4 py-1.5 bg-indigo-600 text-white rounded-xl font-bold text-xs shadow-sm">
+                Tìm bất động sản mới
+              </a>
+            </div>
+          `;
           return;
         }
 
@@ -2051,10 +2280,13 @@
 
         if (!data || data.length === 0) {
           container.innerHTML = `
-            <div class="text-center py-6 text-gray-400 text-xs">
-              <span class="text-3xl block mb-1">🏠</span>
-              <p class="font-bold text-gray-700">Bạn chưa đăng tin bất động sản nào</p>
-              <p class="text-gray-400 mt-0.5">Sử dụng nút "Đăng tin mới ngay" ở khung bên trên để tạo tin đăng mới.</p>
+            <div class="text-center py-12 bg-gray-50/70 rounded-2xl border border-dashed border-gray-200">
+              <span class="text-4xl block mb-2">📋</span>
+              <p class="font-bold text-gray-800 text-sm">Bạn chưa có tin đăng bất động sản nào</p>
+              <p class="text-xs text-gray-500 mt-1 max-w-md mx-auto">Hãy bắt đầu tiếp cận hàng ngàn khách hàng tiềm năng bằng cách đăng tin ngay hôm nay.</p>
+              <button type="button" onclick="openCreateListingModal()" class="inline-flex items-center gap-1.5 mt-3.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm transition cursor-pointer">
+                <span class="material-symbols-outlined text-sm">add_circle</span> Đăng tin mới ngay
+              </button>
             </div>
           `;
           return;
@@ -2101,6 +2333,12 @@
             statusBadge = '<span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded font-bold text-[10px]">Đã duyệt công khai</span>';
           } else if (l.status === 'Pending') {
             statusBadge = '<span class="px-2 py-0.5 bg-amber-100 text-amber-800 rounded font-bold text-[10px]">Chờ QTV duyệt</span>';
+          } else if (l.status === 'Sold') {
+            statusBadge = '<span class="px-2 py-0.5 bg-gray-800 text-white rounded font-bold text-[10px]">🏠 Đã bán</span>';
+          } else if (l.status === 'Rented') {
+            statusBadge = '<span class="px-2 py-0.5 bg-blue-800 text-white rounded font-bold text-[10px]">🔑 Đã cho thuê</span>';
+          } else if (l.status === 'Closed') {
+            statusBadge = '<span class="px-2 py-0.5 bg-gray-500 text-white rounded font-bold text-[10px]">⛔ Ngừng giao dịch</span>';
           } else if (l.status === 'Rejected') {
             statusBadge = `<button onclick="showRejectedNoticeModal('${safeDataStr}')" class="px-2 py-0.5 bg-red-100 text-red-800 hover:bg-red-200 rounded font-bold text-[10px] flex items-center gap-1 transition-colors" title="Bấm để xem lý do từ chối">🔴 Bị từ chối (Xem lý do)</button>`;
             rejectBoxHtml = `
@@ -2127,8 +2365,32 @@
             statusBadge = `<span class="px-2 py-0.5 bg-gray-100 text-gray-700 rounded font-bold text-[10px]">${l.status}</span>`;
           }
 
+          let closeActionBtn = '';
+          if (l.status === 'Approved') {
+            const cleanTitle = (l.title || '').replace(/'/g, "\\'");
+            if (l.type === 'Sale') {
+              closeActionBtn = `
+                <button onclick="markListingAsClosed(${l.id}, 'Sold', '${cleanTitle}')" class="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 rounded-lg text-xs font-bold transition-all shadow-2xs flex items-center gap-1 cursor-pointer" title="Đánh dấu bất động sản này đã bán thành công">
+                  <span class="material-symbols-outlined text-xs">verified</span> Đã bán
+                </button>
+              `;
+            } else if (l.type === 'Rent') {
+              closeActionBtn = `
+                <button onclick="markListingAsClosed(${l.id}, 'Rented', '${cleanTitle}')" class="px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-300 rounded-lg text-xs font-bold transition-all shadow-2xs flex items-center gap-1 cursor-pointer" title="Đánh dấu bất động sản này đã cho thuê thành công">
+                  <span class="material-symbols-outlined text-xs">key</span> Đã cho thuê
+                </button>
+              `;
+            }
+          }
+
           let pushButtonHtml = '';
-          if (l.status === 'Rejected') {
+          if (l.status === 'Sold' || l.status === 'Rented' || l.status === 'Closed') {
+            pushButtonHtml = `
+              <span class="px-2.5 py-1.5 bg-gray-100 text-gray-500 rounded-lg text-xs font-bold border border-gray-200 select-none" title="Tin đăng đã kết thúc giao dịch">
+                Đã chốt GD
+              </span>
+            `;
+          } else if (l.status === 'Rejected') {
             pushButtonHtml = `
               <button disabled class="px-2.5 py-1.5 bg-gray-200 text-gray-400 rounded-lg text-xs font-bold cursor-not-allowed flex items-center gap-1 opacity-50 pointer-events-none select-none" title="Tin bị từ chối kiểm duyệt, đã bị khóa chức năng đẩy tin">
                 <span class="material-symbols-outlined text-xs">block</span> 🚫 Đã chặn đẩy
@@ -2142,7 +2404,7 @@
             `;
           } else {
             pushButtonHtml = `
-              <button onclick="pushListingInProfile(${l.id})" class="px-2.5 py-1.5 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-lg text-xs font-bold shadow-sm hover:from-indigo-700 hover:to-blue-700 flex items-center gap-0.5">
+              <button onclick="pushListingInProfile(${l.id})" class="px-2.5 py-1.5 bg-gradient-to-r from-indigo-600 to-blue-600 text-white rounded-lg text-xs font-bold shadow-sm hover:from-indigo-700 hover:to-blue-700 flex items-center gap-0.5 cursor-pointer">
                 <span class="material-symbols-outlined text-xs">rocket_launch</span> Đẩy tin
               </button>
             `;
@@ -2200,13 +2462,14 @@
                     ${counterpartActionBtn}
                   </div>
                 </div>
-                <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+                <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-center flex-wrap justify-end">
                   <a href="property_detail.html?id=${l.id}" class="px-2.5 py-1.5 bg-white border border-gray-200 hover:border-indigo-500 text-indigo-600 rounded-lg text-xs font-bold shadow-sm">
                     Xem
                   </a>
                   <button onclick="openEditListingModal(${l.id})" class="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg text-xs font-bold border border-indigo-200 flex items-center gap-1 transition-all" title="Chỉnh sửa tin đăng">
                     <span class="material-symbols-outlined text-xs">edit</span> Sửa
                   </button>
+                  ${closeActionBtn}
                   ${pushButtonHtml}
                   <button onclick="deleteListingInProfile(${l.id})" class="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors border border-transparent hover:border-red-200" title="Xóa tin">
                     <span class="material-symbols-outlined text-base">delete</span>
@@ -2300,6 +2563,39 @@
         loadMyProfileListings();
       } catch {
         alert('Lỗi xóa tin');
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // ĐÓNG GIAO DỊCH BẤT ĐỘNG SẢN (ĐÁNH DẤU ĐÃ BÁN / ĐÃ CHO THUÊ)
+    // -------------------------------------------------------------------------
+    async function markListingAsClosed(id, status, title) {
+      const isSale = status === 'Sold';
+      const label = isSale ? 'ĐÃ BÁN' : 'ĐÃ CHO THUÊ';
+      const confirmMsg = isSale
+        ? `Xác nhận đánh dấu tin "${title}" là ĐÃ BÁN?\n\n(Lưu ý: Nếu có tin Cho thuê liên kết của cùng BĐS này, hệ thống sẽ tự động đóng tin cho thuê tương ứng theo quy định pháp lý).`
+        : `Xác nhận đánh dấu tin "${title}" là ĐÃ CHO THUÊ?`;
+
+      if (!confirm(confirmMsg)) return;
+
+      try {
+        const res = await fetch(`/api/listings/${id}/status`, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + token
+          },
+          body: JSON.stringify({ status: status })
+        });
+        const result = await res.json();
+        if (!res.ok) {
+          alert(result.message || 'Lỗi khi cập nhật trạng thái');
+          return;
+        }
+        alert(result.message || `Đã đánh dấu ${label} thành công!`);
+        loadMyProfileListings();
+      } catch (err) {
+        alert('Không thể kết nối đến máy chủ.');
       }
     }
 
@@ -2484,10 +2780,10 @@
 
         if (!data || data.length === 0) {
           container.innerHTML = `
-            <div class="text-center py-8 text-gray-400">
-              <span class="text-3xl block mb-1">📭</span>
-              <p class="font-bold text-gray-700">Chưa có khách hàng liên hệ</p>
-              <p class="text-xs text-gray-400 mt-0.5">Khi người xem gửi yêu cầu tư vấn trên tin đăng của bạn, thông tin sẽ xuất hiện ở đây.</p>
+            <div class="text-center py-12 bg-gray-50/70 rounded-2xl border border-dashed border-gray-200">
+              <span class="text-4xl block mb-2">📭</span>
+              <p class="font-bold text-gray-800 text-sm">Chưa có khách hàng liên hệ tư vấn</p>
+              <p class="text-xs text-gray-500 mt-1 max-w-md mx-auto">Khi người xem gửi yêu cầu tư vấn hoặc đặt lịch hẹn xem nhà trên tin đăng của bạn, thông tin liên hệ và nhu cầu sẽ xuất hiện tại đây.</p>
             </div>
           `;
           return;
@@ -2697,12 +2993,12 @@
 
         if (!data || data.length === 0) {
           container.innerHTML = `
-            <div class="text-center py-8 text-gray-400">
-              <span class="text-3xl block mb-1">📬</span>
-              <p class="font-bold text-gray-700">Bạn chưa gửi yêu cầu tư vấn / xem nhà nào</p>
-              <p class="text-xs text-gray-400 mt-0.5">Khi bạn vào xem chi tiết bất động sản và nhấn "Gửi thông tin tư vấn", lịch hẹn và phản hồi của người bán sẽ hiển thị ở đây.</p>
-              <a href="home_property_search.html" class="inline-block mt-3 px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold shadow hover:bg-indigo-700 transition">
-                🔍 Khám phá bất động sản ngay
+            <div class="text-center py-12 bg-gray-50/70 rounded-2xl border border-dashed border-gray-200">
+              <span class="text-4xl block mb-2">📬</span>
+              <p class="font-bold text-gray-800 text-sm">Bạn chưa gửi yêu cầu tư vấn / xem nhà nào</p>
+              <p class="text-xs text-gray-500 mt-1 max-w-md mx-auto">Khi bạn xem chi tiết bất động sản và gửi thông tin liên hệ, lịch hẹn và phản hồi của người bán sẽ được lưu tại đây.</p>
+              <a href="home_property_search.html" class="inline-flex items-center gap-1 mt-3.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-sm transition">
+                <span class="material-symbols-outlined text-sm">explore</span> Khám phá bất động sản ngay
               </a>
             </div>
           `;

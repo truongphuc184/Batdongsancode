@@ -18,6 +18,9 @@ public class User
     [MaxLength(100)]
     public string FullName { get; set; } = string.Empty;
 
+    [MaxLength(1000)]
+    public string? AvatarUrl { get; set; }
+
     [Required]
     public Role Role { get; set; }
 

@@ -61,6 +61,28 @@
     const params = new URLSearchParams(window.location.search);
     const id = params.get('id');
 
+    // -------------------------------------------------------------------------
+    // CHỐNG THAO TÚNG LƯỢT XEM ẢO (VIEWCOUNT) QUA SESSIONSTORAGE
+    // Trong mỗi phiên trình duyệt (Session), mỗi tin đăng chỉ được tính 1 lượt xem.
+    // Người dùng bấm F5 hoặc tải lại trang liên tục sẽ KHÔNG bị tăng ảo lượt xem.
+    // -------------------------------------------------------------------------
+    const viewSessionKey = 'viewed_listings_session';
+    let viewedListings = [];
+    try {
+      viewedListings = JSON.parse(sessionStorage.getItem(viewSessionKey) || '[]');
+    } catch (e) {
+      viewedListings = [];
+    }
+
+    if (id && !viewedListings.includes(Number(id))) {
+      viewedListings.push(Number(id));
+      try {
+        sessionStorage.setItem(viewSessionKey, JSON.stringify(viewedListings));
+      } catch (e) {}
+      // Gửi yêu cầu tăng viewCount đúng 1 lần duy nhất cho phiên hiện tại
+      fetch(`/api/listings/${id}/view`, { method: 'POST' }).catch(() => {});
+    }
+
     if (!id) {
       document.getElementById('content').innerHTML = '<p class="text-center text-gray-500 py-12">Không tìm thấy mã tin đăng</p>';
     } else {
@@ -72,6 +94,7 @@
             : [];
           window.propertyImages = rawImages.length > 0 ? rawImages : ['https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1200&q=80'];
           window.currentImageIdx = 0;
+          window.currentListing = l;
 
           // Phân quyền người dùng: Chỉ Chủ tin hoặc Quản trị viên mới được xóa tin
           let currentUserId = null;
@@ -90,7 +113,8 @@
               currentUserEmail = payload.email || payload.Email || '';
             } catch (e) {}
           }
-          const isOwner = currentUserId && (currentUserId === l.ownerId);
+          // CHỈ NGƯỜI ĐĂNG TIN MỚI ĐƯỢC CHỈNH SỬA (QUẢN TRỊ VIÊN CHỈ KIỂM DUYỆT & XÓA, KHÔNG ĐƯỢC CHỈNH SỬA)
+          const isOwner = currentUserId && (currentUserId === l.ownerId) && !currentUserRole.includes('Admin');
           const canDelete = currentUserId && (isOwner || currentUserRole.includes('Admin'));
 
           // Xử lý danh sách các nguồn rao khác của cùng BĐS (otherListings)
@@ -110,16 +134,16 @@
                     </div>
                     <div>
                       <div class="text-[11px] uppercase font-black text-blue-700 tracking-wider flex items-center gap-1">
-                        <span class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span> Cơ hội đầu tư & Cho thuê kèm dòng tiền
+                        <span class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span> Gợi ý Cho thuê cùng BĐS
                       </div>
                       <div class="text-sm font-bold text-gray-900 mt-0.5">
-                        Bất động sản này cũng đang được cho thuê với giá <span class="text-red-600 font-black text-base">${formatPrice(counterpart.price)}/tháng</span>
+                        Bất động sản này cũng đang được đăng Cho thuê với giá <span class="text-red-600 font-black text-base">${formatPrice(counterpart.price)}/tháng</span>
                       </div>
                       <div class="text-[11px] text-gray-500 mt-0.5">Người đăng tin thuê: <strong>${counterpart.ownerName || 'Chính chủ'}</strong> • Mã tin: #BDS-${counterpart.id}</div>
                     </div>
                   </div>
                   <a href="property_detail.html?id=${counterpart.id}" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl transition-all shadow-md flex items-center justify-center gap-1.5 shrink-0 self-start sm:self-auto cursor-pointer">
-                    <span>Xem tin cho thuê</span>
+                    <span>Xem ngay</span>
                     <span class="material-symbols-outlined text-sm">arrow_forward</span>
                   </a>
                 </div>
@@ -133,7 +157,7 @@
                     </div>
                     <div>
                       <div class="text-[11px] uppercase font-black text-emerald-700 tracking-wider flex items-center gap-1">
-                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Thông tin chuyển nhượng & Bán
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Gợi ý Rao bán cùng BĐS
                       </div>
                       <div class="text-sm font-bold text-gray-900 mt-0.5">
                         Bất động sản này cũng đang được rao bán với giá <span class="text-red-600 font-black text-base">${formatPrice(counterpart.price)}</span>
@@ -142,7 +166,7 @@
                     </div>
                   </div>
                   <a href="property_detail.html?id=${counterpart.id}" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl transition-all shadow-md flex items-center justify-center gap-1.5 shrink-0 self-start sm:self-auto cursor-pointer">
-                    <span>Xem tin bán</span>
+                    <span>Xem ngay</span>
                     <span class="material-symbols-outlined text-sm">arrow_forward</span>
                   </a>
                 </div>
@@ -155,9 +179,7 @@
           let otherListingsHtml = '';
           if (sameTypeListings.length > 0) {
             const isSale = (l.type === 'Sale' || l.type === 0);
-            const compTitle = isSale 
-              ? `Các người bán khác đang rao căn này (${sameTypeListings.length})` 
-              : `Các người cho thuê khác của căn này (${sameTypeListings.length})`;
+            const compTitle = `Có ${sameTypeListings.length} tin đăng khác cho cùng bất động sản này để bạn so sánh giá`;
 
             otherListingsHtml = `
               <div class="mt-8 bg-gradient-to-br from-amber-50/70 via-orange-50/40 to-yellow-50/60 p-5 sm:p-6 rounded-2xl border-2 border-amber-300 shadow-sm">
@@ -485,12 +507,103 @@
                 </div>
               </div>
             </div>
+
+            <!-- SECTION BẤT ĐỘNG SẢN TƯƠNG TỰ (GRID 4 CỘT DESKTOP, 1-2 CỘT MOBILE) -->
+            <div id="similarSection" class="mt-8 bg-white rounded-3xl p-6 sm:p-8 border border-gray-200 shadow-sm hidden">
+              <div class="flex items-center justify-between mb-6 pb-4 border-b border-gray-100">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+                    <span class="material-symbols-outlined text-2xl">recommend</span>
+                  </div>
+                  <div>
+                    <h3 class="text-lg sm:text-xl font-extrabold text-gray-900">Bất động sản tương tự</h3>
+                    <p class="text-xs text-gray-500">Gợi ý các căn cùng khu vực và phân khúc giá tương đương để bạn so sánh lựa chọn</p>
+                  </div>
+                </div>
+                <span class="text-xs font-bold text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-full border border-indigo-100 hidden sm:inline-block">
+                  🎯 Phù hợp nhất
+                </span>
+              </div>
+              <div id="similarGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+                <!-- Danh sách thẻ tin tương tự -->
+              </div>
+            </div>
           `;
           checkIfFavorited(l.id);
+          loadSimilarListings(l.id);
         })
         .catch(() => {
           document.getElementById('content').innerHTML = '<p class="text-center text-red-500 py-12">Không tìm thấy thông tin tin đăng này</p>';
         });
+    }
+
+    // 1. TẢI VÀ HIỂN THỊ SECTION BẤT ĐỘNG SẢN TƯƠNG TỰ (GET /api/listings/{id}/similar)
+    async function loadSimilarListings(listingId) {
+      const container = document.getElementById('similarSection');
+      const grid = document.getElementById('similarGrid');
+      if (!container || !grid) return;
+
+      try {
+        const res = await fetch(`/api/listings/${listingId}/similar`);
+        if (!res.ok) {
+          container.classList.add('hidden');
+          return;
+        }
+        const data = await res.json();
+        if (!data || data.length === 0) {
+          container.classList.remove('hidden');
+          grid.innerHTML = `
+            <div class="col-span-full py-10 text-center bg-gray-50/70 rounded-2xl border border-dashed border-gray-200">
+              <span class="text-3xl block mb-1">🏡</span>
+              <p class="font-bold text-gray-700 text-xs">Chưa có bất động sản tương tự trong cùng khu vực</p>
+              <p class="text-[11px] text-gray-400 mt-0.5">Hệ thống sẽ tự động cập nhật khi có thêm tin đăng mới cùng phân khúc tại khu vực này.</p>
+            </div>
+          `;
+          return;
+        }
+
+        container.classList.remove('hidden');
+        grid.innerHTML = data.map(item => {
+          const rawImages = (item.imageUrls && item.imageUrls.trim().length > 0)
+            ? item.imageUrls.split(',').map(s => s.trim()).filter(s => s.length > 0)
+            : [];
+          const thumb = rawImages.length > 0 ? rawImages[0] : 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=600&q=80';
+          const isSale = (item.type === 'Sale' || item.type === 0);
+          const suffix = isSale ? '' : '/tháng';
+          const priceText = formatPrice(item.price) + suffix;
+
+          return `
+            <a href="property_detail.html?id=${item.id}" class="group bg-white rounded-2xl border border-gray-200 overflow-hidden hover:shadow-lg hover:border-indigo-300 transition-all flex flex-col justify-between">
+              <div>
+                <div class="relative h-44 w-full overflow-hidden bg-gray-100">
+                  <img src="${thumb}" alt="${item.title}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=600&q=80';"/>
+                  <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full text-[10px] font-bold text-white shadow-sm ${isSale ? 'bg-emerald-600' : 'bg-blue-600'}">
+                    ${isSale ? 'Cần bán' : 'Cho thuê'}
+                  </span>
+                  ${item.isVip ? `
+                  <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded text-[10px] font-black bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-xs">VIP</span>
+                  ` : ''}
+                </div>
+                <div class="p-4">
+                  <h4 class="text-sm font-bold text-gray-900 group-hover:text-indigo-600 transition-colors line-clamp-2 leading-snug">
+                    ${item.title}
+                  </h4>
+                  <div class="mt-2 text-base font-black text-red-600">
+                    ${priceText}
+                  </div>
+                </div>
+              </div>
+              <div class="px-4 pb-4 pt-2 border-t border-gray-50 flex items-center justify-between text-xs text-gray-500">
+                <span class="font-medium">${item.area ? item.area + ' m²' : '--'} • ${item.bedrooms || 0} PN</span>
+                <span class="truncate max-w-[120px] text-gray-400">📍 ${item.district || item.city}</span>
+              </div>
+            </a>
+          `;
+        }).join('');
+      } catch (err) {
+        container.classList.add('hidden');
+      }
     }
 
     // HÀM ĐIỀU KHIỂN BỘ SƯU TẬP NHIỀU ẢNH (IMAGE GALLERY)
@@ -866,6 +979,20 @@
     // 2. Gửi yêu cầu tư vấn / Đặt lịch xem nhà (Lead CRM)
     async function submitLead(listingId) {
       const actualListingId = targetContactListingId || listingId;
+
+      // Chặn chủ tin tự gửi yêu cầu tư vấn cho chính mình
+      let myUserId = null;
+      if (token) {
+        try {
+          const payload = JSON.parse(decodeURIComponent(escape(atob(token.split('.')[1]))));
+          myUserId = parseInt(payload.sub || payload.nameid);
+        } catch (e) {}
+      }
+      if (myUserId && window.currentListing && window.currentListing.ownerId === myUserId) {
+        alert('⚠️ Bạn là người đăng bất động sản này, không thể tự gửi yêu cầu tư vấn cho chính mình!');
+        return;
+      }
+
       const name = document.getElementById('lead_name').value.trim();
       const phone = document.getElementById('lead_phone').value.trim();
       const email = document.getElementById('lead_email').value.trim();
