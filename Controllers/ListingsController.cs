@@ -620,29 +620,66 @@ public class ListingsController : ControllerBase
             int closedRentCount = 0;
             // ĐỒNG BỘ TRẠNG THÁI TỰ ĐỘNG KHI CHỐT GIAO DỊCH:
             // Khi tin 'Sale' chuyển sang 'Sold' (Đã bán): Tự động tìm tất cả tin 'Rent' có cùng PropertyFingerprint
-            // đang ở trạng thái 'Approved' hoặc 'Pending' và chuyển sang 'Closed' (Ngừng giao dịch do BĐS đã bán).
-            if (listing.Type == PropertyType.Sale && newStatus == ListingStatus.Sold && !string.IsNullOrWhiteSpace(listing.PropertyFingerprint))
+            // hoặc cùng địa chỉ BĐS đang ở trạng thái 'Approved' hoặc 'Pending' và chuyển sang 'Closed' (Ngừng giao dịch do BĐS đã bán).
+            if (listing.Type == PropertyType.Sale && newStatus == ListingStatus.Sold)
             {
-                var relatedRentListings = await _context.Listings
-                    .Where(l => l.PropertyFingerprint == listing.PropertyFingerprint 
+                var fp = listing.PropertyFingerprint;
+                if (string.IsNullOrWhiteSpace(fp))
+                {
+                    fp = PropertyFingerprintHelper.GenerateFingerprint(listing.City, listing.District, listing.Address, listing.Area, listing.Bedrooms);
+                    listing.PropertyFingerprint = fp;
+                }
+
+                var cleanAddr = PropertyFingerprintHelper.CleanString(listing.Address ?? "");
+                var cleanDist = PropertyFingerprintHelper.CleanString(listing.District ?? "");
+                var cleanCity = PropertyFingerprintHelper.CleanString(listing.City ?? "");
+
+                // Tìm tất cả các tin Cho thuê khác của cùng thực thể BĐS
+                var candidateRents = await _context.Listings
+                    .Where(l => l.Id != listing.Id 
                              && l.Type == PropertyType.Rent 
                              && (l.Status == ListingStatus.Approved || l.Status == ListingStatus.Pending))
                     .ToListAsync();
 
-                foreach (var rentListing in relatedRentListings)
+                var matchingRents = candidateRents.Where(l => 
+                {
+                    if (!string.IsNullOrWhiteSpace(fp) && !string.IsNullOrWhiteSpace(l.PropertyFingerprint) && l.PropertyFingerprint == fp)
+                        return true;
+                    var cAddr = PropertyFingerprintHelper.CleanString(l.Address ?? "");
+                    var cDist = PropertyFingerprintHelper.CleanString(l.District ?? "");
+                    var cCity = PropertyFingerprintHelper.CleanString(l.City ?? "");
+                    return !string.IsNullOrWhiteSpace(cleanAddr) && cAddr == cleanAddr && cDist == cleanDist && cCity == cleanCity;
+                }).ToList();
+
+                foreach (var rentListing in matchingRents)
                 {
                     rentListing.Status = ListingStatus.Closed;
                     rentListing.RejectReason = $"Hệ thống tự động đóng tin cho thuê (Closed) do bất động sản đã chốt bán thành công theo tin #{listing.Id}.";
                     rentListing.UpdatedAt = DateTime.UtcNow;
+                    if (string.IsNullOrWhiteSpace(rentListing.PropertyFingerprint) && !string.IsNullOrWhiteSpace(fp))
+                    {
+                        rentListing.PropertyFingerprint = fp;
+                    }
                 }
-                closedRentCount = relatedRentListings.Count;
+                closedRentCount = matchingRents.Count;
             }
             // Ngược lại, nếu tin 'Rent' chuyển sang 'Rented' (Đã cho thuê), tin 'Sale' cùng PropertyFingerprint
             // vẫn giữ nguyên trạng thái hoạt động (vì thực tế nhà đang có hợp đồng thuê vẫn có thể bán kèm dòng tiền).
 
             await _context.SaveChangesAsync();
 
-            var msg = $"Đã cập nhật trạng thái tin thành: {newStatus}";
+            var statusVietnamese = newStatus switch
+            {
+                ListingStatus.Sold => "Đã bán",
+                ListingStatus.Rented => "Đã cho thuê",
+                ListingStatus.Closed => "Đã ngừng giao dịch",
+                ListingStatus.Approved => "Đang hiển thị",
+                ListingStatus.Pending => "Chờ duyệt",
+                ListingStatus.Rejected => "Bị từ chối",
+                _ => newStatus.ToString()
+            };
+
+            var msg = $"Đã cập nhật trạng thái tin thành: {statusVietnamese}";
             if (closedRentCount > 0)
             {
                 msg += $". Hệ thống đã tự động đóng {closedRentCount} tin cho thuê liên quan của bất động sản này do BĐS đã bán.";
@@ -651,6 +688,7 @@ public class ListingsController : ControllerBase
             return Ok(new 
             { 
                 message = msg,
+                status = newStatus.ToString(),
                 closedRentCount = closedRentCount 
             });
         }

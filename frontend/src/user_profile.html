@@ -2370,14 +2370,14 @@ function openEditProfileModal() {
             const cleanTitle = (l.title || '').replace(/'/g, "\\'");
             if (l.type === 'Sale') {
               closeActionBtn = `
-                <button onclick="markListingAsClosed(${l.id}, 'Sold', '${cleanTitle}')" class="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 rounded-lg text-xs font-bold transition-all shadow-2xs flex items-center gap-1 cursor-pointer" title="Đánh dấu bất động sản này đã bán thành công">
-                  <span class="material-symbols-outlined text-xs">verified</span> Đã bán
+                <button onclick="markListingAsClosed(${l.id}, 'Sold', '${cleanTitle}')" class="px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-300 rounded-lg text-xs font-bold transition-all shadow-2xs flex items-center gap-1 cursor-pointer" title="Đánh dấu bất động sản này đã bán thành công (Tự động đóng tin cho thuê cùng căn)">
+                  <span class="material-symbols-outlined text-xs">verified</span> Đánh dấu đã bán
                 </button>
               `;
             } else if (l.type === 'Rent') {
               closeActionBtn = `
                 <button onclick="markListingAsClosed(${l.id}, 'Rented', '${cleanTitle}')" class="px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-300 rounded-lg text-xs font-bold transition-all shadow-2xs flex items-center gap-1 cursor-pointer" title="Đánh dấu bất động sản này đã cho thuê thành công">
-                  <span class="material-symbols-outlined text-xs">key</span> Đã cho thuê
+                  <span class="material-symbols-outlined text-xs">key</span> Đánh dấu đã cho thuê
                 </button>
               `;
             }

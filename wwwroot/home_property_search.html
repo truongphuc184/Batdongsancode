@@ -989,9 +989,23 @@
             <!-- Cột ảnh (Bên trái trên PC/iPad, trên cùng trên Mobile) -->
             <div class="relative w-full md:w-72 lg:w-80 h-52 sm:h-60 md:h-auto shrink-0 overflow-hidden bg-gray-100">
               ${imgHtml}
+              ${l.status === 'Sold' ? `
+              <span class="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-bold shadow-md bg-purple-700 text-white flex items-center gap-1">
+                🟣 Đã bán
+              </span>
+              ` : l.status === 'Rented' ? `
+              <span class="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-bold shadow-md bg-blue-700 text-white flex items-center gap-1">
+                🔵 Đã cho thuê
+              </span>
+              ` : l.status === 'Closed' ? `
+              <span class="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-bold shadow-md bg-gray-700 text-white flex items-center gap-1">
+                🔒 Đã đóng GD
+              </span>
+              ` : `
               <span class="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-bold shadow-md ${l.type === 'Sale' ? 'bg-emerald-600 text-white' : 'bg-blue-600 text-white'}">
                 ${l.type === 'Sale' ? 'Cần bán' : 'Cho thuê'}
               </span>
+              `}
               ${totalProviders > 1 ? `
               <span class="absolute top-3 left-24 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500 text-white shadow-md flex items-center gap-1">
                 <span class="material-symbols-outlined text-xs">groups</span> ${totalProviders} người đăng
@@ -1370,14 +1384,19 @@
           if (l.status === 'Rejected' || l.status === 'Sold' || l.status === 'Closed') {
             actionButtonsHtml = '';
           } else {
-            actionButtonsHtml = `
-              <button onclick="markStatus(${l.id}, 'Sold')" class="flex-1 md:flex-none px-3.5 py-1.5 bg-purple-50 hover:bg-purple-100 text-purple-700 rounded-xl text-xs font-semibold transition-colors" title="Đánh dấu đã bán (Tự động đóng tin cho thuê cùng căn)">
-                Đã bán
-              </button>
-              <button onclick="markStatus(${l.id}, 'Rented')" class="flex-1 md:flex-none px-3.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-xl text-xs font-semibold transition-colors" title="Đánh dấu đã cho thuê">
-                Đã cho thuê
-              </button>
-            `;
+            if (l.type === 'Sale' || l.type === 0) {
+              actionButtonsHtml = `
+                <button onclick="markStatus(${l.id}, 'Sold')" class="flex-1 md:flex-none px-3.5 py-1.5 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1" title="Đánh dấu đã bán (Tự động đóng tin cho thuê cùng căn)">
+                  <span class="material-symbols-outlined text-xs">verified</span> Đánh dấu đã bán
+                </button>
+              `;
+            } else {
+              actionButtonsHtml = `
+                <button onclick="markStatus(${l.id}, 'Rented')" class="flex-1 md:flex-none px-3.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1" title="Đánh dấu đã cho thuê">
+                  <span class="material-symbols-outlined text-xs">key</span> Đánh dấu đã cho thuê
+                </button>
+              `;
+            }
           }
 
           return `

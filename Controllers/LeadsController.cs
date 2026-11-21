@@ -54,6 +54,24 @@ public class LeadsController : ControllerBase
             return BadRequest(new { message = "Bạn là người đăng tin bất động sản này, không thể tự gửi yêu cầu tư vấn cho chính mình!" });
         }
 
+        // Chặn không cho tài khoản có vai trò khác Người mua (Buyer) hoặc Người thuê (Tenant) gửi yêu cầu (Seller, Landlord, Agent, Broker, Admin)
+        var roleClaim = User.FindFirst(ClaimTypes.Role)?.Value ?? User.FindFirst("role")?.Value;
+        if (!string.IsNullOrWhiteSpace(roleClaim))
+        {
+            var r = roleClaim.ToLower();
+            bool isBuyerOrTenant = r.Contains("buyer") || r.Contains("tenant");
+            if (!isBuyerOrTenant)
+            {
+                return BadRequest(new { message = "Chức năng đăng ký xem nhà và nhận tư vấn chỉ áp dụng cho tài khoản Người mua (Buyer) hoặc Người thuê (Tenant)!" });
+            }
+        }
+
+        // Chặn nếu BĐS đã kết thúc giao dịch
+        if (listing.Status == ListingStatus.Sold || listing.Status == ListingStatus.Rented || listing.Status == ListingStatus.Closed)
+        {
+            return BadRequest(new { message = "Bất động sản này đã kết thúc giao dịch nên hệ thống đã tạm ngừng tiếp nhận đăng ký xem nhà mới." });
+        }
+
         var lead = new Lead
         {
             ListingId = dto.ListingId,
