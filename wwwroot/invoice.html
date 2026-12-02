@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Hóa Đơn Điện Tử - Bất Động Sản VN</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@400,0" rel="stylesheet"/>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    @page {
+      size: A4 portrait;
+      margin: 12mm;
+    }
+    @media print {
+      body {
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .invoice-sheet {
+        box-shadow: none !important;
+        border: 1px solid #d1d5db !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        border-radius: 0 !important;
+      }
+    }
+    .paid-stamp {
+      border: 3px double #dc2626;
+      color: #dc2626;
+      transform: rotate(-8deg);
+      background: rgba(254, 242, 242, 0.75);
+    }
+  </style>
+</head>
+<body class="bg-slate-100 min-h-screen text-gray-800 pb-12">
+
+  <!-- THANH CÔNG CỤ KHÔNG IN -->
+  <div class="no-print bg-white border-b border-gray-200 sticky top-0 z-40 shadow-xs">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <button onclick="goBack()" class="px-3.5 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer">
+          <span class="material-symbols-outlined text-base">arrow_back</span>
+          <span>Quay lại</span>
+        </button>
+        <div class="hidden sm:block">
+          <div class="text-sm font-extrabold text-gray-900">Trang Xuất & In Hóa Đơn Điện Tử</div>
+          <div class="text-[11px] text-gray-500">Hỗ trợ in trực tiếp hoặc lưu file PDF chuẩn khổ A4</div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <a href="packages.html?tab=history" class="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center gap-1.5 transition-colors">
+          <span class="material-symbols-outlined text-base">history</span>
+          <span class="hidden sm:inline">Lịch sử mua gói</span>
+        </a>
+        <button id="btnPrintInvoice" onclick="window.print()" class="px-4 sm:px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-md flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50" disabled>
+          <span class="material-symbols-outlined text-base">print</span>
+          <span>In hóa đơn / Lưu PDF</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VÙNG HIỂN THỊ TRẠNG THÁI TẢI / LỖI -->
+  <div id="invoiceLoading" class="max-w-4xl mx-auto px-4 py-16 text-center">
+    <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-indigo-100 text-indigo-600 mb-3 animate-pulse">
+      <span class="material-symbols-outlined text-3xl">receipt_long</span>
+    </div>
+    <p class="text-sm font-bold text-gray-700">Đang khởi tạo hóa đơn điện tử...</p>
+    <p class="text-xs text-gray-400 mt-1">Vui lòng chờ trong giây lát</p>
+  </div>
+
+  <div id="invoiceError" class="max-w-xl mx-auto px-4 py-16 text-center hidden">
+    <div class="bg-white rounded-3xl p-8 border border-red-200 shadow-sm">
+      <div class="w-14 h-14 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-3">
+        <span class="material-symbols-outlined text-3xl">error</span>
+      </div>
+      <h2 class="text-lg font-black text-gray-900">Không thể xuất hóa đơn</h2>
+      <p id="invoiceErrorMsg" class="text-xs text-gray-600 mt-2 leading-relaxed"></p>
+      <div class="mt-5 flex items-center justify-center gap-2">
+        <a href="packages.html" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold">Về trang Gói dịch vụ</a>
+        <a href="user_profile.html" class="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-bold">Hồ sơ cá nhân</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- TỜ HÓA ĐƠN A4 CHUẨN IN -->
+  <main id="invoiceContainer" class="max-w-4xl mx-auto px-3 sm:px-6 mt-6 hidden">
+    <div class="invoice-sheet bg-white rounded-2xl shadow-xl border border-gray-200 p-6 sm:p-10 relative overflow-hidden">
+
+      <!-- Dải trang trí trên cùng -->
+      <div class="h-2 bg-gradient-to-r from-indigo-600 via-blue-600 to-teal-500 -mx-6 sm:-mx-10 -mt-6 sm:-mt-10 mb-6"></div>
+
+      <!-- HEADER HÓA ĐƠN -->
+      <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-6 pb-6 border-b-2 border-gray-200">
+        <!-- Thông tin Đơn vị phát hành -->
+        <div class="flex items-start gap-3.5">
+          <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-600 to-blue-700 text-white flex items-center justify-center shrink-0 shadow-sm">
+            <span class="material-symbols-outlined text-3xl">apartment</span>
+          </div>
+          <div>
+            <div class="text-sm sm:text-base font-black text-indigo-950 leading-snug" id="provName">
+              CÔNG TY CỔ PHẦN CÔNG NGHỆ BẤT ĐỘNG SẢN VIỆT NAM
+            </div>
+            <div class="text-xs text-gray-600 mt-1 space-y-0.5">
+              <div>Mã số thuế (MST): <strong class="text-gray-900 font-mono" id="provTaxCode">0109876543</strong></div>
+              <div>Địa chỉ: <span id="provAddress">Tầng 12, Tòa nhà Capital Place, 29 Liễu Giai, Ba Đình, Hà Nội</span></div>
+              <div>Hotline: <strong id="provHotline">1900 6868</strong> • Email: <span id="provEmail">billing@batdongsan.vn</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tiêu đề & Số hóa đơn -->
+        <div class="text-left sm:text-right shrink-0">
+          <div class="inline-block px-3 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 text-[10px] font-black uppercase tracking-widest mb-1.5">
+            Hóa Đơn Điện Tử Dịch Vụ
+          </div>
+          <h1 class="text-xl sm:text-2xl font-black text-gray-900 tracking-tight uppercase">HÓA ĐƠN THANH TOÁN</h1>
+          <div class="text-xs text-gray-600 mt-1.5 space-y-0.5">
+            <div>Số hóa đơn: <strong class="text-gray-900 font-mono" id="invNumber">--</strong></div>
+            <div>Mã giao dịch: <strong class="text-indigo-700 font-mono" id="invTxnCode">--</strong></div>
+            <div>Ngày lập: <strong class="text-gray-900" id="invDate">--</strong></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- THÔNG TIN KHÁCH HÀNG & THANH TOÁN -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5 my-6">
+        <div class="bg-gray-50/90 rounded-2xl p-4 sm:p-5 border border-gray-200">
+          <div class="text-[11px] font-black uppercase tracking-wider text-indigo-700 mb-2.5 flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-sm">person</span> Thông tin khách hàng (Người mua)
+          </div>
+          <div class="space-y-1.5 text-xs">
+            <div class="flex justify-between gap-2">
+              <span class="text-gray-500">Họ tên / Đơn vị:</span>
+              <strong class="text-gray-900 text-right" id="custName">--</strong>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-gray-500">Vai trò tài khoản:</span>
+              <span class="font-bold text-indigo-700 text-right" id="custRole">--</span>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-gray-500">Email:</span>
+              <span class="font-medium text-gray-800 text-right" id="custEmail">--</span>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-gray-500">Số điện thoại:</span>
+              <span class="font-medium text-gray-800 text-right" id="custPhone">--</span>
+            </div>
+            <div class="flex justify-between gap-2" id="custTaxRow">
+              <span class="text-gray-500">Mã số thuế (KYC):</span>
+              <span class="font-mono font-semibold text-gray-800 text-right" id="custTax">--</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-gray-50/90 rounded-2xl p-4 sm:p-5 border border-gray-200 relative">
+          <div class="text-[11px] font-black uppercase tracking-wider text-emerald-700 mb-2.5 flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-sm">payments</span> Thông tin thanh toán
+          </div>
+          <div class="space-y-1.5 text-xs">
+            <div class="flex justify-between gap-2">
+              <span class="text-gray-500">Hình thức thanh toán:</span>
+              <strong class="text-gray-900 text-right" id="invMethod">--</strong>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-gray-500">Trạng thái:</span>
+              <span class="font-extrabold text-emerald-700 text-right" id="invStatus">--</span>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-gray-500">Loại gói dịch vụ:</span>
+              <span class="font-semibold text-gray-800 text-right" id="invCategory">--</span>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-gray-500">Hiệu lực sử dụng:</span>
+              <span class="font-semibold text-gray-800 text-right" id="invDuration">--</span>
+            </div>
+          </div>
+
+          <!-- Con dấu ĐÃ THANH TOÁN -->
+          <div class="paid-stamp inline-block px-3 py-1 rounded-md font-black text-xs uppercase tracking-widest mt-3 sm:absolute sm:bottom-4 sm:right-4 select-none">
+            ✓ ĐÃ THANH TOÁN
+          </div>
+        </div>
+      </div>
+
+      <!-- BẢNG CHI TIẾT DỊCH VỤ -->
+      <div class="overflow-x-auto rounded-2xl border border-gray-200 mb-6">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead class="bg-gray-100 text-gray-700 font-extrabold uppercase text-[11px] border-b border-gray-200">
+            <tr>
+              <th class="py-3 px-4 w-12 text-center">STT</th>
+              <th class="py-3 px-4">Tên gói dịch vụ / Nội dung quyền lợi</th>
+              <th class="py-3 px-4 text-center">ĐVT</th>
+              <th class="py-3 px-4 text-center">SL</th>
+              <th class="py-3 px-4 text-right">Đơn giá (Chưa VAT)</th>
+              <th class="py-3 px-4 text-right">Thành tiền</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-200">
+            <tr>
+              <td class="py-4 px-4 text-center font-bold text-gray-600 align-top">1</td>
+              <td class="py-4 px-4 align-top">
+                <div class="font-extrabold text-gray-900 text-sm" id="itemPkgName">--</div>
+                <div class="text-[11px] text-gray-600 mt-1 space-y-0.5">
+                  <div>• Quyền lợi cộng thêm: <strong class="text-indigo-700" id="itemPushes">+0 lượt đẩy tin lên đầu trang</strong></div>
+                  <div>• Thời hạn hiệu lực: <span id="itemDuration">--</span></div>
+                  <div>• Mã tham chiếu gói: <span class="font-mono text-gray-500" id="itemPkgCode">--</span></div>
+                </div>
+              </td>
+              <td class="py-4 px-4 text-center text-gray-700 align-top">Gói</td>
+              <td class="py-4 px-4 text-center font-bold text-gray-900 align-top">1</td>
+              <td class="py-4 px-4 text-right font-medium text-gray-800 align-top" id="itemUnitPrice">0 đ</td>
+              <td class="py-4 px-4 text-right font-bold text-gray-900 align-top" id="itemLineTotal">0 đ</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- TỔNG CỘNG & THUẾ GTGT -->
+      <div class="flex flex-col md:flex-row justify-between gap-6 items-start border-b border-gray-200 pb-6">
+        <div class="flex-1 bg-indigo-50/60 rounded-2xl p-4 border border-indigo-100 w-full">
+          <div class="text-[11px] font-bold uppercase text-indigo-800 mb-1">Số tiền viết bằng chữ:</div>
+          <div class="text-xs sm:text-sm font-extrabold text-indigo-950 italic" id="amountInWords">--</div>
+          <p class="text-[11px] text-gray-500 mt-2">
+            * Giá niêm yết đã bao gồm thuế giá trị gia tăng (VAT 10%). Hóa đơn điện tử có giá trị lưu trữ, đối soát và quyết toán chi phí dịch vụ đăng tin trên sàn BatDongSan.vn.
+          </p>
+        </div>
+
+        <div class="w-full md:w-80 space-y-2 text-xs bg-gray-50 p-4 rounded-2xl border border-gray-200">
+          <div class="flex justify-between text-gray-600">
+            <span>Cộng tiền hàng (trước thuế):</span>
+            <strong class="text-gray-900" id="sumSubTotal">0 đ</strong>
+          </div>
+          <div class="flex justify-between text-gray-600">
+            <span>Thuế suất GTGT (<span id="sumVatRate">10</span>%):</span>
+            <strong class="text-gray-900" id="sumVatAmount">0 đ</strong>
+          </div>
+          <div class="pt-2.5 border-t border-gray-300 flex justify-between items-baseline">
+            <span class="font-extrabold text-gray-900 uppercase">Tổng thanh toán:</span>
+            <span class="text-xl font-black text-red-600" id="sumGrandTotal">0 đ</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- CHỮ KÝ XÁC NHẬN -->
+      <div class="grid grid-cols-2 gap-6 pt-6 text-center text-xs">
+        <div>
+          <div class="font-extrabold text-gray-800 uppercase">Người mua dịch vụ</div>
+          <div class="text-[11px] text-gray-400 italic mt-0.5">(Đã xác nhận thanh toán trực tuyến)</div>
+          <div class="mt-8 font-bold text-gray-900" id="signCustomerName">--</div>
+        </div>
+        <div>
+          <div class="font-extrabold text-gray-800 uppercase">Đơn vị phát hành hóa đơn</div>
+          <div class="text-[11px] text-gray-400 italic mt-0.5">(Ký số điện tử & Xác thực hệ thống)</div>
+          <div class="mt-3 inline-block px-4 py-2 rounded-xl border-2 border-emerald-500 bg-emerald-50/70 text-emerald-800 text-left">
+            <div class="font-black text-[11px] flex items-center gap-1">
+              <span class="material-symbols-outlined text-sm text-emerald-600">verified</span>
+              Signature Valid
+            </div>
+            <div class="text-[10px] font-semibold mt-0.5">Ký bởi: BATDONGSAN.VN</div>
+            <div class="text-[10px] text-emerald-700" id="signDate">--</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-8 pt-4 border-t border-dashed border-gray-200 text-center text-[11px] text-gray-400">
+        Cảm ơn Quý khách đã sử dụng dịch vụ tại Hệ sinh thái Bất động sản Việt Nam (BatDongSan.vn) • Hotline hỗ trợ 1900 6868
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const token = localStorage.getItem('accessToken');
+    if (!token) {
+      alert('Vui lòng đăng nhập để xem và xuất hóa đơn!');
+      window.location.href = 'signin.html';
+    }
+
+    function goBack() {
+      if (document.referrer && document.referrer.includes(window.location.host)) {
+        window.history.back();
+      } else {
+        window.location.href = 'packages.html?tab=history';
+      }
+    }
+
+    function formatRoleVi(roleStr) {
+      if (!roleStr) return 'Thành viên';
+      const map = {
+        Buyer: 'Người mua',
+        Tenant: 'Người thuê',
+        Seller: 'Người bán (Chủ nhà)',
+        Landlord: 'Người cho thuê',
+        Agent: 'Môi giới BĐS',
+        Broker: 'Môi giới BĐS',
+        Admin: 'Quản trị viên'
+      };
+      return roleStr.split(',').map(s => map[s.trim()] || s.trim()).join(' & ');
+    }
+
+    // Đọc số tiền bằng chữ tiếng Việt
+    function numberToVietnameseWords(num) {
+      num = Math.round(Number(num) || 0);
+      if (num === 0) return 'Không đồng';
+      const digits = ['không', 'một', 'hai', 'ba', 'bốn', 'năm', 'sáu', 'bảy', 'tám', 'chín'];
+      const units = ['', 'nghìn', 'triệu', 'tỷ', 'nghìn tỷ'];
+
+      function readThreeDigits(n, showZeroHundred) {
+        const hundred = Math.floor(n / 100);
+        const ten = Math.floor((n % 100) / 10);
+        const unit = n % 10;
+        let res = '';
+
+        if (hundred > 0 || showZeroHundred) {
+          res += digits[hundred] + ' trăm ';
+        }
+        if (ten > 1) {
+          res += digits[ten] + ' mươi ';
+          if (unit === 1) res += 'mốt ';
+          else if (unit === 5) res += 'lăm ';
+          else if (unit > 0) res += digits[unit] + ' ';
+        } else if (ten === 1) {
+          res += 'mười ';
+          if (unit === 5) res += 'lăm ';
+          else if (unit > 0) res += digits[unit] + ' ';
+        } else if (ten === 0 && unit > 0) {
+          if (hundred > 0 || showZeroHundred) res += 'lẻ ';
+          res += digits[unit] + ' ';
+        }
+        return res.trim();
+      }
+
+      const groups = [];
+      let temp = num;
+      while (temp > 0) {
+        groups.push(temp % 1000);
+        temp = Math.floor(temp / 1000);
+      }
+
+      let result = '';
+      for (let i = groups.length - 1; i >= 0; i--) {
+        if (groups[i] > 0) {
+          const showZeroHundred = i < groups.length - 1;
+          result += readThreeDigits(groups[i], showZeroHundred) + (units[i] ? ' ' + units[i] : '') + ' ';
+        }
+      }
+      result = result.trim();
+      return result.charAt(0).toUpperCase() + result.slice(1) + ' đồng chẵn';
+    }
+
+    async function loadInvoice() {
+      const params = new URLSearchParams(window.location.search);
+      const codeOrId = params.get('code') || params.get('id');
+      const autoPrint = params.get('autoPrint') === '1';
+
+      if (!codeOrId) {
+        showError('Thiếu mã giao dịch hoặc mã hóa đơn để hiển thị.');
+        return;
+      }
+
+      try {
+        const res = await fetch(`/api/subscriptions/invoice/${encodeURIComponent(codeOrId)}`, {
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          showError(data.message || 'Không tìm thấy hoặc bạn không có quyền xem hóa đơn này.');
+          return;
+        }
+
+        // Fill Provider
+        if (data.provider) {
+          document.getElementById('provName').textContent = data.provider.companyName;
+          document.getElementById('provTaxCode').textContent = data.provider.taxCode;
+          document.getElementById('provAddress').textContent = data.provider.address;
+          document.getElementById('provHotline').textContent = data.provider.hotline;
+          document.getElementById('provEmail').textContent = data.provider.email;
+        }
+
+        // Fill Invoice Metadata
+        const createdDate = new Date(data.createdAt);
+        const dateStr = createdDate.toLocaleString('vi-VN', {
+          year: 'numeric', month: '2-digit', day: '2-digit',
+          hour: '2-digit', minute: '2-digit'
+        });
+
+        document.title = `Hóa đơn ${data.transactionCode} - BatDongSan.vn`;
+        document.getElementById('invNumber').textContent = data.invoiceNumber;
+        document.getElementById('invTxnCode').textContent = data.transactionCode;
+        document.getElementById('invDate').textContent = dateStr;
+
+        // Fill Customer
+        const cust = data.customer || {};
+        document.getElementById('custName').textContent = cust.name || 'Khách hàng';
+        document.getElementById('custRole').textContent = formatRoleVi(cust.role);
+        document.getElementById('custEmail').textContent = cust.email || '--';
+        document.getElementById('custPhone').textContent = cust.phone || 'Chưa cập nhật';
+        if (cust.taxCode) {
+          document.getElementById('custTax').textContent = `${cust.taxCode} (${cust.taxType || 'Cá nhân'})`;
+        } else {
+          document.getElementById('custTax').textContent = 'Không yêu cầu MST';
+        }
+        document.getElementById('signCustomerName').textContent = cust.name || 'Khách hàng';
+        document.getElementById('signDate').textContent = `Ngày ký: ${createdDate.toLocaleDateString('vi-VN')}`;
+
+        // Fill Payment
+        document.getElementById('invMethod').textContent = data.paymentMethod || 'VNPAY QR';
+        document.getElementById('invStatus').textContent = `✓ ${data.status || 'Thành công'}`;
+        document.getElementById('invCategory').textContent = data.isRetail ? 'Gói Đẩy Tin Lẻ / Chính Chủ' : 'Gói Hội Viên Theo Tháng';
+        document.getElementById('invDuration').textContent = data.durationLabel || '--';
+
+        // Fill Line Item
+        document.getElementById('itemPkgName').textContent = data.packageName;
+        document.getElementById('itemPushes').textContent = `+${data.addedPushes || 0} lượt đẩy tin lên đầu trang`;
+        document.getElementById('itemDuration').textContent = data.durationLabel || '--';
+        document.getElementById('itemPkgCode').textContent = (data.packageId || '').toUpperCase();
+
+        const subTotal = Number(data.subTotal || 0);
+        const vatAmount = Number(data.vatAmount || 0);
+        const amount = Number(data.amount || 0);
+
+        document.getElementById('itemUnitPrice').textContent = subTotal.toLocaleString('vi-VN') + ' đ';
+        document.getElementById('itemLineTotal').textContent = subTotal.toLocaleString('vi-VN') + ' đ';
+
+        document.getElementById('sumSubTotal').textContent = subTotal.toLocaleString('vi-VN') + ' đ';
+        document.getElementById('sumVatRate').textContent = data.vatRate ?? 10;
+        document.getElementById('sumVatAmount').textContent = vatAmount.toLocaleString('vi-VN') + ' đ';
+        document.getElementById('sumGrandTotal').textContent = amount.toLocaleString('vi-VN') + ' đ';
+        document.getElementById('amountInWords').textContent = numberToVietnameseWords(amount);
+
+        // Reveal Invoice
+        document.getElementById('invoiceLoading').classList.add('hidden');
+        document.getElementById('invoiceContainer').classList.remove('hidden');
+        document.getElementById('btnPrintInvoice').disabled = false;
+
+        if (autoPrint) {
+          setTimeout(() => window.print(), 350);
+        }
+      } catch (err) {
+        showError('Lỗi kết nối đến máy chủ khi tải dữ liệu hóa đơn.');
+      }
+    }
+
+    function showError(msg) {
+      document.getElementById('invoiceLoading').classList.add('hidden');
+      document.getElementById('invoiceErrorMsg').textContent = msg;
+      document.getElementById('invoiceError').classList.remove('hidden');
+    }
+
+    loadInvoice();
+  </script>
+</body>
+</html>

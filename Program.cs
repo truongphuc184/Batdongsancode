@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using System.IO.Compression;
 using System.Text;
 using Batdongsancode.Data;
 using Batdongsancode.Helpers;
@@ -11,6 +13,21 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllers();
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+    options.Providers.Add<BrotliCompressionProvider>();
+    options.Providers.Add<GzipCompressionProvider>();
+    options.MimeTypes = ResponseCompressionDefaults.MimeTypes.Concat(new[]
+    {
+        "text/html",
+        "application/json",
+        "text/css",
+        "application/javascript"
+    });
+});
+builder.Services.Configure<BrotliCompressionProviderOptions>(opt => opt.Level = CompressionLevel.Fastest);
+builder.Services.Configure<GzipCompressionProviderOptions>(opt => opt.Level = CompressionLevel.Fastest);
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
@@ -115,9 +132,27 @@ app.UseCors(policy => policy
 // Tắt HttpsRedirection ở local dev để không làm rơi rớt header Authorization khi gọi fetch giữa http/https
 // app.UseHttpsRedirection();
 
+// Nén phản hồi HTTP (Brotli / Gzip) giúp tải HTML và JSON nhanh hơn ~75%
+app.UseResponseCompression();
+
 // Serve static files from wwwroot (frontend HTML)
 app.UseDefaultFiles(); // serves index.html as default page
-app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = ctx =>
+    {
+        var path = ctx.Context.Request.Path.Value ?? "";
+        if (path.StartsWith("/uploads/", StringComparison.OrdinalIgnoreCase) ||
+            path.StartsWith("/images/", StringComparison.OrdinalIgnoreCase))
+        {
+            ctx.Context.Response.Headers["Cache-Control"] = "public,max-age=86400";
+        }
+        else if (path.EndsWith(".html", StringComparison.OrdinalIgnoreCase))
+        {
+            ctx.Context.Response.Headers["Cache-Control"] = "no-cache";
+        }
+    }
+});
 
 app.UseAuthentication();
 app.UseAuthorization();
@@ -247,6 +282,27 @@ static async Task EnsureDatabaseSchemaUpdatedAsync(AppDbContext db)
 
         IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'Direction')
             ALTER TABLE Listings ADD Direction NVARCHAR(50) NULL;
+
+        -- 3. BẢNG PACKAGETRANSACTIONS (Lịch sử mua gói & Xuất hóa đơn)
+        IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PackageTransactions')
+        BEGIN
+            CREATE TABLE PackageTransactions (
+                Id INT IDENTITY(1,1) PRIMARY KEY,
+                TransactionCode NVARCHAR(50) NOT NULL,
+                UserId INT NULL,
+                UserName NVARCHAR(150) NOT NULL,
+                UserEmail NVARCHAR(150) NOT NULL,
+                UserPhone NVARCHAR(50) NULL,
+                PackageId NVARCHAR(50) NOT NULL,
+                PackageName NVARCHAR(200) NOT NULL,
+                AddedPushes INT NOT NULL DEFAULT 0,
+                Amount BIGINT NOT NULL DEFAULT 0,
+                PaymentMethod NVARCHAR(100) NOT NULL DEFAULT N'VNPAY QR',
+                CreatedAt DATETIME2 NOT NULL DEFAULT GETDATE(),
+                Status NVARCHAR(50) NOT NULL DEFAULT N'Thành công',
+                IsRetail BIT NOT NULL DEFAULT 0
+            );
+        END
 
         -- 3. BẢNG LEADS
         IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Leads') AND name = 'ViewingDate')

@@ -4,10 +4,14 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Ban Quản Trị - Kiểm Duyệt Tin Đăng</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link rel="preconnect" href="https://images.unsplash.com"/>
+  <link rel="dns-prefetch" href="https://cdn.tailwindcss.com"/>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@400,0" rel="stylesheet"/>
-  <style>body{font-family:'Inter',sans-serif;}</style>
+  <style>html{scroll-behavior:smooth;}body{font-family:'Inter',sans-serif;}</style>
 </head>
 <body class="bg-gray-100 min-h-screen pb-20 text-gray-800">
   <!-- Header -->
@@ -417,10 +421,11 @@
                 <th class="py-3 px-4">Cổng thanh toán</th>
                 <th class="py-3 px-4">Thời gian</th>
                 <th class="py-3 px-4">Trạng thái</th>
+                <th class="py-3 px-4 text-right">Hóa đơn</th>
               </tr>
             </thead>
             <tbody id="transactionsTableBody" class="divide-y divide-gray-100">
-              <tr><td colspan="7" class="text-center py-6 text-gray-400">Đang tải lịch sử giao dịch...</td></tr>
+              <tr><td colspan="8" class="text-center py-6 text-gray-400">Đang tải lịch sử giao dịch...</td></tr>
             </tbody>
           </table>
         </div>
@@ -702,7 +707,7 @@
         container.innerHTML = data.map(l => `
           <div class="border border-gray-200 rounded-xl p-4 hover:border-indigo-300 transition-all flex flex-col md:flex-row gap-4 items-start bg-gray-50/50">
             <div class="w-full md:w-44 h-32 bg-gray-200 rounded-lg overflow-hidden shrink-0 relative">
-              ${l.imageUrls && l.imageUrls.trim() ? `<img src="${l.imageUrls.split(',')[0].trim()}" class="w-full h-full object-cover" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=600&q=80';"/>` : `<img src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=600&q=80" class="w-full h-full object-cover" alt="Ảnh BĐS"/>`}
+              ${l.imageUrls && l.imageUrls.trim() ? `<img src="${l.imageUrls.split(',')[0].trim()}" loading="lazy" decoding="async" class="w-full h-full object-cover" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=500&q=75';"/>` : `<img src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=500&q=75" loading="lazy" decoding="async" class="w-full h-full object-cover" alt="Ảnh BĐS"/>`}
             </div>
             <div class="flex-1">
               <div class="flex items-start justify-between gap-2">
@@ -1056,7 +1061,7 @@
         const tbody = document.getElementById('transactionsTableBody');
         if (tbody) {
           if (!data.transactions || data.transactions.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="7" class="text-center py-6 text-gray-400">Chưa có giao dịch thanh toán nào</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="8" class="text-center py-6 text-gray-400">Chưa có giao dịch thanh toán nào</td></tr>';
           } else {
             tbody.innerHTML = data.transactions.map(t => {
               let badgeColor = 'bg-gray-100 text-gray-700';
@@ -1080,6 +1085,11 @@
                   <td class="py-3 px-4 text-gray-600 font-semibold">${t.paymentMethod}</td>
                   <td class="py-3 px-4 text-gray-400 text-[11px]">${new Date(t.createdAt).toLocaleString('vi-VN')}</td>
                   <td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px]">🟢 ${t.status}</span></td>
+                  <td class="py-3 px-4 text-right">
+                    <a href="invoice.html?code=${encodeURIComponent(t.transactionCode)}" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg text-[11px] font-bold transition-colors whitespace-nowrap">
+                      <span class="material-symbols-outlined text-xs">print</span> In hóa đơn
+                    </a>
+                  </td>
                 </tr>
               `;
             }).join('');
@@ -1167,7 +1177,7 @@
         container.innerHTML = data.map(l => `
           <div class="border border-gray-200 rounded-xl p-4 hover:border-emerald-300 transition-all flex flex-col md:flex-row gap-4 items-start bg-white">
             <div class="w-full md:w-44 h-32 bg-gray-200 rounded-lg overflow-hidden shrink-0 relative">
-              ${l.imageUrls && l.imageUrls.trim() ? `<img src="${l.imageUrls.split(',')[0].trim()}" class="w-full h-full object-cover" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=600&q=80';"/>` : `<img src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=600&q=80" class="w-full h-full object-cover" alt="Ảnh BĐS"/>`}
+              ${l.imageUrls && l.imageUrls.trim() ? `<img src="${l.imageUrls.split(',')[0].trim()}" loading="lazy" decoding="async" class="w-full h-full object-cover" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=500&q=75';"/>` : `<img src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=500&q=75" loading="lazy" decoding="async" class="w-full h-full object-cover" alt="Ảnh BĐS"/>`}
               <span class="absolute top-2 left-2 bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow">Đã duyệt</span>
             </div>
             <div class="flex-1">

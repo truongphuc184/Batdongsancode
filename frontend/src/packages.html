@@ -4,10 +4,14 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Gói Hội Viên - Bất Động Sản</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link rel="dns-prefetch" href="https://cdn.tailwindcss.com"/>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@400,0" rel="stylesheet"/>
   <style>
+    html { scroll-behavior: smooth; }
     body { font-family: 'Inter', sans-serif; }
     .bg-gradient-header {
       background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
@@ -51,7 +55,7 @@
       <p class="text-xs text-gray-500 mt-1.5">Lựa chọn linh hoạt giữa Gói Đẩy Tin Lẻ / Chính Chủ (dành cho người 1-2 năm mới đăng tin) và Gói Hội Viên Tháng (dành cho môi giới chuyên nghiệp).</p>
     </div>
 
-    <!-- THANH CHUYỂN ĐỔI: TẤT CẢ VS GÓI THÁNG VS GÓI ĐẨY LẺ -->
+    <!-- THANH CHUYỂN ĐỔI: TẤT CẢ VS GÓI THÁNG VS GÓI ĐẨY LẺ VS LỊCH SỬ MUA GÓI -->
     <div class="flex items-center justify-center gap-2 sm:gap-3 mb-8 flex-wrap">
       <button type="button" id="tabBtnAll" onclick="switchPackageTab('all')" class="px-5 sm:px-6 py-3 rounded-2xl font-black text-xs sm:text-sm bg-gray-900 text-white shadow-md flex items-center gap-2 transition-all cursor-pointer">
         <span class="material-symbols-outlined text-base">dashboard</span>
@@ -64,6 +68,10 @@
       <button type="button" id="tabBtnRetail" onclick="switchPackageTab('retail')" class="px-5 sm:px-6 py-3 rounded-2xl font-bold text-xs sm:text-sm bg-white text-gray-600 hover:bg-gray-50 border border-gray-200 flex items-center gap-2 transition-all cursor-pointer shadow-xs">
         <span class="material-symbols-outlined text-base text-teal-600">bolt</span>
         <span>Gói Đẩy Tin Lẻ & Chính Chủ (1-2 lần/năm)</span>
+      </button>
+      <button type="button" id="tabBtnHistory" onclick="switchPackageTab('history')" class="px-5 sm:px-6 py-3 rounded-2xl font-bold text-xs sm:text-sm bg-white text-gray-600 hover:bg-gray-50 border border-gray-200 flex items-center gap-2 transition-all cursor-pointer shadow-xs">
+        <span class="material-symbols-outlined text-base text-indigo-600">receipt_long</span>
+        <span>Lịch Sử Mua Gói & Hóa Đơn</span>
       </button>
     </div>
 
@@ -433,65 +441,257 @@
       </div>
     </div>
 
+    <!-- PHÂN HỆ 3: LỊCH SỬ MUA GÓI DỊCH VỤ & XUẤT HÓA ĐƠN -->
+    <div id="sectionPackageHistory" class="space-y-6 pt-2 hidden">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-gray-200">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-xl">receipt_long</span>
+          </div>
+          <div>
+            <h3 class="text-base sm:text-lg font-black text-gray-900">Lịch Sử Mua Gói & Hóa Đơn Điện Tử</h3>
+            <p class="text-xs text-gray-500">Theo dõi toàn bộ giao dịch mua gói hội viên, lượt đẩy tin và xuất trang hóa đơn để in hoặc lưu PDF</p>
+          </div>
+        </div>
+        <button type="button" onclick="loadMyPackageHistory()" class="px-3.5 py-2 bg-white hover:bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-700 flex items-center gap-1.5 shadow-xs self-start sm:self-auto cursor-pointer">
+          <span class="material-symbols-outlined text-sm">refresh</span> Làm mới
+        </button>
+      </div>
+
+      <!-- Thẻ thống kê nhanh -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-xs">
+          <div class="text-[11px] font-bold uppercase text-gray-400">Tổng số đơn đã mua</div>
+          <div class="text-2xl font-black text-gray-900 mt-1" id="histTotalCount">0</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-xs">
+          <div class="text-[11px] font-bold uppercase text-gray-400">Tổng lượt đẩy đã nạp</div>
+          <div class="text-2xl font-black text-indigo-600 mt-1" id="histTotalPushes">0 lượt</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-xs">
+          <div class="text-[11px] font-bold uppercase text-gray-400">Tổng chi phí thanh toán</div>
+          <div class="text-2xl font-black text-red-600 mt-1" id="histTotalSpent">0 đ</div>
+        </div>
+      </div>
+
+      <!-- Bảng lịch sử giao dịch -->
+      <div class="bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-gray-50 text-gray-600 font-bold uppercase text-[11px] border-b border-gray-200">
+              <tr>
+                <th class="py-3.5 px-4">Mã giao dịch</th>
+                <th class="py-3.5 px-4">Tên gói dịch vụ</th>
+                <th class="py-3.5 px-4 text-center">Lượt đẩy</th>
+                <th class="py-3.5 px-4">Số tiền</th>
+                <th class="py-3.5 px-4">Thanh toán</th>
+                <th class="py-3.5 px-4">Thời gian</th>
+                <th class="py-3.5 px-4">Trạng thái</th>
+                <th class="py-3.5 px-4 text-right">Hóa đơn</th>
+              </tr>
+            </thead>
+            <tbody id="packageHistoryBody" class="divide-y divide-gray-100">
+              <tr><td colspan="8" class="text-center py-8 text-gray-400">Đang tải lịch sử mua gói...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
   </main>
 
-  <!-- Modal Thanh Toán Gói Dịch Vụ -->
+  <!-- Modal Thanh Toán Thành Công & Xuất Hóa Đơn -->
+  <div id="paymentSuccessModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 hidden">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl relative text-center">
+      <div class="w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-3 shadow-sm">
+        <span class="material-symbols-outlined text-4xl">verified</span>
+      </div>
+      <h3 class="font-black text-gray-900 text-lg">Thanh Toán Thành Công!</h3>
+      <p id="successModalMsg" class="text-xs text-gray-600 mt-1.5 leading-relaxed"></p>
+
+      <div class="my-4 bg-gray-50 rounded-2xl p-4 border border-gray-200 text-left space-y-2 text-xs">
+        <div class="flex justify-between">
+          <span class="text-gray-500">Mã giao dịch:</span>
+          <strong class="font-mono text-indigo-700" id="successTxnCode">--</strong>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-gray-500">Gói dịch vụ:</span>
+          <strong class="text-gray-900" id="successPkgName">--</strong>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-gray-500">Phương thức:</span>
+          <strong class="text-gray-800" id="successMethod">--</strong>
+        </div>
+        <div class="flex justify-between pt-2 border-t border-gray-200">
+          <span class="font-bold text-gray-700">Tổng đã thanh toán:</span>
+          <strong class="text-base font-black text-red-600" id="successAmount">0 đ</strong>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <button id="btnPrintReceiptNow" onclick="openLastInvoice()" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-extrabold text-xs shadow-md flex items-center justify-center gap-1.5 transition-all cursor-pointer">
+          <span class="material-symbols-outlined text-base">print</span>
+          <span>Xuất & In Hóa Đơn Điện Tử Ngay</span>
+        </button>
+        <div class="flex gap-2">
+          <button onclick="viewHistoryAfterPay()" class="flex-1 py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-xl font-bold text-xs transition-colors cursor-pointer">
+            Xem lịch sử mua gói
+          </button>
+          <button onclick="closeSuccessModal()" class="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-semibold text-xs cursor-pointer">
+            Đóng
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Thanh Toán Gói Dịch Vụ (2 Bước: Chọn phương thức -> Xuất Phiếu QR Thanh Toán) -->
   <div id="paymentModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 hidden">
-    <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl relative max-h-[92vh] overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl relative max-h-[94vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-gray-100">
-        <h3 class="font-black text-gray-900 text-base">Thanh Toán Gói Dịch Vụ</h3>
-        <button onclick="closePaymentModal()" class="text-gray-400 hover:text-gray-600">
+        <h3 class="font-black text-gray-900 text-base flex items-center gap-1.5" id="paymentModalTitle">
+          <span class="material-symbols-outlined text-indigo-600 text-xl">payments</span>
+          <span>Thanh Toán Gói Dịch Vụ</span>
+        </h3>
+        <button onclick="closePaymentModal()" class="text-gray-400 hover:text-gray-600 cursor-pointer">
           <span class="material-symbols-outlined">close</span>
         </button>
       </div>
 
-      <div class="my-4">
-        <div class="bg-indigo-50/70 p-4 rounded-2xl border border-indigo-100">
-          <span class="text-xs text-gray-500">Gói đăng ký:</span>
-          <div class="text-lg font-black text-indigo-900" id="modalPkgName">Hội viên Tiêu chuẩn</div>
-          <div class="flex items-center justify-between mt-2 pt-2 border-t border-indigo-100/60">
-            <span class="text-xs text-gray-600">Tổng thanh toán:</span>
-            <span class="text-xl font-black text-red-600" id="modalPkgPrice">1.267.000 đ</span>
+      <!-- BƯỚC 1: CHỌN PHƯƠNG THỨC THANH TOÁN -->
+      <div id="paymentStep1">
+        <div class="my-4">
+          <div class="bg-indigo-50/70 p-4 rounded-2xl border border-indigo-100">
+            <span class="text-xs text-gray-500">Gói đăng ký:</span>
+            <div class="text-lg font-black text-indigo-900" id="modalPkgName">Hội viên Tiêu chuẩn</div>
+            <div class="flex items-center justify-between mt-2 pt-2 border-t border-indigo-100/60">
+              <span class="text-xs text-gray-600">Tổng thanh toán:</span>
+              <span class="text-xl font-black text-red-600" id="modalPkgPrice">1.267.000 đ</span>
+            </div>
+            <div class="text-xs text-emerald-700 font-bold mt-1" id="modalPkgPushes">+ 30 lượt đẩy tin lên đầu</div>
           </div>
-          <div class="text-xs text-emerald-700 font-bold mt-1" id="modalPkgPushes">+ 30 lượt đẩy tin lên đầu</div>
+
+          <div class="mt-4">
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-2">Chọn phương thức thanh toán</label>
+            <div class="space-y-2">
+              <label class="flex items-center gap-3 p-3 border border-indigo-200 bg-indigo-50/30 rounded-xl cursor-pointer">
+                <input type="radio" name="paymentMethod" value="VNPay QR" checked class="accent-indigo-600"/>
+                <div class="text-xs">
+                  <strong class="text-gray-900 block">Quét mã QR (VNPay / Ngân hàng)</strong>
+                  <span class="text-gray-500">Xuất mã QR VNPay thanh toán tức thời</span>
+                </div>
+              </label>
+              <label class="flex items-center gap-3 p-3 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50">
+                <input type="radio" name="paymentMethod" value="Ví MoMo" class="accent-indigo-600"/>
+                <div class="text-xs">
+                  <strong class="text-gray-900 block">Ví điện tử MoMo</strong>
+                  <span class="text-gray-500">Xuất mã QR Ví MoMo xác thực nhanh</span>
+                </div>
+              </label>
+              <label class="flex items-center gap-3 p-3 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50">
+                <input type="radio" name="paymentMethod" value="Chuyển khoản trực tiếp" class="accent-indigo-600"/>
+                <div class="text-xs">
+                  <strong class="text-gray-900 block">Chuyển khoản ngân hàng 24/7 (VietQR)</strong>
+                  <span class="text-gray-500">Xuất phiếu chuyển khoản kèm mã QR ngân hàng</span>
+                </div>
+              </label>
+            </div>
+          </div>
         </div>
 
-        <div class="mt-4">
-          <label class="block text-xs font-bold text-gray-700 uppercase mb-2">Chọn phương thức thanh toán</label>
-          <div class="space-y-2">
-            <label class="flex items-center gap-3 p-3 border border-indigo-200 bg-indigo-50/30 rounded-xl cursor-pointer">
-              <input type="radio" name="paymentMethod" value="VNPay QR" checked class="accent-indigo-600"/>
-              <div class="text-xs">
-                <strong class="text-gray-900 block">Quét mã QR (VNPay / Ngân hàng)</strong>
-                <span class="text-gray-500">Thanh toán tức thời qua ứng dụng ngân hàng</span>
-              </div>
-            </label>
-            <label class="flex items-center gap-3 p-3 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50">
-              <input type="radio" name="paymentMethod" value="Ví MoMo" class="accent-indigo-600"/>
-              <div class="text-xs">
-                <strong class="text-gray-900 block">Ví điện tử MoMo</strong>
-                <span class="text-gray-500">Xác thực nhanh qua ví MoMo</span>
-              </div>
-            </label>
-            <label class="flex items-center gap-3 p-3 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50">
-              <input type="radio" name="paymentMethod" value="Chuyển khoản trực tiếp" class="accent-indigo-600"/>
-              <div class="text-xs">
-                <strong class="text-gray-900 block">Chuyển khoản ngân hàng 24/7</strong>
-                <span class="text-gray-500">Tự động kích hoạt sau khi nhận tiền</span>
-              </div>
-            </label>
-          </div>
+        <div class="flex gap-2.5 mt-5">
+          <button type="button" onclick="proceedToQrSlip()" 
+            class="flex-1 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-sm shadow-md transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
+            <span>Tiếp tục & Xuất phiếu QR</span>
+            <span class="material-symbols-outlined text-base">qr_code_2</span>
+          </button>
+          <button onclick="closePaymentModal()" class="px-5 py-3.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-semibold text-sm cursor-pointer">
+            Đóng
+          </button>
         </div>
       </div>
 
-      <div class="flex gap-2.5 mt-5">
-        <button id="btnConfirmPay" onclick="submitPayment()" 
-          class="flex-1 py-3.5 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold text-sm shadow-md transition-colors flex items-center justify-center gap-1.5">
-          <span class="material-symbols-outlined text-base">payments</span> Xác nhận thanh toán
-        </button>
-        <button onclick="closePaymentModal()" class="px-5 py-3.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-semibold text-sm">
-          Đóng
-        </button>
+      <!-- BƯỚC 2: PHIẾU THANH TOÁN QR GIẢ LẬP -->
+      <div id="paymentStep2" class="hidden">
+        <div class="my-3 space-y-3">
+          <!-- Banner cổng thanh toán & Đếm ngược -->
+          <div id="qrGatewayBanner" class="rounded-2xl p-3.5 text-white flex items-center justify-between gap-2 shadow-sm bg-gradient-to-r from-indigo-600 to-blue-600">
+            <div>
+              <div class="text-[10px] uppercase font-bold opacity-85 tracking-wider" id="qrGatewaySubtitle">Cổng thanh toán điện tử</div>
+              <div class="text-sm font-black" id="qrGatewayTitle">Quét mã VNPay-QR</div>
+            </div>
+            <div class="bg-black/25 backdrop-blur-xs px-2.5 py-1.5 rounded-xl text-right shrink-0">
+              <div class="text-[9px] uppercase opacity-80">Hết hạn sau</div>
+              <div class="font-mono text-xs font-black tracking-wider" id="qrCountdown">15:00</div>
+            </div>
+          </div>
+
+          <!-- Khung Mã QR & Số tiền -->
+          <div class="bg-gray-50 border border-gray-200 rounded-2xl p-4 text-center">
+            <div class="text-[11px] font-semibold text-gray-500 mb-2" id="qrScanHint">
+              Mở ứng dụng ngân hàng hoặc ví điện tử để quét mã bên dưới
+            </div>
+
+            <div class="inline-block bg-white p-3 rounded-2xl border-2 border-indigo-200 shadow-sm relative">
+              <div id="qrCodeSvgContainer" class="w-44 h-44 mx-auto flex items-center justify-center"></div>
+              <div id="qrCenterBadge" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md text-[10px] font-black shadow-md border border-white bg-indigo-600 text-white">
+                VNPAY
+              </div>
+            </div>
+
+            <div class="mt-2.5">
+              <div class="text-[11px] text-gray-500">Số tiền cần thanh toán:</div>
+              <div class="text-2xl font-black text-red-600" id="qrAmountDisplay">1.267.000 đ</div>
+            </div>
+          </div>
+
+          <!-- Thông tin chuyển khoản chi tiết (Có nút sao chép) -->
+          <div class="bg-white border border-gray-200 rounded-2xl p-3.5 space-y-2 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-gray-500">Đơn vị nhận:</span>
+              <strong class="text-gray-900 text-right">BATDONGSAN.VN</strong>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-gray-500" id="qrChannelLabel">Ngân hàng / Ví:</span>
+              <strong class="text-gray-900 text-right" id="qrBankName">Vietcombank (VCB)</strong>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-gray-500" id="qrAccountLabel">Số tài khoản:</span>
+              <div class="flex items-center gap-1.5">
+                <strong class="font-mono text-gray-900" id="qrAccountNumber">1029384756</strong>
+                <button type="button" onclick="copyTextValue('qrAccountNumber', this)" class="px-1.5 py-0.5 bg-gray-100 hover:bg-indigo-100 text-indigo-700 rounded text-[10px] font-bold cursor-pointer">Chép</button>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-dashed border-gray-200">
+              <span class="text-gray-500">Nội dung CK:</span>
+              <div class="flex items-center gap-1.5">
+                <strong class="font-mono text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200" id="qrTransferMemo">BDS123456</strong>
+                <button type="button" onclick="copyTextValue('qrTransferMemo', this)" class="px-1.5 py-0.5 bg-gray-100 hover:bg-indigo-100 text-indigo-700 rounded text-[10px] font-bold cursor-pointer">Chép</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="qrVerifyStatusBox" class="hidden p-3 bg-indigo-50 border border-indigo-200 rounded-xl text-xs text-indigo-800 font-bold flex items-center justify-center gap-2">
+            <span class="material-symbols-outlined text-base animate-spin">sync</span>
+            <span>Đang đối soát giao dịch từ cổng thanh toán...</span>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2 mt-4">
+          <button id="btnConfirmPay" type="button" onclick="submitPayment()" 
+            class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-extrabold text-sm shadow-md transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
+            <span class="material-symbols-outlined text-base">check_circle</span>
+            <span>Tôi đã thanh toán (Xác nhận hoàn tất)</span>
+          </button>
+          <div class="flex gap-2">
+            <button type="button" id="btnBackStep1" onclick="backToPaymentStep1()" class="flex-1 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-bold text-xs flex items-center justify-center gap-1 cursor-pointer">
+              <span class="material-symbols-outlined text-sm">arrow_back</span> Đổi phương thức
+            </button>
+            <button type="button" onclick="closePaymentModal()" class="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-xl font-semibold text-xs cursor-pointer">
+              Hủy
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -518,12 +718,16 @@
           return;
         }
         loadStatus();
+        loadMyPackageHistory();
       })
       .catch(() => {
         window.location.href = 'signin.html';
       });
 
     let selectedPackageId = '';
+    let selectedPackageName = '';
+    let selectedPackagePrice = 0;
+    let lastTransactionCode = '';
 
     // Lấy thông tin trạng thái tài khoản
     async function loadStatus() {
@@ -537,44 +741,132 @@
       } catch (err) {}
     }
 
+    // Tải lịch sử mua gói & hóa đơn của tài khoản hiện tại
+    async function loadMyPackageHistory() {
+      const tbody = document.getElementById('packageHistoryBody');
+      try {
+        const res = await fetch('/api/subscriptions/my-history', {
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        if (!res.ok) {
+          if (tbody) tbody.innerHTML = '<tr><td colspan="8" class="text-center py-8 text-gray-400">Không thể tải lịch sử giao dịch.</td></tr>';
+          return;
+        }
+        const data = await res.json();
+        const txns = data.transactions || [];
+        document.getElementById('histTotalCount').textContent = data.totalTransactions ?? txns.length;
+        document.getElementById('histTotalPushes').textContent = `${data.totalPushesBought ?? 0} lượt`;
+        document.getElementById('histTotalSpent').textContent = `${(data.totalSpent ?? 0).toLocaleString('vi-VN')} đ`;
+
+        if (!tbody) return;
+        if (txns.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="8" class="text-center py-12 px-4">
+                <div class="w-12 h-12 rounded-2xl bg-gray-100 text-gray-400 flex items-center justify-center mx-auto mb-2">
+                  <span class="material-symbols-outlined text-2xl">receipt_long</span>
+                </div>
+                <div class="font-bold text-gray-700 text-sm">Bạn chưa có giao dịch mua gói nào</div>
+                <p class="text-xs text-gray-400 mt-1">Khi mua gói Hội viên hoặc lượt Đẩy tin, lịch sử thanh toán và hóa đơn điện tử sẽ hiển thị tại đây.</p>
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        tbody.innerHTML = txns.map(t => {
+          const dt = new Date(t.createdAt).toLocaleString('vi-VN');
+          const pushes = t.addedPushes || 0;
+          return `
+            <tr class="hover:bg-indigo-50/30 transition-colors">
+              <td class="py-3.5 px-4 font-mono font-bold text-indigo-700">${t.transactionCode}</td>
+              <td class="py-3.5 px-4">
+                <div class="font-bold text-gray-900">${t.packageName}</div>
+                <span class="text-[10px] font-semibold ${t.isRetail ? 'text-teal-700 bg-teal-50 px-1.5 py-0.5 rounded' : 'text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded'}">
+                  ${t.isRetail ? 'Gói đẩy lẻ (Vĩnh viễn)' : 'Gói hội viên tháng'}
+                </span>
+              </td>
+              <td class="py-3.5 px-4 text-center font-extrabold text-indigo-600">+${pushes}</td>
+              <td class="py-3.5 px-4 font-black text-red-600">${(t.amount || 0).toLocaleString('vi-VN')} đ</td>
+              <td class="py-3.5 px-4 font-semibold text-gray-700">${t.paymentMethod}</td>
+              <td class="py-3.5 px-4 text-gray-500 text-[11px]">${dt}</td>
+              <td class="py-3.5 px-4">
+                <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[10px]">
+                  ✓ ${t.status || 'Thành công'}
+                </span>
+              </td>
+              <td class="py-3.5 px-4 text-right">
+                <a href="invoice.html?code=${encodeURIComponent(t.transactionCode)}" target="_blank"
+                  class="inline-flex items-center gap-1 px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-[11px] font-bold shadow-xs transition-all whitespace-nowrap">
+                  <span class="material-symbols-outlined text-xs">print</span> Xuất hóa đơn
+                </a>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      } catch (err) {
+        if (tbody) tbody.innerHTML = '<tr><td colspan="8" class="text-center py-8 text-red-500">Lỗi kết nối khi tải lịch sử mua gói.</td></tr>';
+      }
+    }
+
     function switchPackageTab(tab) {
       const secRetail = document.getElementById('sectionRetailPackages');
       const secMonthly = document.getElementById('sectionMonthlyPackages');
+      const secHistory = document.getElementById('sectionPackageHistory');
       const btnAll = document.getElementById('tabBtnAll');
       const btnMonthly = document.getElementById('tabBtnMonthly');
       const btnRetail = document.getElementById('tabBtnRetail');
+      const btnHistory = document.getElementById('tabBtnHistory');
 
       const activeAll = 'px-5 sm:px-6 py-3 rounded-2xl font-black text-xs sm:text-sm bg-gray-900 text-white shadow-md flex items-center gap-2 transition-all cursor-pointer';
       const activeMonthly = 'px-5 sm:px-6 py-3 rounded-2xl font-black text-xs sm:text-sm bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-md shadow-indigo-500/25 flex items-center gap-2 transition-all cursor-pointer';
       const activeRetail = 'px-5 sm:px-6 py-3 rounded-2xl font-black text-xs sm:text-sm bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-md shadow-teal-500/25 flex items-center gap-2 transition-all cursor-pointer';
+      const activeHistory = 'px-5 sm:px-6 py-3 rounded-2xl font-black text-xs sm:text-sm bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md shadow-indigo-500/25 flex items-center gap-2 transition-all cursor-pointer';
       const inactive = 'px-5 sm:px-6 py-3 rounded-2xl font-bold text-xs sm:text-sm bg-white text-gray-600 hover:bg-gray-50 border border-gray-200 flex items-center gap-2 transition-all cursor-pointer shadow-xs';
 
-      if (tab === 'monthly') {
+      if (tab === 'history') {
+        secMonthly?.classList.add('hidden');
+        secRetail?.classList.add('hidden');
+        secHistory?.classList.remove('hidden');
+        if (btnAll) btnAll.className = inactive;
+        if (btnMonthly) btnMonthly.className = inactive;
+        if (btnRetail) btnRetail.className = inactive;
+        if (btnHistory) btnHistory.className = activeHistory;
+        loadMyPackageHistory();
+      } else if (tab === 'monthly') {
         secMonthly?.classList.remove('hidden');
         secRetail?.classList.add('hidden');
+        secHistory?.classList.add('hidden');
         if (btnAll) btnAll.className = inactive;
         if (btnMonthly) btnMonthly.className = activeMonthly;
         if (btnRetail) btnRetail.className = inactive;
+        if (btnHistory) btnHistory.className = inactive;
       } else if (tab === 'retail') {
         secMonthly?.classList.add('hidden');
         secRetail?.classList.remove('hidden');
+        secHistory?.classList.add('hidden');
         if (btnAll) btnAll.className = inactive;
         if (btnMonthly) btnMonthly.className = inactive;
         if (btnRetail) btnRetail.className = activeRetail;
+        if (btnHistory) btnHistory.className = inactive;
       } else {
-        // all: cả 2 phân hệ đều hiển thị trực quan trên cùng 1 trang
+        // all: hiển thị cả 2 bảng gói dịch vụ
         secMonthly?.classList.remove('hidden');
         secRetail?.classList.remove('hidden');
+        secHistory?.classList.add('hidden');
         if (btnAll) btnAll.className = activeAll;
         if (btnMonthly) btnMonthly.className = inactive;
         if (btnRetail) btnRetail.className = inactive;
+        if (btnHistory) btnHistory.className = inactive;
       }
     }
 
     // Nhận diện tab từ URL hoặc mặc định hiển thị cả 2
     const urlParams = new URLSearchParams(window.location.search);
     const hash = window.location.hash;
-    if (urlParams.get('tab') === 'retail' || hash === '#retail') {
+    if (urlParams.get('tab') === 'history' || hash === '#history') {
+      switchPackageTab('history');
+    } else if (urlParams.get('tab') === 'retail' || hash === '#retail') {
       switchPackageTab('retail');
     } else if (urlParams.get('tab') === 'monthly' || hash === '#monthly') {
       switchPackageTab('monthly');
@@ -582,26 +874,203 @@
       switchPackageTab('all');
     }
 
+    let qrTimerInterval = null;
+
     function openPaymentModal(pkgId, pkgName, price, pushes) {
       selectedPackageId = pkgId;
+      selectedPackageName = pkgName;
+      selectedPackagePrice = price;
       document.getElementById('modalPkgName').textContent = pkgName;
       document.getElementById('modalPkgPrice').textContent = price.toLocaleString('vi-VN') + ' đ';
       document.getElementById('modalPkgPushes').textContent = `+ ${pushes} lượt đẩy tin lên đầu trang`;
+      backToPaymentStep1();
       document.getElementById('paymentModal').classList.remove('hidden');
     }
 
     function closePaymentModal() {
+      if (qrTimerInterval) {
+        clearInterval(qrTimerInterval);
+        qrTimerInterval = null;
+      }
       document.getElementById('paymentModal').classList.add('hidden');
+    }
+
+    function backToPaymentStep1() {
+      if (qrTimerInterval) {
+        clearInterval(qrTimerInterval);
+        qrTimerInterval = null;
+      }
+      document.getElementById('paymentStep1').classList.remove('hidden');
+      document.getElementById('paymentStep2').classList.add('hidden');
+      document.getElementById('qrVerifyStatusBox').classList.add('hidden');
+      const titleEl = document.getElementById('paymentModalTitle');
+      if (titleEl) titleEl.innerHTML = '<span class="material-symbols-outlined text-indigo-600 text-xl">payments</span><span>Thanh Toán Gói Dịch Vụ</span>';
+    }
+
+    function generateMockQrSvg(seedText, darkColor) {
+      const size = 21;
+      const cell = 8;
+      const svgSize = size * cell;
+      let hash = 2166136261;
+      for (let i = 0; i < seedText.length; i++) {
+        hash ^= seedText.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+
+      const isFinderArea = (r, c) =>
+        (r < 8 && c < 8) ||
+        (r < 8 && c >= size - 8) ||
+        (r >= size - 8 && c < 8);
+
+      const drawFinder = (ox, oy) => `
+        <rect x="${ox * cell}" y="${oy * cell}" width="${7 * cell}" height="${7 * cell}" rx="4" fill="${darkColor}"/>
+        <rect x="${(ox + 1) * cell}" y="${(oy + 1) * cell}" width="${5 * cell}" height="${5 * cell}" rx="2" fill="#ffffff"/>
+        <rect x="${(ox + 2) * cell}" y="${(oy + 2) * cell}" width="${3 * cell}" height="${3 * cell}" rx="1.5" fill="${darkColor}"/>
+      `;
+
+      let rects = drawFinder(0, 0) + drawFinder(size - 7, 0) + drawFinder(0, size - 7);
+
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (isFinderArea(r, c)) continue;
+          // Chừa ô trống ở tâm cho logo cổng thanh toán
+          if (r >= 8 && r <= 12 && c >= 8 && c <= 12) continue;
+          hash ^= (r * 31 + c * 17);
+          hash = Math.imul(hash, 16777619);
+          if ((Math.abs(hash) % 10) < 5) {
+            rects += `<rect x="${c * cell}" y="${r * cell}" width="${cell}" height="${cell}" rx="1.2" fill="${darkColor}"/>`;
+          }
+        }
+      }
+
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${svgSize} ${svgSize}" class="w-full h-full">${rects}</svg>`;
+    }
+
+    function proceedToQrSlip() {
+      const method = document.querySelector('input[name="paymentMethod"]:checked')?.value || 'VNPay QR';
+      const now = new Date();
+      const rand = Math.floor(1000 + Math.random() * 9000);
+      const memo = `BDS${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}${rand}`;
+
+      const banner = document.getElementById('qrGatewayBanner');
+      const titleEl = document.getElementById('qrGatewayTitle');
+      const subEl = document.getElementById('qrGatewaySubtitle');
+      const badgeEl = document.getElementById('qrCenterBadge');
+      const channelLabel = document.getElementById('qrChannelLabel');
+      const bankNameEl = document.getElementById('qrBankName');
+      const accLabel = document.getElementById('qrAccountLabel');
+      const accNumEl = document.getElementById('qrAccountNumber');
+      const hintEl = document.getElementById('qrScanHint');
+
+      let qrColor = '#1e3a8a';
+
+      if (method.includes('MoMo')) {
+        banner.className = 'rounded-2xl p-3.5 text-white flex items-center justify-between gap-2 shadow-sm bg-gradient-to-r from-pink-600 to-rose-600';
+        subEl.textContent = 'Ví điện tử MoMo';
+        titleEl.textContent = 'Quét mã QR bằng Ví MoMo';
+        badgeEl.className = 'absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md text-[10px] font-black shadow-md border border-white bg-pink-600 text-white';
+        badgeEl.textContent = 'MoMo';
+        channelLabel.textContent = 'Ví điện tử:';
+        bankNameEl.textContent = 'Ví MoMo Doanh Nghiệp';
+        accLabel.textContent = 'SĐT Ví nhận:';
+        accNumEl.textContent = '0900 686 868';
+        hintEl.textContent = 'Mở ứng dụng MoMo -> Chọn Quét Mã để thanh toán';
+        qrColor = '#be185d';
+      } else if (method.includes('Chuyển khoản')) {
+        banner.className = 'rounded-2xl p-3.5 text-white flex items-center justify-between gap-2 shadow-sm bg-gradient-to-r from-emerald-600 to-teal-700';
+        subEl.textContent = 'Chuyển khoản nhanh Napas 24/7';
+        titleEl.textContent = 'Phiếu Chuyển Khoản VietQR';
+        badgeEl.className = 'absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md text-[10px] font-black shadow-md border border-white bg-emerald-600 text-white';
+        badgeEl.textContent = 'VietQR';
+        channelLabel.textContent = 'Ngân hàng:';
+        bankNameEl.textContent = 'Vietcombank (CN Hà Nội)';
+        accLabel.textContent = 'Số tài khoản:';
+        accNumEl.textContent = '1029384756';
+        hintEl.textContent = 'Quét mã VietQR hoặc nhập đúng STK & Nội dung chuyển khoản';
+        qrColor = '#065f46';
+      } else {
+        banner.className = 'rounded-2xl p-3.5 text-white flex items-center justify-between gap-2 shadow-sm bg-gradient-to-r from-indigo-600 to-blue-600';
+        subEl.textContent = 'Cổng thanh toán VNPay QR';
+        titleEl.textContent = 'Quét mã VNPay-QR';
+        badgeEl.className = 'absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md text-[10px] font-black shadow-md border border-white bg-indigo-600 text-white';
+        badgeEl.textContent = 'VNPAY';
+        channelLabel.textContent = 'Ngân hàng hỗ trợ:';
+        bankNameEl.textContent = 'VNPay / 40+ Ngân hàng nội địa';
+        accLabel.textContent = 'Mã điểm thu:';
+        accNumEl.textContent = 'VNPAY-BDS-2026';
+        hintEl.textContent = 'Mở App Ngân hàng (Mobile Banking) -> Chọn QR Pay để quét';
+        qrColor = '#1e3a8a';
+      }
+
+      document.getElementById('qrAmountDisplay').textContent = (selectedPackagePrice || 0).toLocaleString('vi-VN') + ' đ';
+      document.getElementById('qrTransferMemo').textContent = memo;
+      document.getElementById('qrCodeSvgContainer').innerHTML = generateMockQrSvg(`${memo}_${selectedPackageId}_${selectedPackagePrice}_${method}`, qrColor);
+
+      const modalTitle = document.getElementById('paymentModalTitle');
+      if (modalTitle) modalTitle.innerHTML = '<span class="material-symbols-outlined text-indigo-600 text-xl">qr_code_scanner</span><span>Phiếu Thanh Toán QR</span>';
+
+      document.getElementById('paymentStep1').classList.add('hidden');
+      document.getElementById('paymentStep2').classList.remove('hidden');
+
+      // Bắt đầu đồng hồ đếm ngược 15 phút
+      let remainingSec = 15 * 60;
+      const cdEl = document.getElementById('qrCountdown');
+      if (qrTimerInterval) clearInterval(qrTimerInterval);
+      const renderCd = () => {
+        const m = String(Math.floor(remainingSec / 60)).padStart(2, '0');
+        const s = String(remainingSec % 60).padStart(2, '0');
+        if (cdEl) cdEl.textContent = `${m}:${s}`;
+      };
+      renderCd();
+      qrTimerInterval = setInterval(() => {
+        if (remainingSec > 0) remainingSec--;
+        renderCd();
+      }, 1000);
+    }
+
+    function copyTextValue(elementId, btnEl) {
+      const text = document.getElementById(elementId)?.textContent?.trim() || '';
+      if (!text) return;
+      navigator.clipboard?.writeText(text).catch(() => {});
+      const oldText = btnEl.textContent;
+      btnEl.textContent = 'Đã chép ✓';
+      btnEl.classList.add('bg-emerald-100', 'text-emerald-700');
+      setTimeout(() => {
+        btnEl.textContent = oldText;
+        btnEl.classList.remove('bg-emerald-100', 'text-emerald-700');
+      }, 1400);
+    }
+
+    function closeSuccessModal() {
+      document.getElementById('paymentSuccessModal').classList.add('hidden');
+    }
+
+    function openLastInvoice() {
+      if (lastTransactionCode) {
+        window.open('invoice.html?code=' + encodeURIComponent(lastTransactionCode), '_blank');
+      }
+    }
+
+    function viewHistoryAfterPay() {
+      closeSuccessModal();
+      switchPackageTab('history');
     }
 
     async function submitPayment() {
       const btn = document.getElementById('btnConfirmPay');
-      const method = document.querySelector('input[name="paymentMethod"]:checked')?.value || 'VNPay';
+      const backBtn = document.getElementById('btnBackStep1');
+      const verifyBox = document.getElementById('qrVerifyStatusBox');
+      const method = document.querySelector('input[name="paymentMethod"]:checked')?.value || 'VNPay QR';
 
       btn.disabled = true;
-      btn.textContent = '⏳ Đang xử lý giao dịch...';
+      if (backBtn) backBtn.disabled = true;
+      btn.innerHTML = '<span class="material-symbols-outlined text-base animate-spin">sync</span><span>Đang xác thực thanh toán...</span>';
+      if (verifyBox) verifyBox.classList.remove('hidden');
 
       try {
+        // Giả lập độ trễ đối soát cổng thanh toán QR ~1.1 giây
+        await new Promise(resolve => setTimeout(resolve, 1100));
+
         const res = await fetch('/api/subscriptions/buy', {
           method: 'POST',
           headers: {
@@ -616,9 +1085,17 @@
 
         const data = await res.json();
         if (res.ok) {
-          alert('🎉 ' + data.message);
           closePaymentModal();
           loadStatus();
+          loadMyPackageHistory();
+
+          lastTransactionCode = data.transactionCode || data.transaction?.transactionCode || '';
+          document.getElementById('successModalMsg').textContent = data.message || 'Giao dịch của bạn đã được kích hoạt thành công.';
+          document.getElementById('successTxnCode').textContent = lastTransactionCode || '--';
+          document.getElementById('successPkgName').textContent = data.transaction?.packageName || selectedPackageName;
+          document.getElementById('successMethod').textContent = data.transaction?.paymentMethod || method;
+          document.getElementById('successAmount').textContent = ((data.transaction?.amount ?? selectedPackagePrice) || 0).toLocaleString('vi-VN') + ' đ';
+          document.getElementById('paymentSuccessModal').classList.remove('hidden');
         } else {
           alert('Lỗi: ' + (data.message || 'Không thể thanh toán'));
         }
@@ -626,7 +1103,9 @@
         alert('Lỗi kết nối khi thanh toán: ' + err.message);
       } finally {
         btn.disabled = false;
-        btn.innerHTML = '<span class="material-symbols-outlined text-base">payments</span> Xác nhận thanh toán';
+        if (backBtn) backBtn.disabled = false;
+        if (verifyBox) verifyBox.classList.add('hidden');
+        btn.innerHTML = '<span class="material-symbols-outlined text-base">check_circle</span><span>Tôi đã thanh toán (Xác nhận hoàn tất)</span>';
       }
     }
   </script>

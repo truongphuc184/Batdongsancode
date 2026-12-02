@@ -26,7 +26,6 @@ public class ListingsController : ControllerBase
     public async Task<IActionResult> GetAll([FromQuery] PropertyType? type, [FromQuery] string? city)
     {
         var query = _context.Listings
-            .Include(l => l.Owner)
             .Where(l => l.Status == ListingStatus.Approved);
 
         if (type.HasValue)
@@ -35,7 +34,7 @@ public class ListingsController : ControllerBase
         if (!string.IsNullOrWhiteSpace(city))
             query = query.Where(l => l.City.Contains(city));
 
-        var listings = await query.ToListAsync();
+        var listings = await ProjectLightweight(query).ToListAsync();
 
         return Ok(DeduplicateAndMap(listings, null));
     }
@@ -46,6 +45,15 @@ public class ListingsController : ControllerBase
     {
         var allListings = await _context.Listings
             .AsNoTracking()
+            .Select(l => new
+            {
+                l.Title,
+                l.Description,
+                l.Status,
+                l.Type,
+                l.Price,
+                l.Area
+            })
             .ToListAsync();
 
         string ClassifyListing(string title, string desc)
@@ -157,7 +165,6 @@ public class ListingsController : ControllerBase
         [FromQuery] string? sortBy)
     {
         var query = _context.Listings
-            .Include(l => l.Owner)
             .Where(l => l.Status == ListingStatus.Approved);
 
         if (!string.IsNullOrWhiteSpace(keyword))
@@ -229,7 +236,7 @@ public class ListingsController : ControllerBase
             query = query.Where(l => l.Title.ToLower().Contains(proj) || l.Description.ToLower().Contains(proj) || l.Address.ToLower().Contains(proj));
         }
 
-        var results = await query.ToListAsync();
+        var results = await ProjectLightweight(query).ToListAsync();
         return Ok(DeduplicateAndMap(results, sortBy));
     }
 
@@ -249,8 +256,7 @@ public class ListingsController : ControllerBase
     [HttpGet("{id}")]
     public async Task<IActionResult> GetById(int id, [FromQuery] bool countView = false)
     {
-        var listing = await _context.Listings
-            .Include(l => l.Owner)
+        var listing = await ProjectLightweight(_context.Listings)
             .FirstOrDefaultAsync(l => l.Id == id);
 
         if (listing == null) return NotFound(new { message = "Không tìm thấy bất động sản" });
@@ -258,8 +264,10 @@ public class ListingsController : ControllerBase
         // Tăng viewCount có kiểm soát (chống thao túng F5 ảo)
         if (countView)
         {
+            await _context.Listings
+                .Where(l => l.Id == id)
+                .ExecuteUpdateAsync(s => s.SetProperty(l => l.ViewCount, l => (l.ViewCount ?? 0) + 1));
             listing.ViewCount = (listing.ViewCount ?? 0) + 1;
-            await _context.SaveChangesAsync();
         }
 
         // Lấy danh sách các tin đăng khác của cùng BĐS (cùng PropertyFingerprint, khác Id, Status = Approved)
@@ -268,11 +276,10 @@ public class ListingsController : ControllerBase
 
         if (!string.IsNullOrWhiteSpace(listing.PropertyFingerprint))
         {
-            var others = await _context.Listings
-                .Include(l => l.Owner)
+            var others = await ProjectLightweight(_context.Listings
                 .Where(l => l.Status == ListingStatus.Approved 
                          && l.PropertyFingerprint == listing.PropertyFingerprint 
-                         && l.Id != id)
+                         && l.Id != id))
                 .OrderByDescending(l => l.IsVip ?? false)
                 .ThenByDescending(l => l.PriorityTime ?? DateTime.MinValue)
                 .ThenBy(l => l.Price)
@@ -360,7 +367,6 @@ public class ListingsController : ControllerBase
 
         // 1. Bắt buộc cùng Type (Sale hoặc Rent), cùng City, Status = Approved, loại trừ chính tin hiện tại Id != id
         var query = _context.Listings
-            .Include(l => l.Owner)
             .Where(l => l.Status == ListingStatus.Approved 
                      && l.Id != id 
                      && l.Type == current.Type);
@@ -371,7 +377,7 @@ public class ListingsController : ControllerBase
             query = query.Where(l => l.PropertyFingerprint != current.PropertyFingerprint);
         }
 
-        var candidateList = await query.ToListAsync();
+        var candidateList = await ProjectLightweight(query).ToListAsync();
 
         // Lọc theo City (case-insensitive)
         candidateList = candidateList
@@ -414,8 +420,8 @@ public class ListingsController : ControllerBase
         var userId = GetCurrentUserId();
         if (!userId.HasValue) return Unauthorized();
 
-        var listings = await _context.Listings
-            .Where(l => l.OwnerId == userId.Value)
+        var listings = await ProjectLightweight(_context.Listings
+            .Where(l => l.OwnerId == userId.Value))
             .OrderByDescending(l => l.CreatedAt ?? DateTime.MinValue)
             .ToListAsync();
 
@@ -480,9 +486,8 @@ public class ListingsController : ControllerBase
         if (role != "Admin")
             return Forbid();
 
-        var listings = await _context.Listings
-            .Include(l => l.Owner)
-            .Where(l => l.Status == ListingStatus.Pending)
+        var listings = await ProjectLightweight(_context.Listings
+            .Where(l => l.Status == ListingStatus.Pending))
             .OrderByDescending(l => l.CreatedAt ?? DateTime.MinValue)
             .ToListAsync();
 
@@ -1151,6 +1156,45 @@ public class ListingsController : ControllerBase
         var subClaim = User.FindFirst("sub")?.Value 
             ?? User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
         return int.TryParse(subClaim, out var id) ? id : null;
+    }
+
+    private static IQueryable<Listing> ProjectLightweight(IQueryable<Listing> query)
+    {
+        return query.AsNoTracking().Select(l => new Listing
+        {
+            Id = l.Id,
+            Title = l.Title,
+            Description = l.Description,
+            Price = l.Price,
+            Area = l.Area,
+            Bedrooms = l.Bedrooms,
+            Bathrooms = l.Bathrooms,
+            Address = l.Address,
+            City = l.City,
+            District = l.District,
+            Direction = l.Direction,
+            Type = l.Type,
+            Status = l.Status,
+            OwnerId = l.OwnerId,
+            CreatedAt = l.CreatedAt,
+            UpdatedAt = l.UpdatedAt,
+            ImageUrls = l.ImageUrls,
+            ViewCount = l.ViewCount,
+            IsVip = l.IsVip,
+            IsVerified = l.IsVerified,
+            PriorityTime = l.PriorityTime,
+            PropertyFingerprint = l.PropertyFingerprint,
+            RejectReason = l.RejectReason,
+            Owner = l.Owner == null ? null : new User
+            {
+                Id = l.Owner.Id,
+                FullName = l.Owner.FullName,
+                Email = l.Owner.Email,
+                Phone = l.Owner.Phone,
+                Role = l.Owner.Role,
+                IsVerified = l.Owner.IsVerified
+            }
+        });
     }
 
     private static object MapToListingDto(Listing l, int totalProviders = 1, decimal? minPrice = null, decimal? maxPrice = null)

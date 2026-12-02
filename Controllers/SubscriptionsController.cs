@@ -12,43 +12,17 @@ public class SubscriptionsController : ControllerBase
 {
     private readonly AppDbContext _context;
 
-    public class PackageTransaction
-    {
-        public string TransactionCode { get; set; } = string.Empty;
-        public string UserName { get; set; } = string.Empty;
-        public string UserEmail { get; set; } = string.Empty;
-        public string PackageId { get; set; } = string.Empty;
-        public string PackageName { get; set; } = string.Empty;
-        public long Amount { get; set; }
-        public string PaymentMethod { get; set; } = "VNPAY QR";
-        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-        public string Status { get; set; } = "Thành công";
-        public bool IsRetail { get; set; }
-    }
-
-    private static readonly List<PackageTransaction> _transactions = new()
-    {
-        new PackageTransaction { TransactionCode = "PAY-2099", UserName = "Nguyễn Văn Bán (Chính chủ)", UserEmail = "seller@batdongsan.vn", PackageId = "push_owner_10", PackageName = "Gói Chính chủ 10 lượt (Vĩnh viễn)", Amount = 99000, PaymentMethod = "VNPAY QR", CreatedAt = DateTime.UtcNow.AddMinutes(-35), IsRetail = true },
-        new PackageTransaction { TransactionCode = "PAY-2098", UserName = "Vũ Đình Cường (Chủ biệt thự)", UserEmail = "cuong.vudinh@gmail.com", PackageId = "push_owner_10", PackageName = "Gói Chính chủ 10 lượt (Vĩnh viễn)", Amount = 99000, PaymentMethod = "Ví MoMo", CreatedAt = DateTime.UtcNow.AddHours(-2), IsRetail = true },
-        new PackageTransaction { TransactionCode = "PAY-2088", UserName = "Lê Hoàng Môi Giới BĐS", UserEmail = "agent@batdongsan.vn", PackageId = "premium", PackageName = "Hội viên Cao cấp", Amount = 2200000, PaymentMethod = "VNPAY QR", CreatedAt = DateTime.UtcNow.AddHours(-5), IsRetail = false },
-        new PackageTransaction { TransactionCode = "PAY-2075", UserName = "Trần Thanh Phong (Sàn CenLand)", UserEmail = "phong.tran@cenland.vn", PackageId = "standard", PackageName = "Hội viên Tiêu chuẩn", Amount = 1267000, PaymentMethod = "Chuyển khoản VietQR", CreatedAt = DateTime.UtcNow.AddHours(-11), IsRetail = false },
-        new PackageTransaction { TransactionCode = "PAY-2065", UserName = "Nguyễn Văn Bán (Chính chủ)", UserEmail = "seller@batdongsan.vn", PackageId = "standard", PackageName = "Hội viên Tiêu chuẩn", Amount = 1267000, PaymentMethod = "Ví MoMo", CreatedAt = DateTime.UtcNow.AddHours(-18), IsRetail = false },
-        new PackageTransaction { TransactionCode = "PAY-2055", UserName = "Hoàng Thị Kim Liên", UserEmail = "lien.kimhoang@gmail.com", PackageId = "push_weekend", PackageName = "Gói Cuối tuần vàng (4 lượt)", Amount = 49000, PaymentMethod = "VNPAY QR", CreatedAt = DateTime.UtcNow.AddHours(-23), IsRetail = true },
-        new PackageTransaction { TransactionCode = "PAY-2049", UserName = "Phan Văn Nam (Chủ nhà)", UserEmail = "chuduan.nam@gmail.com", PackageId = "push_weekend", PackageName = "Gói Cuối tuần vàng (4 lượt)", Amount = 49000, PaymentMethod = "Ví MoMo", CreatedAt = DateTime.UtcNow.AddDays(-1).AddHours(-4), IsRetail = true },
-        new PackageTransaction { TransactionCode = "PAY-2042", UserName = "Trần Thị Cho Thuê", UserEmail = "landlord@batdongsan.vn", PackageId = "basic", PackageName = "Hội viên Cơ bản", Amount = 467000, PaymentMethod = "Chuyển khoản VietQR", CreatedAt = DateTime.UtcNow.AddDays(-1).AddHours(-9), IsRetail = false },
-        new PackageTransaction { TransactionCode = "PAY-2039", UserName = "Hoàng Thị Mai (Chủ căn hộ)", UserEmail = "maihoang.bds@gmail.com", PackageId = "push_quick_3", PackageName = "Combo Bán nhanh 3 lượt", Amount = 39000, PaymentMethod = "VNPAY QR", CreatedAt = DateTime.UtcNow.AddDays(-2), IsRetail = true },
-        new PackageTransaction { TransactionCode = "PAY-2038", UserName = "Phạm Quang Dũng", UserEmail = "dung.pham@yahoo.com", PackageId = "push_quick_3", PackageName = "Combo Bán nhanh 3 lượt", Amount = 39000, PaymentMethod = "Chuyển khoản VietQR", CreatedAt = DateTime.UtcNow.AddDays(-2).AddHours(-7), IsRetail = true },
-        new PackageTransaction { TransactionCode = "PAY-2035", UserName = "Ngô Bảo Long (Môi giới Thủ Đức)", UserEmail = "long.ngo@thuduc-land.com", PackageId = "standard", PackageName = "Hội viên Tiêu chuẩn", Amount = 1267000, PaymentMethod = "VNPAY QR", CreatedAt = DateTime.UtcNow.AddDays(-3), IsRetail = false },
-        new PackageTransaction { TransactionCode = "PAY-2025", UserName = "Đinh Gia Huy (Chủ liền kề)", UserEmail = "huy.dinhgia@gmail.com", PackageId = "push_owner_10", PackageName = "Gói Chính chủ 10 lượt (Vĩnh viễn)", Amount = 99000, PaymentMethod = "Ví MoMo", CreatedAt = DateTime.UtcNow.AddDays(-3).AddHours(-10), IsRetail = true },
-        new PackageTransaction { TransactionCode = "PAY-2020", UserName = "Nguyễn Minh Châu", UserEmail = "chau.nguyen@vinhomes.vn", PackageId = "premium", PackageName = "Hội viên Cao cấp", Amount = 2200000, PaymentMethod = "Chuyển khoản VietQR", CreatedAt = DateTime.UtcNow.AddDays(-4), IsRetail = false },
-        new PackageTransaction { TransactionCode = "PAY-2015", UserName = "Đỗ Đức Toàn", UserEmail = "toan.doduc@gmail.com", PackageId = "push_single", PackageName = "Đẩy tin lẻ 1 lượt", Amount = 15000, PaymentMethod = "Chuyển khoản VietQR", CreatedAt = DateTime.UtcNow.AddDays(-4).AddHours(-5), IsRetail = true },
-        new PackageTransaction { TransactionCode = "PAY-2010", UserName = "Bùi Thu Trang", UserEmail = "trang.buithu@gmail.com", PackageId = "push_single", PackageName = "Đẩy tin lẻ 1 lượt", Amount = 15000, PaymentMethod = "Ví MoMo", CreatedAt = DateTime.UtcNow.AddDays(-5), IsRetail = true },
-        new PackageTransaction { TransactionCode = "PAY-2005", UserName = "Võ Thành Đạt", UserEmail = "dat.vothanh@gmail.com", PackageId = "basic", PackageName = "Hội viên Cơ bản", Amount = 467000, PaymentMethod = "VNPAY QR", CreatedAt = DateTime.UtcNow.AddDays(-6), IsRetail = false }
-    };
-
     public SubscriptionsController(AppDbContext context)
     {
         _context = context;
+    }
+
+    private static bool CanUserBuyPackages(User user)
+    {
+        return user.Role.HasFlag(Role.Seller)
+            || user.Role.HasFlag(Role.Landlord)
+            || user.Role.HasFlag(Role.Agent)
+            || user.Role.HasFlag(Role.Broker);
     }
 
     // 1. Xem danh sách các gói dịch vụ hội viên
@@ -137,12 +111,11 @@ public class SubscriptionsController : ControllerBase
         var user = await _context.Users.FindAsync(userId.Value);
         if (user == null) return NotFound();
 
-        bool canPost = user.Role.HasFlag(Role.Seller) || user.Role.HasFlag(Role.Landlord) || user.Role.HasFlag(Role.Agent);
-        if (!canPost)
+        if (!CanUserBuyPackages(user))
         {
-            return StatusCode(403, new 
-            { 
-                message = "Gói dịch vụ hội viên chỉ dành cho tài khoản có quyền đăng tin (Người bán, Cho thuê, Môi giới)." 
+            return StatusCode(403, new
+            {
+                message = "Gói dịch vụ hội viên chỉ dành cho tài khoản có quyền đăng tin (Người bán, Cho thuê, Môi giới)."
             });
         }
 
@@ -153,6 +126,145 @@ public class SubscriptionsController : ControllerBase
             Role = user.Role.ToString(),
             user.CurrentPackage,
             user.RemainingPushes
+        });
+    }
+
+    // 2.1 Lấy lịch sử mua gói dịch vụ & xuất hóa đơn của tài khoản có vai trò mua gói (Seller, Landlord, Agent)
+    [HttpGet("my-history")]
+    [Authorize]
+    public async Task<IActionResult> GetMyHistory()
+    {
+        var userId = GetCurrentUserId();
+        if (!userId.HasValue) return Unauthorized();
+
+        var user = await _context.Users.FindAsync(userId.Value);
+        if (user == null) return NotFound();
+
+        if (!CanUserBuyPackages(user))
+        {
+            return StatusCode(403, new
+            {
+                message = "Lịch sử mua gói và xuất hóa đơn chỉ dành cho tài khoản có vai trò mua gói dịch vụ (Người bán, Người cho thuê, Môi giới)."
+            });
+        }
+
+        var emailLower = (user.Email ?? "").ToLower();
+        var transactions = await _context.PackageTransactions
+            .Where(t => t.UserId == user.Id || (!string.IsNullOrEmpty(emailLower) && t.UserEmail.ToLower() == emailLower))
+            .OrderByDescending(t => t.CreatedAt)
+            .ToListAsync();
+
+        var totalSpent = transactions.Sum(t => t.Amount);
+        var totalPushesBought = transactions.Sum(t => t.AddedPushes);
+
+        return Ok(new
+        {
+            totalTransactions = transactions.Count,
+            totalSpent,
+            totalPushesBought,
+            transactions
+        });
+    }
+
+    // 2.2 Lấy chi tiết Hóa đơn theo mã giao dịch (PAY-xxx) hoặc Id
+    [HttpGet("invoice/{codeOrId}")]
+    [Authorize]
+    public async Task<IActionResult> GetInvoice(string codeOrId)
+    {
+        var userId = GetCurrentUserId();
+        if (!userId.HasValue) return Unauthorized();
+
+        var caller = await _context.Users.FindAsync(userId.Value);
+        if (caller == null) return NotFound();
+
+        bool isAdmin = caller.Role.HasFlag(Role.Admin);
+        if (!isAdmin && !CanUserBuyPackages(caller))
+        {
+            return StatusCode(403, new
+            {
+                message = "Chỉ tài khoản có vai trò mua gói dịch vụ (Người bán, Cho thuê, Môi giới) hoặc Quản trị viên mới có quyền xem/xuất hóa đơn."
+            });
+        }
+
+        PackageTransaction? txn = null;
+        if (int.TryParse(codeOrId, out var numericId))
+        {
+            txn = await _context.PackageTransactions.FirstOrDefaultAsync(t => t.Id == numericId);
+        }
+
+        if (txn == null)
+        {
+            var codeUpper = (codeOrId ?? "").Trim().ToUpper();
+            txn = await _context.PackageTransactions.FirstOrDefaultAsync(t => t.TransactionCode.ToUpper() == codeUpper);
+        }
+
+        if (txn == null)
+        {
+            return NotFound(new { message = "Không tìm thấy hóa đơn / mã giao dịch này trong hệ thống." });
+        }
+
+        bool isOwner = txn.UserId == caller.Id
+            || (!string.IsNullOrWhiteSpace(caller.Email) && string.Equals(txn.UserEmail, caller.Email, StringComparison.OrdinalIgnoreCase));
+
+        if (!isAdmin && !isOwner)
+        {
+            return StatusCode(403, new { message = "Bạn không có quyền xem hoặc xuất hóa đơn của người dùng khác." });
+        }
+
+        // Bổ sung thông tin khách hàng từ bảng Users (nếu có)
+        User? buyerUser = null;
+        if (txn.UserId.HasValue)
+        {
+            buyerUser = await _context.Users.FindAsync(txn.UserId.Value);
+        }
+        if (buyerUser == null && !string.IsNullOrWhiteSpace(txn.UserEmail))
+        {
+            var emailLower = txn.UserEmail.ToLower();
+            buyerUser = await _context.Users.FirstOrDefaultAsync(u => u.Email.ToLower() == emailLower);
+        }
+
+        int addedPushes = txn.AddedPushes > 0 ? txn.AddedPushes : ResolvePackagePushes(txn.PackageId);
+        long totalAmount = txn.Amount;
+        long subTotal = (long)Math.Round(totalAmount / 1.1m, MidpointRounding.AwayFromZero);
+        long vatAmount = totalAmount - subTotal;
+
+        var invoiceNumber = $"INV-{txn.CreatedAt:yyyyMMdd}-{txn.Id:D4}";
+
+        return Ok(new
+        {
+            id = txn.Id,
+            invoiceNumber,
+            transactionCode = txn.TransactionCode,
+            packageId = txn.PackageId,
+            packageName = txn.PackageName,
+            addedPushes,
+            isRetail = txn.IsRetail,
+            durationLabel = txn.IsRetail ? "Vĩnh viễn (Không giới hạn thời gian)" : "30 ngày kể từ ngày kích hoạt",
+            amount = totalAmount,
+            subTotal,
+            vatRate = 10,
+            vatAmount,
+            paymentMethod = txn.PaymentMethod,
+            status = txn.Status,
+            createdAt = txn.CreatedAt,
+            customer = new
+            {
+                name = !string.IsNullOrWhiteSpace(txn.UserName) ? txn.UserName : (buyerUser?.FullName ?? "Khách hàng"),
+                email = !string.IsNullOrWhiteSpace(txn.UserEmail) ? txn.UserEmail : (buyerUser?.Email ?? ""),
+                phone = !string.IsNullOrWhiteSpace(txn.UserPhone) ? txn.UserPhone : (buyerUser?.Phone ?? "Chưa cập nhật"),
+                taxCode = buyerUser?.TaxCode ?? "",
+                taxType = buyerUser?.TaxType ?? "Cá nhân",
+                role = buyerUser?.Role.ToString() ?? "Seller"
+            },
+            provider = new
+            {
+                companyName = "CÔNG TY CỔ PHẦN CÔNG NGHỆ BẤT ĐỘNG SẢN VIỆT NAM (BATDONGSAN.VN)",
+                taxCode = "0109876543",
+                address = "Tầng 12, Tòa nhà Capital Place, 29 Liễu Giai, Ba Đình, Hà Nội",
+                hotline = "1900 6868",
+                email = "billing@batdongsan.vn",
+                website = "https://batdongsan.vn"
+            }
         });
     }
 
@@ -168,12 +280,11 @@ public class SubscriptionsController : ControllerBase
         if (user == null) return NotFound();
 
         // Chỉ tài khoản có quyền đăng tin mới được mua gói dịch vụ
-        bool canPost = user.Role.HasFlag(Role.Seller) || user.Role.HasFlag(Role.Landlord) || user.Role.HasFlag(Role.Agent);
-        if (!canPost)
+        if (!CanUserBuyPackages(user))
         {
-            return StatusCode(403, new 
-            { 
-                message = "Gói dịch vụ hội viên chỉ dành riêng cho tài khoản có quyền đăng tin (Người bán, Cho thuê, Môi giới). Tài khoản Người mua, Người thuê hoặc Quản trị viên không thể mua các gói dịch vụ này." 
+            return StatusCode(403, new
+            {
+                message = "Gói dịch vụ hội viên chỉ dành riêng cho tài khoản có quyền đăng tin (Người bán, Cho thuê, Môi giới). Tài khoản Người mua, Người thuê hoặc Quản trị viên không thể mua các gói dịch vụ này."
             });
         }
 
@@ -181,8 +292,9 @@ public class SubscriptionsController : ControllerBase
         string packageName = "";
         long packagePrice = 0;
         bool isRetail = false;
+        var pkgIdLower = (request.PackageId ?? "").Trim().ToLower();
 
-        switch (request.PackageId?.ToLower())
+        switch (pkgIdLower)
         {
             // Các gói lẻ & gói combo chính chủ (1-2 lần/năm, không giới hạn thời gian)
             case "push_single":
@@ -236,27 +348,29 @@ public class SubscriptionsController : ControllerBase
             user.CurrentPackage = packageName;
         }
         user.RemainingPushes += addedPushes;
-        await _context.SaveChangesAsync();
 
-        // Ghi nhận giao dịch vào hệ thống doanh thu Admin
-        var paymentMethod = request.PaymentMethod ?? "VNPAY QR";
-        var txnCode = $"PAY-{DateTime.UtcNow:MMddHHmm}{new Random().Next(10, 99)}";
-        lock (_transactions)
+        // Ghi nhận giao dịch vào Database (bảng PackageTransactions)
+        var paymentMethod = string.IsNullOrWhiteSpace(request.PaymentMethod) ? "VNPAY QR" : request.PaymentMethod.Trim();
+        var txnCode = $"PAY-{DateTime.UtcNow:MMddHHmm}{Random.Shared.Next(10, 99)}";
+        var txn = new PackageTransaction
         {
-            _transactions.Insert(0, new PackageTransaction
-            {
-                TransactionCode = txnCode,
-                UserName = user.FullName,
-                UserEmail = user.Email,
-                PackageId = request.PackageId?.ToLower() ?? "",
-                PackageName = packageName,
-                Amount = packagePrice,
-                PaymentMethod = paymentMethod,
-                CreatedAt = DateTime.UtcNow,
-                IsRetail = isRetail,
-                Status = "Thành công"
-            });
-        }
+            TransactionCode = txnCode,
+            UserId = user.Id,
+            UserName = user.FullName,
+            UserEmail = user.Email,
+            UserPhone = user.Phone,
+            PackageId = pkgIdLower,
+            PackageName = packageName,
+            AddedPushes = addedPushes,
+            Amount = packagePrice,
+            PaymentMethod = paymentMethod,
+            CreatedAt = DateTime.UtcNow,
+            IsRetail = isRetail,
+            Status = "Thành công"
+        };
+
+        _context.PackageTransactions.Add(txn);
+        await _context.SaveChangesAsync();
 
         var successMsg = isRetail
             ? $"Thanh toán thành công qua {paymentMethod}! Bạn đã được cộng thêm {addedPushes} lượt đẩy tin ({packageName}). Các lượt đẩy tin này không giới hạn thời gian sử dụng."
@@ -267,16 +381,19 @@ public class SubscriptionsController : ControllerBase
             success = true,
             message = successMsg,
             currentPackage = user.CurrentPackage,
-            remainingPushes = user.RemainingPushes
+            remainingPushes = user.RemainingPushes,
+            transactionCode = txn.TransactionCode,
+            invoiceId = txn.Id,
+            transaction = txn
         });
     }
 
     // 4. [ADMIN] Thống kê doanh thu và lịch sử thanh toán gói dịch vụ hội viên & gói đẩy tin lẻ
     [HttpGet("admin-revenue")]
     [Authorize]
-    public IActionResult GetAdminRevenue()
+    public async Task<IActionResult> GetAdminRevenue()
     {
-        var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value 
+        var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value
                 ?? User.FindFirst("role")?.Value;
         if (role != "Admin")
             return StatusCode(403, new { message = "Chỉ Quản trị viên mới có quyền xem doanh thu hệ thống" });
@@ -287,11 +404,9 @@ public class SubscriptionsController : ControllerBase
         long pushSingleRevenue = 0, pushQuick3Revenue = 0, pushWeekendRevenue = 0, pushOwner10Revenue = 0;
         int pushSingleCount = 0, pushQuick3Count = 0, pushWeekendCount = 0, pushOwner10Count = 0;
 
-        List<PackageTransaction> txnsCopy;
-        lock (_transactions)
-        {
-            txnsCopy = _transactions.ToList();
-        }
+        var txnsCopy = await _context.PackageTransactions
+            .OrderByDescending(t => t.CreatedAt)
+            .ToListAsync();
 
         foreach (var t in txnsCopy)
         {
@@ -358,9 +473,24 @@ public class SubscriptionsController : ControllerBase
         });
     }
 
+    private static int ResolvePackagePushes(string packageId)
+    {
+        return (packageId ?? "").ToLower() switch
+        {
+            "push_single" => 1,
+            "push_quick_3" => 3,
+            "push_weekend" => 4,
+            "push_owner_10" => 10,
+            "basic" => 15,
+            "standard" => 30,
+            "premium" => 50,
+            _ => 0
+        };
+    }
+
     private int? GetCurrentUserId()
     {
-        var subClaim = User.FindFirst("sub")?.Value 
+        var subClaim = User.FindFirst("sub")?.Value
             ?? User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
         return int.TryParse(subClaim, out var id) ? id : null;
     }
@@ -371,4 +501,3 @@ public class BuyPackageRequest
     public string PackageId { get; set; } = "standard";
     public string PaymentMethod { get; set; } = "VNPay QR";
 }
-

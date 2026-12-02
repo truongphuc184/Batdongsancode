@@ -14,6 +14,7 @@ public class AppDbContext : DbContext
     public DbSet<Lead> Leads => Set<Lead>();
     public DbSet<Report> Reports => Set<Report>();
     public DbSet<KycRequest> KycRequests => Set<KycRequest>();
+    public DbSet<PackageTransaction> PackageTransactions => Set<PackageTransaction>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

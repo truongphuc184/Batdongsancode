@@ -1,4 +1,4 @@
-﻿-- ====================================================================
+-- ====================================================================
 -- SCRIPT CẬP NHẬT DATABASE BẤT ĐỘNG SẢN (DÙNG ĐỂ UPDATE DATABASE ĐANG CÓ)
 -- Chạy an toàn: Tự thêm các cột còn thiếu, tự tạo bảng mới nếu chưa có,
 -- và nạp đầy đủ dữ liệu mẫu phong phú để Tìm kiếm & Lọc hoạt động hoàn hảo.
@@ -1752,4 +1752,59 @@ UPDATE Listings SET Direction = N'Đông Nam' WHERE Direction IS NULL OR Directi
 UPDATE Listings 
 SET ImageUrls = 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80,https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=800&q=80' 
 WHERE ImageUrls IS NULL OR ImageUrls = '' OR ImageUrls = ' ';
+GO
+
+-- =========================================================================
+-- BẢNG PACKAGETRANSACTIONS (LỊCH SỬ MUA GÓI DỊCH VỤ & XUẤT HÓA ĐƠN)
+-- =========================================================================
+IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'PackageTransactions')
+BEGIN
+    CREATE TABLE PackageTransactions (
+        Id INT IDENTITY(1,1) PRIMARY KEY,
+        TransactionCode NVARCHAR(50) NOT NULL,
+        UserId INT NULL,
+        UserName NVARCHAR(150) NOT NULL,
+        UserEmail NVARCHAR(150) NOT NULL,
+        UserPhone NVARCHAR(50) NULL,
+        PackageId NVARCHAR(50) NOT NULL,
+        PackageName NVARCHAR(200) NOT NULL,
+        AddedPushes INT NOT NULL DEFAULT 0,
+        Amount BIGINT NOT NULL DEFAULT 0,
+        PaymentMethod NVARCHAR(100) NOT NULL DEFAULT N'VNPAY QR',
+        CreatedAt DATETIME2 NOT NULL DEFAULT GETDATE(),
+        Status NVARCHAR(50) NOT NULL DEFAULT N'Thành công',
+        IsRetail BIT NOT NULL DEFAULT 0
+    );
+END
+GO
+
+DECLARE @TxnSellerId INT = (SELECT TOP 1 Id FROM Users WHERE Email = 'seller@batdongsan.vn');
+DECLARE @TxnLandlordId INT = (SELECT TOP 1 Id FROM Users WHERE Email = 'landlord@batdongsan.vn');
+DECLARE @TxnAgentId INT = (SELECT TOP 1 Id FROM Users WHERE Email = 'agent@batdongsan.vn');
+DECLARE @TxnOwner10Id INT = (SELECT TOP 1 Id FROM Users WHERE Email = 'owner10@batdongsan.vn');
+DECLARE @TxnWeekendId INT = (SELECT TOP 1 Id FROM Users WHERE Email = 'weekend@batdongsan.vn');
+DECLARE @TxnQuick3Id INT = (SELECT TOP 1 Id FROM Users WHERE Email = 'quick3@batdongsan.vn');
+DECLARE @TxnSingleId INT = (SELECT TOP 1 Id FROM Users WHERE Email = 'single@batdongsan.vn');
+
+IF NOT EXISTS (SELECT 1 FROM PackageTransactions WHERE TransactionCode = 'PAY-2099')
+BEGIN
+    INSERT INTO PackageTransactions (TransactionCode, UserId, UserName, UserEmail, UserPhone, PackageId, PackageName, AddedPushes, Amount, PaymentMethod, CreatedAt, Status, IsRetail)
+    VALUES
+    ('PAY-2099', @TxnSellerId, N'Nguyễn Văn Bán (Chính chủ)', 'seller@batdongsan.vn', '0912345678', 'push_owner_10', N'Gói Chính chủ 10 lượt (Vĩnh viễn)', 10, 99000, N'VNPAY QR', DATEADD(MINUTE, -35, GETDATE()), N'Thành công', 1),
+    ('PAY-2098', @TxnOwner10Id, N'Vũ Đình Cường (Chủ biệt thự)', 'owner10@batdongsan.vn', '0977888999', 'push_owner_10', N'Gói Chính chủ 10 lượt (Vĩnh viễn)', 10, 99000, N'Ví MoMo', DATEADD(HOUR, -2, GETDATE()), N'Thành công', 1),
+    ('PAY-2088', @TxnAgentId, N'Lê Hoàng Môi Giới BĐS', 'agent@batdongsan.vn', '0909999888', 'premium', N'Hội viên Cao cấp', 50, 2200000, N'VNPAY QR', DATEADD(HOUR, -5, GETDATE()), N'Thành công', 0),
+    ('PAY-2075', NULL, N'Trần Thanh Phong (Sàn CenLand)', 'phong.tran@cenland.vn', '0905112233', 'standard', N'Hội viên Tiêu chuẩn', 30, 1267000, N'Chuyển khoản VietQR', DATEADD(HOUR, -11, GETDATE()), N'Thành công', 0),
+    ('PAY-2065', @TxnSellerId, N'Nguyễn Văn Bán (Chính chủ)', 'seller@batdongsan.vn', '0912345678', 'standard', N'Hội viên Tiêu chuẩn', 30, 1267000, N'Ví MoMo', DATEADD(HOUR, -18, GETDATE()), N'Thành công', 0),
+    ('PAY-2055', NULL, N'Hoàng Thị Kim Liên', 'lien.kimhoang@gmail.com', '0938112244', 'push_weekend', N'Gói Cuối tuần vàng (4 lượt)', 4, 49000, N'VNPAY QR', DATEADD(HOUR, -23, GETDATE()), N'Thành công', 1),
+    ('PAY-2049', @TxnWeekendId, N'Phan Văn Nam (Chủ nhà)', 'weekend@batdongsan.vn', '0966555444', 'push_weekend', N'Gói Cuối tuần vàng (4 lượt)', 4, 49000, N'Ví MoMo', DATEADD(HOUR, -28, GETDATE()), N'Thành công', 1),
+    ('PAY-2042', @TxnLandlordId, N'Lê Thị Cho Thuê Nhà', 'landlord@batdongsan.vn', '0987654321', 'basic', N'Hội viên Cơ bản', 15, 467000, N'Chuyển khoản VietQR', DATEADD(HOUR, -33, GETDATE()), N'Thành công', 0),
+    ('PAY-2039', @TxnQuick3Id, N'Hoàng Thị Mai (Chủ căn hộ)', 'quick3@batdongsan.vn', '0944333222', 'push_quick_3', N'Combo Bán nhanh 3 lượt', 3, 39000, N'VNPAY QR', DATEADD(DAY, -2, GETDATE()), N'Thành công', 1),
+    ('PAY-2038', @TxnAgentId, N'Lê Hoàng Môi Giới BĐS', 'agent@batdongsan.vn', '0909999888', 'push_quick_3', N'Combo Bán nhanh 3 lượt', 3, 39000, N'Chuyển khoản VietQR', DATEADD(HOUR, -55, GETDATE()), N'Thành công', 1),
+    ('PAY-2035', NULL, N'Ngô Bảo Long (Môi giới Thủ Đức)', 'long.ngo@thuduc-land.com', '0919887766', 'standard', N'Hội viên Tiêu chuẩn', 30, 1267000, N'VNPAY QR', DATEADD(DAY, -3, GETDATE()), N'Thành công', 0),
+    ('PAY-2025', NULL, N'Đinh Gia Huy (Chủ liền kề)', 'huy.dinhgia@gmail.com', '0977112200', 'push_owner_10', N'Gói Chính chủ 10 lượt (Vĩnh viễn)', 10, 99000, N'Ví MoMo', DATEADD(HOUR, -82, GETDATE()), N'Thành công', 1),
+    ('PAY-2020', NULL, N'Nguyễn Minh Châu', 'chau.nguyen@vinhomes.vn', '0908334455', 'premium', N'Hội viên Cao cấp', 50, 2200000, N'Chuyển khoản VietQR', DATEADD(DAY, -4, GETDATE()), N'Thành công', 0),
+    ('PAY-2015', @TxnSingleId, N'Đỗ Đức Toàn (Chính chủ)', 'single@batdongsan.vn', '0933222111', 'push_single', N'Đẩy tin lẻ 1 lượt', 1, 15000, N'Chuyển khoản VietQR', DATEADD(HOUR, -101, GETDATE()), N'Thành công', 1),
+    ('PAY-2010', NULL, N'Bùi Thu Trang', 'trang.buithu@gmail.com', '0988776655', 'push_single', N'Đẩy tin lẻ 1 lượt', 1, 15000, N'Ví MoMo', DATEADD(DAY, -5, GETDATE()), N'Thành công', 1),
+    ('PAY-2005', NULL, N'Võ Thành Đạt', 'dat.vothanh@gmail.com', '0911223344', 'basic', N'Hội viên Cơ bản', 15, 467000, N'VNPAY QR', DATEADD(DAY, -6, GETDATE()), N'Thành công', 0);
+END
 GO
