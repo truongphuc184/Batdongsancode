@@ -140,6 +140,149 @@ public static class DbSeeder
 
         // 3. Backfill PropertyFingerprint và tạo 2 cặp tin test trùng lặp thực thể BĐS
         await BackfillFingerprintsAndDuplicateTestPairsAsync(context);
+
+        // 4. Bổ sung tin đăng mẫu có cài đặt thời gian hẹn giờ đăng (chờ Admin duyệt & đã duyệt chờ giờ)
+        await EnsureSampleScheduledListingsAsync(context);
+    }
+
+    public static async Task EnsureSampleScheduledListingsAsync(AppDbContext context)
+    {
+        var nowUtc = DateTime.UtcNow;
+        // Chỉ seed nếu chưa có tin đăng hẹn giờ nào trong tương lai đang hiện diện
+        if (await context.Listings.AnyAsync(l => l.ScheduledAt != null && l.ScheduledAt > nowUtc))
+            return;
+
+        var allActiveUsers = await context.Users.Where(u => u.IsActive).ToListAsync();
+        var seller = allActiveUsers.FirstOrDefault(u => u.Role.HasFlag(Role.Seller))
+                     ?? allActiveUsers.FirstOrDefault(u => !u.Role.HasFlag(Role.Admin));
+        var landlord = allActiveUsers.FirstOrDefault(u => u.Role.HasFlag(Role.Landlord)) ?? seller;
+        var agent = allActiveUsers.FirstOrDefault(u => u.Role.HasFlag(Role.Agent)) ?? seller;
+        if (seller == null) return;
+
+        var sched1 = nowUtc.AddHours(2);
+        var sched2 = nowUtc.AddHours(5);
+        var sched3 = nowUtc.AddDays(1);
+        var sched4 = nowUtc.AddHours(3);
+
+        var scheduledSamples = new List<Listing>
+        {
+            new Listing
+            {
+                Title = "Bán Penthouse Duplex The River Thủ Thiêm view sông trực diện (Hẹn giờ đăng)",
+                Description = "Căn hộ Penthouse 2 tầng bàn giao hoàn thiện nội thất châu Âu, sân vườn riêng ngắm trọn sông Sài Gòn và trung tâm Quận 1. Đã có sổ hồng chính chủ.",
+                Type = PropertyType.Sale,
+                Price = 42000000000m,
+                Address = "Đại lộ Vòng Cung, Khu đô thị Thủ Thiêm",
+                City = "TP. Hồ Chí Minh",
+                District = "TP. Thủ Đức",
+                Direction = "Đông Nam",
+                Area = 265,
+                Bedrooms = 4,
+                Bathrooms = 4,
+                ImageUrls = "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1200&q=80",
+                Status = ListingStatus.Pending,
+                IsVip = true,
+                VipTier = 3,
+                IsVerified = false,
+                ViewCount = 0,
+                OwnerId = seller.Id,
+                ScheduledAt = sched1,
+                DisplayDays = 30,
+                ExpiresAt = sched1.AddDays(30),
+                PriorityTime = sched1,
+                CreatedAt = nowUtc,
+                UpdatedAt = nowUtc
+            },
+            new Listing
+            {
+                Title = "Bán Biệt thự đơn lập khu compound Thảo Điền có hồ bơi riêng (Hẹn giờ đăng)",
+                Description = "Biệt thự 3 tầng thiết kế hiện đại, sân vườn cây xanh thoáng mát, an ninh khép kín 24/7, gần trường quốc tế BIS. Thương lượng trực tiếp với chủ nhà.",
+                Type = PropertyType.Sale,
+                Price = 58000000000m,
+                Address = "189 Nguyễn Văn Hưởng, Phường Thảo Điền",
+                City = "TP. Hồ Chí Minh",
+                District = "TP. Thủ Đức",
+                Direction = "Nam",
+                Area = 350,
+                Bedrooms = 5,
+                Bathrooms = 6,
+                ImageUrls = "https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=1200&q=80",
+                Status = ListingStatus.Pending,
+                IsVip = true,
+                VipTier = 2,
+                IsVerified = false,
+                ViewCount = 0,
+                OwnerId = (agent ?? seller).Id,
+                ScheduledAt = sched2,
+                DisplayDays = 15,
+                ExpiresAt = sched2.AddDays(15),
+                PriorityTime = sched2,
+                CreatedAt = nowUtc,
+                UpdatedAt = nowUtc
+            },
+            new Listing
+            {
+                Title = "Cho thuê mặt bằng góc 2 mặt tiền Nguyễn Trãi kinh doanh sầm uất (Hẹn giờ đăng)",
+                Description = "Mặt bằng tầng 1 thông sàn diện tích rộng, vỉa hè 6m để xe thoải mái, phù hợp showroom, ngân hàng, nhà hàng cao cấp hoặc chuỗi cafe thương hiệu.",
+                Type = PropertyType.Rent,
+                Price = 65000000m,
+                Address = "312 Nguyễn Trãi, Phường Thượng Đình",
+                City = "Hà Nội",
+                District = "Thanh Xuân",
+                Direction = "Đông Bắc",
+                Area = 140,
+                Bedrooms = 0,
+                Bathrooms = 2,
+                ImageUrls = "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=80",
+                Status = ListingStatus.Pending,
+                IsVip = false,
+                VipTier = 0,
+                IsVerified = false,
+                ViewCount = 0,
+                OwnerId = (landlord ?? seller).Id,
+                ScheduledAt = sched3,
+                DisplayDays = 0, // Vĩnh viễn
+                ExpiresAt = null,
+                CreatedAt = nowUtc,
+                UpdatedAt = nowUtc
+            },
+            new Listing
+            {
+                Title = "Bán Căn hộ 3PN Masteri West Heights Smart City full nội thất cao cấp (Đã duyệt hẹn giờ)",
+                Description = "Căn góc 3 phòng ngủ view công viên trung tâm, đã kiểm duyệt trước và hẹn giờ vàng tự động công khai lên hệ thống sàn.",
+                Type = PropertyType.Sale,
+                Price = 5400000000m,
+                Address = "KĐT Vinhomes Smart City, Phường Tây Mỗ",
+                City = "Hà Nội",
+                District = "Nam Từ Liêm",
+                Direction = "Đông Nam",
+                Area = 89,
+                Bedrooms = 3,
+                Bathrooms = 2,
+                ImageUrls = "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1200&q=80",
+                Status = ListingStatus.Approved,
+                IsVip = true,
+                VipTier = 1,
+                IsVerified = true,
+                ViewCount = 0,
+                OwnerId = (agent ?? seller).Id,
+                ScheduledAt = sched4,
+                DisplayDays = 60,
+                ExpiresAt = sched4.AddDays(60),
+                PriorityTime = sched4,
+                CreatedAt = nowUtc,
+                UpdatedAt = nowUtc
+            }
+        };
+
+        foreach (var item in scheduledSamples)
+        {
+            item.PropertyFingerprint = PropertyFingerprintHelper.GenerateFingerprint(
+                item.Type.ToString(), item.City, item.District, item.Address, item.Area, item.Bedrooms);
+        }
+
+        context.Listings.AddRange(scheduledSamples);
+        await context.SaveChangesAsync();
     }
 
     public static async Task BackfillFingerprintsAndDuplicateTestPairsAsync(AppDbContext context)

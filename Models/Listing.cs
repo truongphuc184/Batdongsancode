@@ -50,9 +50,32 @@ public class Listing
 
     public bool? IsVip { get; set; } = false;
 
+    public int VipTier { get; set; } = 0; // 0: Tin Thường, 1: VIP Bạc, 2: VIP Vàng, 3: VIP Kim Cương
+
     public bool? IsVerified { get; set; } = true;
 
     public DateTime? PriorityTime { get; set; }
+
+    public bool AutoPushEnabled { get; set; } = false;
+
+    [MaxLength(100)]
+    public string? AutoPushTimes { get; set; } // Khung giờ đẩy tự động HH:mm cách nhau bởi dấu phẩy (VD: "08:30,19:30")
+
+    public int AutoPushPerDay { get; set; } = 1;
+
+    public bool AutoPushUseWallet { get; set; } = false;
+
+    public DateTime? LastAutoPushedAt { get; set; }
+
+    public int AutoPushCountToday { get; set; } = 0;
+
+    public DateTime? AutoPushDate { get; set; }
+
+    public DateTime? ScheduledAt { get; set; } // Thời điểm hẹn giờ công khai tin (UTC)
+
+    public int DisplayDays { get; set; } = 15; // Số ngày hiển thị (15, 30, 60)
+
+    public DateTime? ExpiresAt { get; set; } // Ngày hết hạn hiển thị tin
 
     [MaxLength(500)]
     public string? RejectReason { get; set; } = string.Empty;

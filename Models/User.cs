@@ -28,6 +28,10 @@ public class User
 
     public int RemainingPushes { get; set; } = 5; // Số lượt đẩy tin còn lại
 
+    public long WalletBalance { get; set; } = 0; // Số dư Tài khoản chính (VNĐ)
+
+    public long PromoBalance { get; set; } = 0; // Số dư Tài khoản khuyến mãi (VNĐ)
+
     [MaxLength(100)]
     public string CurrentPackage { get; set; } = "Thành viên thường";
 
@@ -61,6 +65,21 @@ public class User
     public string? BrokerLicenseNumber { get; set; } // Số chứng chỉ hành nghề môi giới BĐS
 
     public string? BrokerLicenseImage { get; set; } // Ảnh chụp chứng chỉ hành nghề môi giới
+
+    [MaxLength(1000)]
+    public string? Bio { get; set; } // Giới thiệu bản thân
+
+    [MaxLength(500)]
+    public string? SocialLinks { get; set; } // Liên kết mạng xã hội (Facebook, Zalo, Website...)
+
+    [MaxLength(30)]
+    public string? Gender { get; set; } // Giới tính
+
+    [MaxLength(100)]
+    public string? Nationality { get; set; } // Quốc tịch
+
+    [MaxLength(200)]
+    public string? Location { get; set; } // Nơi ở
 
     [MaxLength(100)]
     public string? PendingRoles { get; set; } // Vai trò đang chờ duyệt KYC

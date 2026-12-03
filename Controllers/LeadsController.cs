@@ -59,17 +59,25 @@ public class LeadsController : ControllerBase
         if (!string.IsNullOrWhiteSpace(roleClaim))
         {
             var r = roleClaim.ToLower();
-            bool isBuyerOrTenant = r.Contains("buyer") || r.Contains("tenant");
+            bool isAdmin = r.Contains("admin");
+            bool isBuyerOrTenant = !isAdmin && (r.Contains("buyer") || r.Contains("tenant"));
             if (!isBuyerOrTenant)
             {
-                return BadRequest(new { message = "Chức năng đăng ký xem nhà và nhận tư vấn chỉ áp dụng cho tài khoản Người mua (Buyer) hoặc Người thuê (Tenant)!" });
+                return StatusCode(403, new { message = "Chức năng đăng ký xem nhà và nhận tư vấn chỉ áp dụng cho tài khoản Người mua (Buyer) hoặc Người thuê (Tenant)!" });
             }
         }
 
-        // Chặn nếu BĐS đã kết thúc giao dịch
+        // Chặn nếu tin chưa duyệt công khai, chưa tới giờ đăng, hoặc đã hết hạn/kết thúc giao dịch
         if (listing.Status == ListingStatus.Sold || listing.Status == ListingStatus.Rented || listing.Status == ListingStatus.Closed)
         {
             return BadRequest(new { message = "Bất động sản này đã kết thúc giao dịch nên hệ thống đã tạm ngừng tiếp nhận đăng ký xem nhà mới." });
+        }
+        var nowUtc = DateTime.UtcNow;
+        if (listing.Status != ListingStatus.Approved
+            || (listing.ScheduledAt.HasValue && listing.ScheduledAt.Value > nowUtc)
+            || (listing.ExpiresAt.HasValue && listing.ExpiresAt.Value <= nowUtc))
+        {
+            return BadRequest(new { message = "Tin đăng này chưa được công khai hoặc đã hết hạn hiển thị." });
         }
 
         var lead = new Lead
@@ -118,7 +126,7 @@ public class LeadsController : ControllerBase
             query = query.Where(ld => ld.OwnerId == userId);
         }
 
-        var leads = await query
+        var leadsRaw = await query
             .OrderByDescending(ld => ld.CreatedAt)
             .Select(ld => new
             {
@@ -136,6 +144,41 @@ public class LeadsController : ControllerBase
                 ld.CreatedAt
             })
             .ToListAsync();
+
+        var emails = leadsRaw
+            .Where(x => !string.IsNullOrWhiteSpace(x.CustomerEmail))
+            .Select(x => x.CustomerEmail!.Trim().ToLower())
+            .Distinct()
+            .ToList();
+
+        var userIdByEmail = emails.Count == 0
+            ? new Dictionary<string, int>()
+            : (await _context.Users
+                .Where(u => u.IsActive && emails.Contains(u.Email.ToLower()))
+                .Select(u => new { Email = u.Email.ToLower(), u.Id, u.Role })
+                .ToListAsync())
+                .Where(u => !u.Role.HasFlag(Role.Admin))
+                .GroupBy(u => u.Email)
+                .ToDictionary(g => g.Key, g => g.First().Id);
+
+        var leads = leadsRaw.Select(ld => new
+        {
+            ld.Id,
+            ld.ListingId,
+            ld.ListingTitle,
+            ld.ListingPrice,
+            ld.CustomerName,
+            ld.CustomerPhone,
+            ld.CustomerEmail,
+            CustomerUserId = !string.IsNullOrWhiteSpace(ld.CustomerEmail) && userIdByEmail.TryGetValue(ld.CustomerEmail.Trim().ToLower(), out var uid)
+                ? uid
+                : (int?)null,
+            ld.Notes,
+            ld.Status,
+            ld.ResponseMessage,
+            ld.RespondedAt,
+            ld.CreatedAt
+        }).ToList();
 
         return Ok(leads);
     }
@@ -156,7 +199,7 @@ public class LeadsController : ControllerBase
 
         var userEmail = (user.Email ?? string.Empty).Trim().ToLower();
 
-        var requests = await _context.Leads
+        var requestsRaw = await _context.Leads
             .Include(ld => ld.Listing)
             .Include(ld => ld.Owner)
             .Where(ld => ld.CustomerEmail != null && ld.CustomerEmail.ToLower() == userEmail)
@@ -172,8 +215,10 @@ public class LeadsController : ControllerBase
                 ListingDistrict = ld.Listing != null ? ld.Listing.District : "",
                 ListingType = ld.Listing != null ? ld.Listing.Type.ToString() : "Sale",
                 ListingImage = ld.Listing != null && !string.IsNullOrEmpty(ld.Listing.ImageUrls)
-                    ? ld.Listing.ImageUrls.Split(',', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() 
+                    ? ld.Listing.ImageUrls.Split(',', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault()
                     : null,
+                RawOwnerId = ld.OwnerId,
+                OwnerRole = ld.Owner != null ? ld.Owner.Role : (Role?)null,
                 OwnerName = ld.Owner != null ? ld.Owner.FullName : "Người đăng tin",
                 OwnerEmail = ld.Owner != null ? ld.Owner.Email : "",
                 ld.CustomerName,
@@ -186,6 +231,30 @@ public class LeadsController : ControllerBase
                 ld.CreatedAt
             })
             .ToListAsync();
+
+        var requests = requestsRaw.Select(r => new
+        {
+            r.Id,
+            r.ListingId,
+            r.ListingTitle,
+            r.ListingPrice,
+            r.ListingAddress,
+            r.ListingCity,
+            r.ListingDistrict,
+            r.ListingType,
+            r.ListingImage,
+            OwnerId = (r.OwnerRole.HasValue && !r.OwnerRole.Value.HasFlag(Role.Admin)) ? r.RawOwnerId : (int?)null,
+            r.OwnerName,
+            r.OwnerEmail,
+            r.CustomerName,
+            r.CustomerPhone,
+            r.CustomerEmail,
+            r.Notes,
+            r.Status,
+            r.ResponseMessage,
+            r.RespondedAt,
+            r.CreatedAt
+        }).ToList();
 
         return Ok(requests);
     }

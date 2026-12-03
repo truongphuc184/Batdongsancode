@@ -70,7 +70,9 @@ public class ReportsController : ControllerBase
     {
         var role = User.FindFirst(ClaimTypes.Role)?.Value 
                 ?? User.FindFirst("role")?.Value;
-        if (role != "Admin")
+        bool isAdmin = role != null && role.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Any(r => r.Equals("Admin", StringComparison.OrdinalIgnoreCase));
+        if (!isAdmin)
             return StatusCode(403, new { message = "Chỉ Admin mới có quyền xem báo cáo vi phạm" });
 
         var reports = await _context.Reports
@@ -100,7 +102,9 @@ public class ReportsController : ControllerBase
     {
         var role = User.FindFirst(ClaimTypes.Role)?.Value 
                 ?? User.FindFirst("role")?.Value;
-        if (role != "Admin")
+        bool isAdmin = role != null && role.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Any(r => r.Equals("Admin", StringComparison.OrdinalIgnoreCase));
+        if (!isAdmin)
             return StatusCode(403, new { message = "Chỉ Admin mới có quyền xử lý báo cáo" });
 
         var report = await _context.Reports.Include(r => r.Listing).FirstOrDefaultAsync(r => r.Id == id);

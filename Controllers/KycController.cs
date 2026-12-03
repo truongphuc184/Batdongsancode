@@ -31,7 +31,8 @@ public class KycController : ControllerBase
     {
         var role = User.FindFirst("role")?.Value 
             ?? User.FindFirst(ClaimTypes.Role)?.Value;
-        return role != null && role.Contains("Admin");
+        return role != null && role.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Any(r => r.Equals("Admin", StringComparison.OrdinalIgnoreCase));
     }
 
     // 1. GỬI MÃ OTP XÁC THỰC SỐ ĐIỆN THOẠI
@@ -260,7 +261,7 @@ public class KycController : ControllerBase
             Role newRole = user.Role;
             foreach (var r in rolesToActivate)
             {
-                if (Enum.TryParse<Role>(r, true, out var parsedRole) && parsedRole != Role.Admin)
+                if (!int.TryParse(r, out _) && Enum.TryParse<Role>(r, true, out var parsedRole) && !parsedRole.HasFlag(Role.Admin) && !parsedRole.HasFlag(Role.Agency))
                 {
                     newRole |= parsedRole;
                 }

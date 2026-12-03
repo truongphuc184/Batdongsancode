@@ -19,14 +19,26 @@ public class ListingsController : ControllerBase
         _context = context;
     }
 
+    private bool IsAdminClaim()
+    {
+        var roleClaim = User.FindFirst("role")?.Value
+            ?? User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
+        return roleClaim != null && roleClaim
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Any(r => r.Equals("Admin", StringComparison.OrdinalIgnoreCase));
+    }
+
     // 1. Lấy danh sách tin đã được duyệt (Hiển thị trang chủ)
     // Sắp xếp: Tin VIP/Đẩy tin lên đầu (PriorityTime), sau đó đến ngày tạo
     // Gom nhóm khử trùng lặp theo PropertyFingerprint
     [HttpGet]
     public async Task<IActionResult> GetAll([FromQuery] PropertyType? type, [FromQuery] string? city)
     {
+        var nowUtc = DateTime.UtcNow;
         var query = _context.Listings
-            .Where(l => l.Status == ListingStatus.Approved);
+            .Where(l => l.Status == ListingStatus.Approved
+                     && (l.ScheduledAt == null || l.ScheduledAt <= nowUtc)
+                     && (l.ExpiresAt == null || l.ExpiresAt > nowUtc));
 
         if (type.HasValue)
             query = query.Where(l => l.Type == type.Value);
@@ -164,8 +176,11 @@ public class ListingsController : ControllerBase
         [FromQuery] int? maxBedrooms,
         [FromQuery] string? sortBy)
     {
+        var nowUtc = DateTime.UtcNow;
         var query = _context.Listings
-            .Where(l => l.Status == ListingStatus.Approved);
+            .Where(l => l.Status == ListingStatus.Approved
+                     && (l.ScheduledAt == null || l.ScheduledAt <= nowUtc)
+                     && (l.ExpiresAt == null || l.ExpiresAt > nowUtc));
 
         if (!string.IsNullOrWhiteSpace(keyword))
         {
@@ -247,6 +262,23 @@ public class ListingsController : ControllerBase
         var listing = await _context.Listings.FindAsync(id);
         if (listing == null) return NotFound(new { message = "Không tìm thấy bất động sản" });
 
+        // Chặn người lạ xem trực tiếp tin chưa duyệt, bị từ chối, chưa tới giờ hẹn hoặc đã hết hạn (chỉ Chủ tin & Admin được xem)
+        var nowVisibilityCheck = DateTime.UtcNow;
+        bool isPubliclyVisible = listing.Status == ListingStatus.Sold
+            || listing.Status == ListingStatus.Rented
+            || listing.Status == ListingStatus.Closed
+            || (listing.Status == ListingStatus.Approved
+                && (!listing.ScheduledAt.HasValue || listing.ScheduledAt.Value <= nowVisibilityCheck)
+                && (!listing.ExpiresAt.HasValue || listing.ExpiresAt.Value > nowVisibilityCheck));
+        if (!isPubliclyVisible)
+        {
+            var callerId = GetCurrentUserId();
+            if (!IsAdminClaim() && (!callerId.HasValue || callerId.Value != listing.OwnerId))
+            {
+                return NotFound(new { message = "Tin đăng này chưa được công khai hoặc đã hết hạn." });
+            }
+        }
+
         listing.ViewCount = (listing.ViewCount ?? 0) + 1;
         await _context.SaveChangesAsync();
         return Ok(new { success = true, viewCount = listing.ViewCount });
@@ -260,6 +292,23 @@ public class ListingsController : ControllerBase
             .FirstOrDefaultAsync(l => l.Id == id);
 
         if (listing == null) return NotFound(new { message = "Không tìm thấy bất động sản" });
+
+        // Chặn người lạ xem trực tiếp tin chưa duyệt, bị từ chối, chưa tới giờ hẹn hoặc đã hết hạn (chỉ Chủ tin & Admin được xem)
+        var nowVisibilityCheck = DateTime.UtcNow;
+        bool isPubliclyVisible = listing.Status == ListingStatus.Sold
+            || listing.Status == ListingStatus.Rented
+            || listing.Status == ListingStatus.Closed
+            || (listing.Status == ListingStatus.Approved
+                && (!listing.ScheduledAt.HasValue || listing.ScheduledAt.Value <= nowVisibilityCheck)
+                && (!listing.ExpiresAt.HasValue || listing.ExpiresAt.Value > nowVisibilityCheck));
+        if (!isPubliclyVisible)
+        {
+            var callerId = GetCurrentUserId();
+            if (!IsAdminClaim() && (!callerId.HasValue || callerId.Value != listing.OwnerId))
+            {
+                return NotFound(new { message = "Tin đăng này chưa được công khai hoặc đã hết hạn." });
+            }
+        }
 
         // Tăng viewCount có kiểm soát (chống thao túng F5 ảo)
         if (countView)
@@ -276,10 +325,13 @@ public class ListingsController : ControllerBase
 
         if (!string.IsNullOrWhiteSpace(listing.PropertyFingerprint))
         {
+            var nowUtc = DateTime.UtcNow;
             var others = await ProjectLightweight(_context.Listings
                 .Where(l => l.Status == ListingStatus.Approved 
                          && l.PropertyFingerprint == listing.PropertyFingerprint 
-                         && l.Id != id))
+                         && l.Id != id
+                         && (l.ScheduledAt == null || l.ScheduledAt <= nowUtc)
+                         && (l.ExpiresAt == null || l.ExpiresAt > nowUtc)))
                 .OrderByDescending(l => l.IsVip ?? false)
                 .ThenByDescending(l => l.PriorityTime ?? DateTime.MinValue)
                 .ThenBy(l => l.Price)
@@ -340,6 +392,10 @@ public class ListingsController : ControllerBase
             Status = listing.Status.ToString(),
             listing.RejectReason,
             listing.OwnerId,
+            listing.ScheduledAt,
+            listing.DisplayDays,
+            listing.ExpiresAt,
+            IsScheduled = listing.ScheduledAt.HasValue && listing.ScheduledAt.Value > DateTime.UtcNow,
             listing.CreatedAt,
             listing.UpdatedAt,
             listing.PropertyFingerprint,
@@ -366,10 +422,13 @@ public class ListingsController : ControllerBase
         var currentDistrict = (current.District ?? "").Trim().ToLower();
 
         // 1. Bắt buộc cùng Type (Sale hoặc Rent), cùng City, Status = Approved, loại trừ chính tin hiện tại Id != id
+        var nowUtc = DateTime.UtcNow;
         var query = _context.Listings
             .Where(l => l.Status == ListingStatus.Approved 
                      && l.Id != id 
-                     && l.Type == current.Type);
+                     && l.Type == current.Type
+                     && (l.ScheduledAt == null || l.ScheduledAt <= nowUtc)
+                     && (l.ExpiresAt == null || l.ExpiresAt > nowUtc));
 
         // 2. Loại trừ các tin có cùng PropertyFingerprint nếu khác null
         if (!string.IsNullOrWhiteSpace(current.PropertyFingerprint))
@@ -451,14 +510,26 @@ public class ListingsController : ControllerBase
                 Bedrooms = l.Bedrooms ?? 0,
                 Bathrooms = l.Bathrooms ?? 0,
                 ImageUrls = l.ImageUrls ?? "",
-                IsVip = l.IsVip ?? false,
+                IsVip = ResolveVipRank(l) > 0,
+                VipTier = ResolveVipRank(l),
                 IsVerified = l.IsVerified ?? true,
                 ViewCount = l.ViewCount ?? 0,
                 l.PriorityTime,
+                PushedAt = l.PriorityTime,
+                l.AutoPushEnabled,
+                l.AutoPushTimes,
+                l.AutoPushPerDay,
+                l.AutoPushUseWallet,
+                l.LastAutoPushedAt,
+                l.AutoPushCountToday,
                 RejectReason = l.RejectReason ?? "",
                 Type = l.Type.ToString(),
                 Status = l.Status.ToString(),
                 l.OwnerId,
+                l.ScheduledAt,
+                l.DisplayDays,
+                l.ExpiresAt,
+                IsScheduled = l.ScheduledAt.HasValue && l.ScheduledAt.Value > DateTime.UtcNow,
                 CreatedAt = l.CreatedAt ?? DateTime.UtcNow,
                 l.UpdatedAt,
                 OwnerName = l.Owner?.FullName,
@@ -482,8 +553,7 @@ public class ListingsController : ControllerBase
     [Authorize]
     public async Task<IActionResult> GetPendingListings()
     {
-        var role = User.FindFirst("role")?.Value;
-        if (role != "Admin")
+        if (!IsAdminClaim())
             return Forbid();
 
         var listings = await ProjectLightweight(_context.Listings
@@ -494,23 +564,68 @@ public class ListingsController : ControllerBase
         return Ok(listings.Select(l => MapToListingDto(l)));
     }
 
-    // 6. [ADMIN] Duyệt tin đăng (status = 'Approved')
+    // 5.1 [ADMIN] Lấy toàn bộ tin đã duyệt (bao gồm cả tin hẹn giờ sắp công khai & tin đang hiển thị)
+    [HttpGet("admin-approved")]
+    [Authorize]
+    public async Task<IActionResult> GetAdminApprovedListings()
+    {
+        if (!IsAdminClaim())
+            return Forbid();
+
+        var nowUtc = DateTime.UtcNow;
+        var listings = await ProjectLightweight(_context.Listings
+            .Where(l => l.Status == ListingStatus.Approved
+                     && (l.ExpiresAt == null || l.ExpiresAt > nowUtc)))
+            .OrderByDescending(l => l.PriorityTime ?? l.CreatedAt ?? DateTime.MinValue)
+            .ToListAsync();
+
+        return Ok(listings.Select(l => MapToListingDto(l)));
+    }
+
+    // 6. [ADMIN] Duyệt tin đăng (hỗ trợ duyệt trước cho tin hẹn giờ hoặc duyệt & công khai ngay)
     [HttpPut("{id}/approve")]
     [Authorize]
-    public async Task<IActionResult> ApproveListing(int id)
+    public async Task<IActionResult> ApproveListing(int id, [FromBody(EmptyBodyBehavior = Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Allow)] ApproveListingRequest? req = null)
     {
-        var role = User.FindFirst("role")?.Value;
-        if (role != "Admin")
+        if (!IsAdminClaim())
             return Forbid();
 
         var listing = await _context.Listings.FindAsync(id);
         if (listing == null) return NotFound();
 
+        var nowUtc = DateTime.UtcNow;
         listing.Status = ListingStatus.Approved;
-        listing.UpdatedAt = DateTime.UtcNow;
+        listing.IsVerified = true;
+        listing.RejectReason = null;
+        listing.UpdatedAt = nowUtc;
+
+        // Nếu Admin chọn công khai ngay hoặc giờ hẹn đã qua: xóa hẹn giờ và tính lại thời hạn từ hiện tại
+        if (listing.ScheduledAt.HasValue && (listing.ScheduledAt.Value <= nowUtc || req?.PublishNow == true))
+        {
+            listing.ScheduledAt = null;
+            listing.ExpiresAt = listing.DisplayDays > 0 ? nowUtc.AddDays(listing.DisplayDays) : null;
+            if ((listing.VipTier > 0 || (listing.IsVip ?? false)) && (!listing.PriorityTime.HasValue || listing.PriorityTime.Value < nowUtc))
+            {
+                listing.PriorityTime = nowUtc;
+            }
+        }
+        else if (listing.ScheduledAt.HasValue && listing.DisplayDays > 0 && !listing.ExpiresAt.HasValue)
+        {
+            listing.ExpiresAt = listing.ScheduledAt.Value.AddDays(listing.DisplayDays);
+        }
+        else if (!listing.ScheduledAt.HasValue && listing.DisplayDays > 0 && !listing.ExpiresAt.HasValue)
+        {
+            listing.ExpiresAt = nowUtc.AddDays(listing.DisplayDays);
+        }
+
         await _context.SaveChangesAsync();
 
-        return Ok(new { message = "Đã duyệt tin đăng thành công. Tin hiện đã được công khai!" });
+        var isFutureScheduled = listing.ScheduledAt.HasValue && listing.ScheduledAt.Value > nowUtc;
+        var msg = isFutureScheduled
+            ? $"Đã kiểm duyệt trước thành công! Tin sẽ tự động đăng công khai lúc {listing.ScheduledAt!.Value.ToLocalTime():dd/MM/yyyy HH:mm}."
+            : "Đã duyệt tin đăng thành công. Tin hiện đã được công khai!";
+
+        return Ok(new { message = msg, isScheduled = isFutureScheduled, scheduledAt = listing.ScheduledAt, expiresAt = listing.ExpiresAt });
     }
 
     // 7. [ADMIN] Từ chối tin đăng kèm lý do (status = 'Rejected')
@@ -518,8 +633,7 @@ public class ListingsController : ControllerBase
     [Authorize]
     public async Task<IActionResult> RejectListing(int id, [FromBody] RejectRequest? req)
     {
-        var role = User.FindFirst("role")?.Value;
-        if (role != "Admin")
+        if (!IsAdminClaim())
             return Forbid();
 
         var listing = await _context.Listings.FindAsync(id);
@@ -538,10 +652,10 @@ public class ListingsController : ControllerBase
         return Ok(new { message = $"Đã từ chối tin đăng thành công. Lý do: '{reason}'" });
     }
 
-    // 8. Đẩy tin lên đầu danh sách
+    // 8. Đẩy tin lên đầu phân hạng (Bằng lượt đẩy còn lại HOẶC trừ 15.000đ từ Ví tài khoản)
     [HttpPut("{id}/push")]
     [Authorize]
-    public async Task<IActionResult> PushListing(int id)
+    public async Task<IActionResult> PushListing(int id, [FromBody(EmptyBodyBehavior = Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Allow)] PushListingRequest? req = null)
     {
         var userId = GetCurrentUserId();
         if (!userId.HasValue) return Unauthorized();
@@ -549,13 +663,22 @@ public class ListingsController : ControllerBase
         var listing = await _context.Listings.FindAsync(id);
         if (listing == null) return NotFound();
 
-        // CHẶN ĐẨY TIN ĐỐI VỚI TIN BỊ TỪ CHỐI HOẶC CHƯA ĐƯỢC DUYỆT
+        // CHẶN ĐẨY TIN ĐỐI VỚI TIN BỊ TỪ CHỐI, ĐÃ ĐÓNG, CHƯA DUYỆT HOẶC CHƯA TỚI GIỜ ĐĂNG
         if (listing.Status == ListingStatus.Rejected)
         {
             return BadRequest(new 
             { 
                 code = "LISTING_REJECTED", 
                 message = $"Không thể đẩy tin! Tin đăng này đã bị Ban quản trị từ chối kiểm duyệt (Lý do: {listing.RejectReason ?? "Nội dung chưa đạt tiêu chuẩn"}). Bạn không thể sử dụng gói đẩy tin cho tin đã bị từ chối." 
+            });
+        }
+
+        if (listing.Status == ListingStatus.Sold || listing.Status == ListingStatus.Rented || listing.Status == ListingStatus.Closed)
+        {
+            return BadRequest(new
+            {
+                code = "LISTING_CLOSED",
+                message = "Tin đăng này đã chốt giao dịch hoặc ngừng hiển thị. Không thể thực hiện đẩy tin!"
             });
         }
 
@@ -568,37 +691,267 @@ public class ListingsController : ControllerBase
             });
         }
 
+        if (listing.ScheduledAt.HasValue && listing.ScheduledAt.Value > DateTime.UtcNow)
+        {
+            return BadRequest(new
+            {
+                code = "LISTING_SCHEDULED",
+                message = "Tin đăng đang hẹn giờ công khai nên chưa xuất hiện trên trang tìm kiếm. Hãy bấm 'Đăng ngay' hoặc đợi tới giờ hiển thị rồi mới đẩy tin!"
+            });
+        }
+
         // Chỉ chủ tin hoặc Admin mới được đẩy tin
-        var role = User.FindFirst("role")?.Value;
-        if (listing.OwnerId != userId.Value && role != "Admin")
+        bool isAdmin = IsAdminClaim();
+        if (listing.OwnerId != userId.Value && !isAdmin)
             return Forbid();
 
         var user = await _context.Users.FindAsync(userId.Value);
         if (user == null) return NotFound();
 
-        if (role != "Admin")
+        isAdmin = isAdmin || user.Role.HasFlag(Role.Admin);
+        const long retailPushFee = 15000;
+        bool paidWithWallet = false;
+
+        if (!isAdmin)
         {
-            if (user.RemainingPushes <= 0)
+            bool preferWallet = req?.UseWallet == true;
+            if (!preferWallet && user.RemainingPushes > 0)
             {
-                return BadRequest(new 
-                { 
-                    code = "OUT_OF_PUSHES", 
-                    message = "Bạn đã sử dụng hết lượt đẩy tin. Vui lòng nâng cấp Gói hội viên để nhận thêm lượt đẩy!" 
+                user.RemainingPushes -= 1;
+            }
+            else if (preferWallet && (user.WalletBalance + user.PromoBalance) >= retailPushFee)
+            {
+                long usePromo = Math.Min(user.PromoBalance, retailPushFee);
+                long useMain = retailPushFee - usePromo;
+                user.PromoBalance -= usePromo;
+                user.WalletBalance -= useMain;
+                paidWithWallet = true;
+
+                _context.PackageTransactions.Add(new PackageTransaction
+                {
+                    TransactionCode = $"PSH-{DateTime.UtcNow:MMddHHmmss}-{listing.Id}",
+                    UserId = user.Id,
+                    UserName = user.FullName,
+                    UserEmail = user.Email,
+                    UserPhone = user.Phone,
+                    PackageId = "push_retail_direct",
+                    PackageName = $"Đẩy tin lẻ trực tiếp (#BDS-{listing.Id})",
+                    AddedPushes = 0,
+                    Amount = retailPushFee,
+                    PaymentMethod = "WALLET",
+                    Status = "Thành công",
+                    IsRetail = true,
+                    CreatedAt = DateTime.UtcNow
                 });
             }
-
-            user.RemainingPushes -= 1;
+            else if (user.RemainingPushes <= 0)
+            {
+                return BadRequest(new
+                {
+                    code = "OUT_OF_PUSHES",
+                    canPayWithWallet = (user.WalletBalance + user.PromoBalance) >= retailPushFee,
+                    walletFee = retailPushFee,
+                    totalBalance = user.WalletBalance + user.PromoBalance,
+                    message = "Bạn đã sử dụng hết lượt đẩy tin. Có thể dùng 15.000 đ từ Số dư Ví hoặc mua thêm lượt đẩy!"
+                });
+            }
+            else
+            {
+                return BadRequest(new
+                {
+                    code = "INSUFFICIENT_BALANCE",
+                    message = $"Số dư ví không đủ {retailPushFee:N0} đ để đẩy tin lẻ. Vui lòng nạp thêm tiền vào ví!"
+                });
+            }
         }
 
         listing.PriorityTime = DateTime.UtcNow;
         listing.UpdatedAt = DateTime.UtcNow;
         await _context.SaveChangesAsync();
 
-        var remainingText = (role == "Admin") ? "vô hạn (Quyền Admin)" : $"{user.RemainingPushes} lượt";
-        return Ok(new 
-        { 
-            message = $"🚀 Đã đẩy tin lên đầu trang thành công! Số lượt đẩy còn lại: {remainingText}",
-            remainingPushes = user.RemainingPushes
+        var remainingText = isAdmin ? "vô hạn (Quyền Admin)" : $"{user.RemainingPushes} lượt";
+        var payNote = paidWithWallet ? " (Đã trừ 15.000 đ từ Ví)" : "";
+        return Ok(new
+        {
+            message = $"🚀 Đã đẩy tin lên đầu phân hạng thành công!{payNote} Lượt đẩy còn lại: {remainingText}",
+            remainingPushes = user.RemainingPushes,
+            walletBalance = user.WalletBalance,
+            promoBalance = user.PromoBalance,
+            totalBalance = user.WalletBalance + user.PromoBalance,
+            priorityTime = listing.PriorityTime
+        });
+    }
+
+    // 8.1 Cài đặt lịch Đẩy tin tự động theo khung giờ vàng (Hẹn giờ đẩy tin hằng ngày)
+    [HttpPut("{id}/auto-push")]
+    [Authorize]
+    public async Task<IActionResult> ConfigureAutoPush(int id, [FromBody] ConfigureAutoPushRequest req)
+    {
+        var userId = GetCurrentUserId();
+        if (!userId.HasValue) return Unauthorized();
+
+        var listing = await _context.Listings.FindAsync(id);
+        if (listing == null) return NotFound(new { message = "Không tìm thấy tin đăng" });
+
+        if (listing.OwnerId != userId.Value && !IsAdminClaim())
+            return Forbid();
+
+        if (!req.Enabled)
+        {
+            listing.AutoPushEnabled = false;
+            listing.UpdatedAt = DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+            return Ok(new { message = "Đã tắt chế độ đẩy tin tự động.", autoPushEnabled = false });
+        }
+
+        var validSlots = (req.Times ?? "")
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(s => TimeSpan.TryParseExact(s, @"hh\:mm", null, out _))
+            .Distinct()
+            .OrderBy(s => s)
+            .Take(6)
+            .ToList();
+
+        if (validSlots.Count == 0)
+            return BadRequest(new { message = "Vui lòng chọn ít nhất 1 khung giờ đẩy hợp lệ (định dạng HH:mm, VD: 08:30, 19:30)." });
+
+        listing.AutoPushEnabled = true;
+        listing.AutoPushTimes = string.Join(",", validSlots);
+        listing.AutoPushPerDay = Math.Clamp(req.PerDay > 0 ? req.PerDay : validSlots.Count, 1, 6);
+        listing.AutoPushUseWallet = req.UseWallet;
+        listing.UpdatedAt = DateTime.UtcNow;
+
+        await _context.SaveChangesAsync();
+        return Ok(new
+        {
+            message = $"Đã bật đẩy tin tự động lúc {listing.AutoPushTimes} (tối đa {listing.AutoPushPerDay} lần/ngày).",
+            autoPushEnabled = listing.AutoPushEnabled,
+            autoPushTimes = listing.AutoPushTimes,
+            autoPushPerDay = listing.AutoPushPerDay,
+            autoPushUseWallet = listing.AutoPushUseWallet
+        });
+    }
+
+    // 8.2 Nâng cấp Gói màu hiển thị (Gói Xanh=1 / Gói Vàng=2 / Gói Đỏ=3) theo số ngày (7, 15, 30 ngày) & đưa lên đầu phân hạng
+    [HttpPut("{id}/upgrade-tier")]
+    [Authorize]
+    public async Task<IActionResult> UpgradeListingTier(int id, [FromBody] UpgradeTierRequest req)
+    {
+        var userId = GetCurrentUserId();
+        if (!userId.HasValue) return Unauthorized();
+
+        var listing = await _context.Listings.FindAsync(id);
+        if (listing == null) return NotFound(new { message = "Không tìm thấy tin đăng" });
+
+        if (listing.OwnerId != userId.Value && !IsAdminClaim())
+            return Forbid();
+
+        if (listing.Status == ListingStatus.Rejected || listing.Status == ListingStatus.Sold || listing.Status == ListingStatus.Rented || listing.Status == ListingStatus.Closed)
+            return BadRequest(new { message = "Tin đăng đã bị từ chối hoặc đã chốt giao dịch, không thể nâng cấp gói." });
+
+        int tier = Math.Clamp(req.VipTier, 1, 3);
+        int days = req.Days == 30 ? 30 : (req.Days == 15 ? 15 : 7);
+
+        int pushCost = (tier, days) switch
+        {
+            (1, 7) => 1, (1, 15) => 2, (1, 30) => 3,
+            (2, 7) => 2, (2, 15) => 3, (2, 30) => 5,
+            (3, 7) => 3, (3, 15) => 5, _ => 8
+        };
+        long walletFee = (tier, days) switch
+        {
+            (1, 7) => 15000, (1, 15) => 25000, (1, 30) => 45000,
+            (2, 7) => 30000, (2, 15) => 50000, (2, 30) => 90000,
+            (3, 7) => 50000, (3, 15) => 85000, _ => 150000
+        };
+        string tierLabel = tier == 3 ? "Gói Đỏ (Kim Cương)" : (tier == 2 ? "Gói Vàng" : "Gói Xanh (Bạc)");
+
+        var user = await _context.Users.FindAsync(userId.Value);
+        if (user == null) return NotFound();
+
+        bool isAdmin = IsAdminClaim() || user.Role.HasFlag(Role.Admin);
+        if (!isAdmin)
+        {
+            if (req.UseWallet)
+            {
+                if ((user.WalletBalance + user.PromoBalance) < walletFee)
+                {
+                    return BadRequest(new
+                    {
+                        code = "INSUFFICIENT_BALANCE",
+                        message = $"Số dư ví không đủ {walletFee:N0} đ để nâng cấp {tierLabel} ({days} ngày)."
+                    });
+                }
+                long usePromo = Math.Min(user.PromoBalance, walletFee);
+                user.PromoBalance -= usePromo;
+                user.WalletBalance -= (walletFee - usePromo);
+
+                _context.PackageTransactions.Add(new PackageTransaction
+                {
+                    TransactionCode = $"UPG-{DateTime.UtcNow:MMddHHmmss}-{listing.Id}",
+                    UserId = user.Id,
+                    UserName = user.FullName,
+                    UserEmail = user.Email,
+                    UserPhone = user.Phone,
+                    PackageId = $"upgrade_tier_{tier}_{days}d",
+                    PackageName = $"Nâng cấp {tierLabel} - {days} ngày (#BDS-{listing.Id})",
+                    AddedPushes = 0,
+                    Amount = walletFee,
+                    PaymentMethod = "WALLET",
+                    Status = "Thành công",
+                    IsRetail = true,
+                    CreatedAt = DateTime.UtcNow
+                });
+            }
+            else if (user.RemainingPushes < pushCost)
+            {
+                return BadRequest(new
+                {
+                    code = "OUT_OF_PUSHES",
+                    canPayWithWallet = (user.WalletBalance + user.PromoBalance) >= walletFee,
+                    walletFee,
+                    pushCost,
+                    message = $"Cần {pushCost} lượt đẩy để nâng cấp {tierLabel} ({days} ngày), bạn còn {user.RemainingPushes} lượt. Bạn có thể thanh toán {walletFee:N0} đ từ Số dư Ví!"
+                });
+            }
+            else
+            {
+                user.RemainingPushes -= pushCost;
+            }
+        }
+
+        var nowUtc = DateTime.UtcNow;
+        listing.VipTier = tier;
+        listing.IsVip = true;
+        listing.PriorityTime = nowUtc;
+        listing.UpdatedAt = nowUtc;
+
+        if (listing.DisplayDays > 0)
+        {
+            var baseStart = listing.ScheduledAt.HasValue && listing.ScheduledAt.Value > nowUtc ? listing.ScheduledAt.Value : nowUtc;
+            var newExp = baseStart.AddDays(days);
+            if (!listing.ExpiresAt.HasValue || listing.ExpiresAt.Value < newExp)
+            {
+                listing.ExpiresAt = newExp;
+            }
+            if (listing.DisplayDays < days)
+            {
+                listing.DisplayDays = days;
+            }
+        }
+
+        await _context.SaveChangesAsync();
+
+        return Ok(new
+        {
+            message = $"🎨 Đã nâng cấp lên {tierLabel} ({days} ngày) và đưa tin lên đầu phân hạng thành công!",
+            vipTier = listing.VipTier,
+            expiresAt = listing.ExpiresAt,
+            pushedAt = listing.PriorityTime,
+            remainingPushes = user.RemainingPushes,
+            walletBalance = user.WalletBalance,
+            promoBalance = user.PromoBalance,
+            totalBalance = user.WalletBalance + user.PromoBalance
         });
     }
 
@@ -613,8 +966,7 @@ public class ListingsController : ControllerBase
         var listing = await _context.Listings.FindAsync(id);
         if (listing == null) return NotFound();
 
-        var role = User.FindFirst("role")?.Value;
-        if (listing.OwnerId != userId.Value && role != "Admin")
+        if (listing.OwnerId != userId.Value && !IsAdminClaim())
             return Forbid();
 
         if (Enum.TryParse<ListingStatus>(req.Status, true, out var newStatus))
@@ -706,6 +1058,45 @@ public class ListingsController : ControllerBase
     [Authorize]
     public async Task<IActionResult> Create([FromBody] CreateListingRequest request)
     {
+        var userId = GetCurrentUserId();
+        if (!userId.HasValue)
+            return Unauthorized(new { message = "Phiên đăng nhập không hợp lệ" });
+
+        // Kiểm tra quyền từ Database trước khi validate dữ liệu: Admin, Người mua (Buyer) và Người thuê (Tenant) không được đăng tin
+        var user = await _context.Users.FindAsync(userId.Value);
+        if (user == null)
+            return Unauthorized(new { message = "Không tìm thấy thông tin tài khoản người dùng" });
+
+        if (user.Role.HasFlag(Role.Admin))
+        {
+            return StatusCode(403, new
+            {
+                message = "Tài khoản Quản trị viên (Admin) chỉ thực hiện nhiệm vụ quản trị hệ thống và kiểm duyệt tin, không tham gia đăng tin bất động sản."
+            });
+        }
+
+        bool isAgent = user.Role.HasFlag(Role.Agent) || user.Role.HasFlag(Role.Broker);
+        bool isSeller = user.Role.HasFlag(Role.Seller);
+        bool isLandlord = user.Role.HasFlag(Role.Landlord);
+        bool canPost = isSeller || isLandlord || isAgent;
+        if (!canPost)
+        {
+            return StatusCode(403, new
+            {
+                message = "Tài khoản của bạn chưa có quyền đăng tin. Vui lòng vào Hồ sơ cá nhân chọn vai trò Người bán, Cho thuê hoặc Môi giới để đăng tin bất động sản!"
+            });
+        }
+
+        // BẮT BUỘC ĐÃ HOÀN TẤT XÁC MINH DANH TÍNH (KYC) ĐỐI VỚI VAI TRÒ ĐĂNG TIN
+        if (!user.IsVerified && user.KycStatus != "Approved")
+        {
+            return StatusCode(403, new
+            {
+                code = "KYC_REQUIRED",
+                message = "Tài khoản chưa hoàn tất xác minh danh tính (KYC). Vui lòng gửi hồ sơ xác thực CCCD & SĐT để Ban quản trị phê duyệt trước khi tạo tin đăng mới!"
+            });
+        }
+
         // Hỗ trợ nhận ảnh từ mảng images hoặc chuỗi imageUrls
         if (string.IsNullOrWhiteSpace(request.ImageUrls) && request.Images.HasValue)
         {
@@ -758,37 +1149,10 @@ public class ListingsController : ControllerBase
         if (string.IsNullOrWhiteSpace(request.ImageUrls))
             return BadRequest(new { message = "Vui lòng tải lên ít nhất 1 hình ảnh thực tế của bất động sản. Tin đăng bắt buộc phải có ảnh!" });
 
-        var userId = GetCurrentUserId();
-        if (!userId.HasValue)
-            return Unauthorized(new { message = "Phiên đăng nhập không hợp lệ" });
-
-        // Kiểm tra quyền từ Database: Người mua (Buyer) và Người thuê (Tenant) không được phép đăng tin
-        var user = await _context.Users.FindAsync(userId.Value);
-        if (user == null)
-            return Unauthorized(new { message = "Không tìm thấy thông tin tài khoản người dùng" });
-
-        if (user.Role == Role.Admin)
-        {
-            return StatusCode(403, new { 
-                message = "Tài khoản Quản trị viên (Admin) chỉ thực hiện nhiệm vụ quản trị hệ thống và kiểm duyệt tin, không tham gia đăng tin bất động sản." 
-            });
-        }
-
-        bool isAgent = user.Role.HasFlag(Role.Agent);
-        bool isSeller = user.Role.HasFlag(Role.Seller);
-        bool isLandlord = user.Role.HasFlag(Role.Landlord);
-        bool canPost = isSeller || isLandlord || isAgent;
-        if (!canPost)
-        {
-            return StatusCode(403, new { 
-                message = "Tài khoản của bạn chưa có quyền đăng tin. Vui lòng vào Hồ sơ cá nhân chọn vai trò Người bán, Cho thuê hoặc Môi giới để đăng tin bất động sản!" 
-            });
-        }
-
         // PHÂN QUYỀN THEO ROLE CHO LOẠI GIAO DỊCH (TYPE):
         // - Seller: chỉ đăng được tin Bán (Sale)
         // - Landlord: chỉ đăng được tin Cho thuê (Rent)
-        // - Agent / composite roles: đăng được cả 2
+        // - Agent / Broker / composite roles: đăng được cả 2
         if (!isAgent)
         {
             if (pType == PropertyType.Sale && !isSeller)
@@ -803,15 +1167,6 @@ public class ListingsController : ControllerBase
                     message = "Tài khoản của bạn chỉ có quyền Người bán (Seller). Để đăng tin Cho thuê, vui lòng vào Hồ sơ đăng ký thêm vai trò Cho thuê hoặc Môi giới!" 
                 });
             }
-        }
-
-        // BẮT BUỘC ĐÃ HOÀN TẤT XÁC MINH DANH TÍNH (KYC) ĐỐI VỚI VAI TRÒ ĐĂNG TIN
-        if (!user.IsVerified && user.KycStatus != "Approved")
-        {
-            return StatusCode(403, new { 
-                code = "KYC_REQUIRED",
-                message = "Tài khoản chưa hoàn tất xác minh danh tính (KYC). Vui lòng gửi hồ sơ xác thực CCCD & SĐT để Ban quản trị phê duyệt trước khi tạo tin đăng mới!" 
-            });
         }
 
         // Sinh mã PropertyFingerprint định danh thực thể BĐS (dùng chung cho cả Bán và Thuê)
@@ -857,24 +1212,83 @@ public class ListingsController : ControllerBase
             desc = desc + (string.IsNullOrWhiteSpace(desc) ? "" : "\n\n") + "[Thông tin chi tiết]: " + string.Join(" • ", extraDetails);
         }
 
-        bool isVipRequested = request.IsVip ?? false;
+        int vipTier = Math.Clamp(request.VipTier ?? ((request.IsVip ?? false) ? 2 : 0), 0, 3);
+        bool isVipRequested = vipTier > 0;
         DateTime? priorityTime = null;
 
         if (isVipRequested)
         {
+            int pushCost = vipTier;
+            long walletFee = vipTier == 3 ? 50000 : (vipTier == 2 ? 30000 : 15000);
             if (role != "Admin")
             {
-                if (user.RemainingPushes <= 0)
+                if (request.UseWalletForVip == true)
                 {
-                    return BadRequest(new 
-                    { 
-                        code = "OUT_OF_PUSHES", 
-                        message = "Bạn đã bật tùy chọn tin VIP nhưng tài khoản đã hết lượt đẩy tin. Vui lòng tắt tùy chọn VIP hoặc nạp thêm lượt đẩy!" 
+                    if ((user.WalletBalance + user.PromoBalance) < walletFee)
+                        return BadRequest(new { code = "INSUFFICIENT_BALANCE", message = $"Số dư ví không đủ {walletFee:N0} đ để đăng gói VIP này." });
+                    long usePromo = Math.Min(user.PromoBalance, walletFee);
+                    user.PromoBalance -= usePromo;
+                    user.WalletBalance -= (walletFee - usePromo);
+                    _context.PackageTransactions.Add(new PackageTransaction
+                    {
+                        TransactionCode = $"VIP-{DateTime.UtcNow:MMddHHmmss}-{user.Id}",
+                        UserId = user.Id,
+                        UserName = user.FullName,
+                        UserEmail = user.Email,
+                        UserPhone = user.Phone,
+                        PackageId = $"vip_tier_{vipTier}",
+                        PackageName = vipTier == 3 ? "Nâng hạng VIP Kim Cương" : (vipTier == 2 ? "Nâng hạng VIP Vàng" : "Nâng hạng VIP Bạc"),
+                        AddedPushes = 0,
+                        Amount = walletFee,
+                        PaymentMethod = "WALLET",
+                        Status = "Thành công",
+                        IsRetail = true,
+                        CreatedAt = DateTime.UtcNow
                     });
                 }
-                user.RemainingPushes -= 1;
+                else if (user.RemainingPushes < pushCost)
+                {
+                    return BadRequest(new
+                    {
+                        code = "OUT_OF_PUSHES",
+                        message = $"Gói VIP này cần {pushCost} lượt đẩy (hoặc thanh toán {walletFee:N0} đ từ Số dư Ví). Bạn hiện còn {user.RemainingPushes} lượt đẩy!"
+                    });
+                }
+                else
+                {
+                    user.RemainingPushes -= pushCost;
+                }
             }
             priorityTime = DateTime.UtcNow;
+        }
+
+        DateTime? scheduledAtUtc = null;
+        if (request.ScheduledAt.HasValue)
+        {
+            var schedUtc = request.ScheduledAt.Value.Kind == DateTimeKind.Utc
+                ? request.ScheduledAt.Value
+                : request.ScheduledAt.Value.ToUniversalTime();
+            if (schedUtc <= DateTime.UtcNow.AddMinutes(-2))
+                return BadRequest(new { message = "Thời gian hẹn giờ đăng tin phải từ thời điểm hiện tại trở đi." });
+            scheduledAtUtc = schedUtc;
+        }
+
+        int displayDays = request.DisplayDays <= 0 ? 0 : Math.Clamp(request.DisplayDays, 1, 3650);
+        DateTime? expiresAtUtc = null;
+        if (request.CustomExpiresAt.HasValue)
+        {
+            var expUtc = request.CustomExpiresAt.Value.Kind == DateTimeKind.Utc
+                ? request.CustomExpiresAt.Value
+                : request.CustomExpiresAt.Value.ToUniversalTime();
+            var refStart = scheduledAtUtc ?? DateTime.UtcNow;
+            if (expUtc <= refStart.AddMinutes(1))
+                return BadRequest(new { message = "Thời gian kết thúc (gỡ tin) phải lớn hơn thời điểm bắt đầu hiển thị." });
+            expiresAtUtc = expUtc;
+            displayDays = Math.Max(1, (int)Math.Ceiling((expUtc - refStart).TotalDays));
+        }
+        else if (displayDays > 0)
+        {
+            expiresAtUtc = (scheduledAtUtc ?? DateTime.UtcNow).AddDays(displayDays);
         }
 
         var listing = new Listing
@@ -894,7 +1308,11 @@ public class ListingsController : ControllerBase
             Status = initialStatus,
             ViewCount = 0,
             IsVip = isVipRequested,
+            VipTier = vipTier,
             PriorityTime = priorityTime,
+            ScheduledAt = scheduledAtUtc,
+            DisplayDays = displayDays,
+            ExpiresAt = expiresAtUtc,
             IsVerified = false,
             PropertyFingerprint = fingerprint,
             OwnerId = userId.Value,
@@ -905,11 +1323,11 @@ public class ListingsController : ControllerBase
         _context.Listings.Add(listing);
         await _context.SaveChangesAsync();
 
-        var msg = (initialStatus == ListingStatus.Approved) 
-            ? "Đăng tin thành công và đã hiển thị công khai!" 
+        var msg = scheduledAtUtc.HasValue
+            ? $"Tin đăng đã lưu và hẹn giờ hiển thị vào {scheduledAtUtc.Value.ToLocalTime():dd/MM/yyyy HH:mm} (sau khi Ban quản trị duyệt)!"
             : "Tin đăng đã gửi và đang chờ duyệt! Ban quản trị sẽ kiểm duyệt tin trước khi hiển thị.";
 
-        return Ok(new { id = listing.Id, status = initialStatus.ToString(), message = msg });
+        return Ok(new { id = listing.Id, status = initialStatus.ToString(), scheduledAt = scheduledAtUtc, displayDays, expiresAt = expiresAtUtc, message = msg });
     }
 
     // 10.1 Cập nhật / Chỉnh sửa tin đăng BĐS (CHỈ DÀNH RIÊNG CHO NGƯỜI ĐĂNG TIN ĐÓ)
@@ -1047,6 +1465,42 @@ public class ListingsController : ControllerBase
         }
         listing.Description = desc;
 
+        DateTime? scheduledAtUtc = listing.ScheduledAt;
+        if (request.ScheduledAt.HasValue)
+        {
+            scheduledAtUtc = request.ScheduledAt.Value.Kind == DateTimeKind.Utc
+                ? request.ScheduledAt.Value
+                : request.ScheduledAt.Value.ToUniversalTime();
+            listing.ScheduledAt = scheduledAtUtc;
+        }
+        else if (request.ClearSchedule == true)
+        {
+            scheduledAtUtc = null;
+            listing.ScheduledAt = null;
+        }
+
+        if (request.CustomExpiresAt.HasValue)
+        {
+            var expUtc = request.CustomExpiresAt.Value.Kind == DateTimeKind.Utc
+                ? request.CustomExpiresAt.Value
+                : request.CustomExpiresAt.Value.ToUniversalTime();
+            var refStart = scheduledAtUtc ?? DateTime.UtcNow;
+            if (expUtc <= refStart.AddMinutes(1))
+                return BadRequest(new { message = "Thời gian kết thúc (gỡ tin) phải lớn hơn thời điểm bắt đầu hiển thị." });
+            listing.ExpiresAt = expUtc;
+            listing.DisplayDays = Math.Max(1, (int)Math.Ceiling((expUtc - refStart).TotalDays));
+        }
+        else if (request.DisplayDays <= 0)
+        {
+            listing.DisplayDays = 0;
+            listing.ExpiresAt = null; // Vĩnh viễn
+        }
+        else
+        {
+            listing.DisplayDays = Math.Clamp(request.DisplayDays, 1, 3650);
+            listing.ExpiresAt = (scheduledAtUtc ?? DateTime.UtcNow).AddDays(listing.DisplayDays);
+        }
+
         // Nếu người dùng chỉnh sửa nội dung/giá/địa chỉ của tin (dù đang Approved hay Rejected),
         // tự động chuyển trạng thái về Chờ duyệt (Pending) để Ban quản trị kiểm duyệt lại trước khi tiếp tục hiển thị ngoài trang chủ.
         if (listing.Status == ListingStatus.Approved || listing.Status == ListingStatus.Rejected)
@@ -1065,8 +1519,39 @@ public class ListingsController : ControllerBase
 
         return Ok(new { 
             id = listing.Id, 
-            status = listing.Status.ToString(), 
+            status = listing.Status.ToString(),
+            scheduledAt = listing.ScheduledAt,
+            displayDays = listing.DisplayDays,
+            expiresAt = listing.ExpiresAt,
             message = successMsg 
+        });
+    }
+
+    // 10.2 Hủy hẹn giờ để công khai tin ngay lập tức
+    [HttpPut("{id}/publish-now")]
+    [Authorize]
+    public async Task<IActionResult> PublishNow(int id)
+    {
+        var userId = GetCurrentUserId();
+        if (!userId.HasValue) return Unauthorized();
+
+        var listing = await _context.Listings.FindAsync(id);
+        if (listing == null) return NotFound(new { message = "Không tìm thấy tin đăng" });
+
+        if (listing.OwnerId != userId.Value && !IsAdminClaim())
+            return Forbid();
+
+        listing.ScheduledAt = null;
+        listing.ExpiresAt = listing.DisplayDays > 0 ? DateTime.UtcNow.AddDays(listing.DisplayDays) : null;
+        listing.UpdatedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+
+        return Ok(new
+        {
+            message = listing.Status == ListingStatus.Approved
+                ? "Đã hủy hẹn giờ! Tin đăng đã được hiển thị công khai ngay lập tức."
+                : "Đã hủy hẹn giờ! Tin đăng sẽ tự động công khai ngay khi Ban quản trị phê duyệt.",
+            expiresAt = listing.ExpiresAt
         });
     }
 
@@ -1081,9 +1566,14 @@ public class ListingsController : ControllerBase
         var listing = await _context.Listings.FindAsync(id);
         if (listing == null) return NotFound();
 
-        var role = User.FindFirst("role")?.Value;
-        if (listing.OwnerId != userId.Value && role != "Admin")
+        if (listing.OwnerId != userId.Value && !IsAdminClaim())
             return Forbid();
+
+        var leads = await _context.Leads.Where(ld => ld.ListingId == id).ToListAsync();
+        if (leads.Count > 0) _context.Leads.RemoveRange(leads);
+
+        var reports = await _context.Reports.Where(r => r.ListingId == id).ToListAsync();
+        if (reports.Count > 0) _context.Reports.RemoveRange(reports);
 
         _context.Listings.Remove(listing);
         await _context.SaveChangesAsync();
@@ -1101,10 +1591,10 @@ public class ListingsController : ControllerBase
             var user = await _context.Users.FindAsync(userId.Value);
             if (user != null)
             {
-                bool canUpload = user.Role.HasFlag(Role.Seller) || user.Role.HasFlag(Role.Landlord) || user.Role.HasFlag(Role.Agent) || user.Role.HasFlag(Role.Admin);
+                bool canUpload = !user.Role.HasFlag(Role.Admin) && (user.Role.HasFlag(Role.Seller) || user.Role.HasFlag(Role.Landlord) || user.Role.HasFlag(Role.Agent));
                 if (!canUpload)
                 {
-                    return StatusCode(403, new { message = "Tài khoản Người mua không có quyền tải ảnh đăng tin." });
+                    return StatusCode(403, new { message = "Chỉ tài khoản có vai trò đăng tin (Người bán, Cho thuê, Môi giới) mới có quyền tải ảnh bất động sản." });
                 }
             }
         }
@@ -1181,8 +1671,18 @@ public class ListingsController : ControllerBase
             ImageUrls = l.ImageUrls,
             ViewCount = l.ViewCount,
             IsVip = l.IsVip,
+            VipTier = l.VipTier,
             IsVerified = l.IsVerified,
             PriorityTime = l.PriorityTime,
+            AutoPushEnabled = l.AutoPushEnabled,
+            AutoPushTimes = l.AutoPushTimes,
+            AutoPushPerDay = l.AutoPushPerDay,
+            AutoPushUseWallet = l.AutoPushUseWallet,
+            LastAutoPushedAt = l.LastAutoPushedAt,
+            AutoPushCountToday = l.AutoPushCountToday,
+            ScheduledAt = l.ScheduledAt,
+            DisplayDays = l.DisplayDays,
+            ExpiresAt = l.ExpiresAt,
             PropertyFingerprint = l.PropertyFingerprint,
             RejectReason = l.RejectReason,
             Owner = l.Owner == null ? null : new User
@@ -1213,10 +1713,22 @@ public class ListingsController : ControllerBase
             Bedrooms = l.Bedrooms ?? 0,
             Bathrooms = l.Bathrooms ?? 0,
             ImageUrls = l.ImageUrls ?? "",
-            IsVip = l.IsVip ?? false,
+            IsVip = ResolveVipRank(l) > 0,
+            VipTier = ResolveVipRank(l),
             IsVerified = l.IsVerified ?? true,
             ViewCount = l.ViewCount ?? 0,
             l.PriorityTime,
+            PushedAt = l.PriorityTime,
+            l.AutoPushEnabled,
+            l.AutoPushTimes,
+            l.AutoPushPerDay,
+            l.AutoPushUseWallet,
+            l.LastAutoPushedAt,
+            l.AutoPushCountToday,
+            l.ScheduledAt,
+            l.DisplayDays,
+            l.ExpiresAt,
+            IsScheduled = l.ScheduledAt.HasValue && l.ScheduledAt.Value > DateTime.UtcNow,
             RejectReason = l.RejectReason ?? "",
             Type = l.Type.ToString(),
             Status = l.Status.ToString(),
@@ -1267,12 +1779,11 @@ public class ListingsController : ControllerBase
             }
             else
             {
-                // Thứ tự ưu tiên sẵn có của hệ thống: IsVip DESC -> PriorityTime DESC -> IsVerified DESC -> CreatedAt DESC
+                // Phân cấp hiển thị mặc định: VipTier DESC (Kim Cương 3 > Vàng 2 > Bạc 1 > Thường 0) -> (PriorityTime ?? CreatedAt) DESC
                 primary = items
-                    .OrderByDescending(x => x.IsVip ?? false)
-                    .ThenByDescending(x => x.PriorityTime ?? DateTime.MinValue)
+                    .OrderByDescending(x => ResolveVipRank(x))
+                    .ThenByDescending(x => x.PriorityTime ?? x.CreatedAt ?? DateTime.MinValue)
                     .ThenByDescending(x => x.IsVerified ?? false)
-                    .ThenByDescending(x => x.CreatedAt ?? DateTime.MinValue)
                     .First();
             }
 
@@ -1285,7 +1796,7 @@ public class ListingsController : ControllerBase
             });
         }
 
-        // Sắp xếp danh sách đại diện trước khi trả về
+        // Sắp xếp danh sách đại diện: Cấp độ VIP từ cao xuống thấp -> Thời gian đẩy/đăng mới nhất trong cùng phân hạng
         IEnumerable<ListingGroupWrapper> sorted = (sortBy?.ToLower()) switch
         {
             "price_asc" => representativeList.OrderBy(x => x.Primary.Price),
@@ -1294,12 +1805,17 @@ public class ListingsController : ControllerBase
             "newest" => representativeList.OrderByDescending(x => x.Primary.CreatedAt ?? DateTime.MinValue),
             "views_desc" => representativeList.OrderByDescending(x => x.Primary.ViewCount ?? 0),
             _ => representativeList
-                .OrderByDescending(x => x.Primary.PriorityTime ?? DateTime.MinValue)
-                .ThenByDescending(x => x.Primary.IsVip ?? false)
-                .ThenByDescending(x => x.Primary.CreatedAt ?? DateTime.MinValue)
+                .OrderByDescending(x => ResolveVipRank(x.Primary))
+                .ThenByDescending(x => x.Primary.PriorityTime ?? x.Primary.CreatedAt ?? DateTime.MinValue)
         };
 
         return sorted.Select(x => MapToListingDto(x.Primary, x.TotalProviders, x.MinPrice, x.MaxPrice)).ToList();
+    }
+
+    private static int ResolveVipRank(Listing l)
+    {
+        if (l.VipTier > 0) return Math.Clamp(l.VipTier, 0, 3);
+        return (l.IsVip ?? false) ? 2 : 0;
     }
 
     private class ListingGroupWrapper
@@ -1331,6 +1847,37 @@ public class CreateListingRequest
     public string? Furniture { get; set; }
     public string? Project { get; set; }
     public bool? IsVip { get; set; } = false;
+    public int? VipTier { get; set; }
+    public bool? UseWalletForVip { get; set; } = false;
+    public DateTime? ScheduledAt { get; set; }
+    public int DisplayDays { get; set; } = 15;
+    public DateTime? CustomExpiresAt { get; set; }
+    public bool? ClearSchedule { get; set; }
+}
+
+public class PushListingRequest
+{
+    public bool UseWallet { get; set; } = false;
+}
+
+public class ConfigureAutoPushRequest
+{
+    public bool Enabled { get; set; } = true;
+    public string Times { get; set; } = "08:30,19:30";
+    public int PerDay { get; set; } = 2;
+    public bool UseWallet { get; set; } = false;
+}
+
+public class ApproveListingRequest
+{
+    public bool PublishNow { get; set; } = false;
+}
+
+public class UpgradeTierRequest
+{
+    public int VipTier { get; set; } = 1;
+    public int Days { get; set; } = 7;
+    public bool UseWallet { get; set; } = false;
 }
 
 public class RejectRequest

@@ -66,6 +66,26 @@ builder.Services.AddAuthentication(options =>
         IssuerSigningKey = key,
         ClockSkew = TimeSpan.Zero
     };
+    options.Events = new JwtBearerEvents
+    {
+        OnTokenValidated = async context =>
+        {
+            var sub = context.Principal?.FindFirst("sub")?.Value
+                   ?? context.Principal?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            if (!int.TryParse(sub, out var uid))
+            {
+                context.Fail("Phiên đăng nhập không hợp lệ.");
+                return;
+            }
+            var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+            var userState = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.FirstOrDefaultAsync(
+                db.Users.AsNoTracking().Where(u => u.Id == uid).Select(u => new { u.IsActive }));
+            if (userState == null || !userState.IsActive)
+            {
+                context.Fail("Tài khoản không tồn tại hoặc đã bị vô hiệu hóa.");
+            }
+        }
+    };
 });
 
 // Authorization policies based on Role claim
@@ -81,6 +101,8 @@ builder.Services.AddAuthorization(options =>
 // Register services
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<IListingService, ListingService>();
+builder.Services.AddHostedService<ExpiredListingCleanupService>();
+builder.Services.AddHostedService<AutoPushBackgroundService>();
 
 var app = builder.Build();
 
@@ -261,9 +283,66 @@ static async Task EnsureDatabaseSchemaUpdatedAsync(AppDbContext db)
         IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'KycRejectReason')
             ALTER TABLE Users ADD KycRejectReason NVARCHAR(500) NULL;
 
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'WalletBalance')
+            ALTER TABLE Users ADD WalletBalance BIGINT NOT NULL DEFAULT 0;
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'PromoBalance')
+            ALTER TABLE Users ADD PromoBalance BIGINT NOT NULL DEFAULT 0;
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'Bio')
+            ALTER TABLE Users ADD Bio NVARCHAR(1000) NULL;
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'SocialLinks')
+            ALTER TABLE Users ADD SocialLinks NVARCHAR(500) NULL;
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'Gender')
+            ALTER TABLE Users ADD Gender NVARCHAR(30) NULL;
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'Nationality')
+            ALTER TABLE Users ADD Nationality NVARCHAR(100) NULL;
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'Location')
+            ALTER TABLE Users ADD Location NVARCHAR(200) NULL;
+
         -- 2. BẢNG LISTINGS
         IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'PriorityTime')
             ALTER TABLE Listings ADD PriorityTime DATETIME2 NULL;
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'ScheduledAt')
+            ALTER TABLE Listings ADD ScheduledAt DATETIME2 NULL;
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'DisplayDays')
+            ALTER TABLE Listings ADD DisplayDays INT NOT NULL DEFAULT 15;
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'ExpiresAt')
+            ALTER TABLE Listings ADD ExpiresAt DATETIME2 NULL;
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'VipTier')
+        BEGIN
+            ALTER TABLE Listings ADD VipTier INT NOT NULL DEFAULT 0;
+            EXEC('UPDATE Listings SET VipTier = 2 WHERE IsVip = 1 AND VipTier = 0;');
+        END
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'AutoPushEnabled')
+            ALTER TABLE Listings ADD AutoPushEnabled BIT NOT NULL DEFAULT 0;
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'AutoPushTimes')
+            ALTER TABLE Listings ADD AutoPushTimes NVARCHAR(100) NULL;
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'AutoPushPerDay')
+            ALTER TABLE Listings ADD AutoPushPerDay INT NOT NULL DEFAULT 1;
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'AutoPushUseWallet')
+            ALTER TABLE Listings ADD AutoPushUseWallet BIT NOT NULL DEFAULT 0;
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'LastAutoPushedAt')
+            ALTER TABLE Listings ADD LastAutoPushedAt DATETIME2 NULL;
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'AutoPushCountToday')
+            ALTER TABLE Listings ADD AutoPushCountToday INT NOT NULL DEFAULT 0;
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'AutoPushDate')
+            ALTER TABLE Listings ADD AutoPushDate DATETIME2 NULL;
 
         IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'PropertyFingerprint')
             ALTER TABLE Listings ADD PropertyFingerprint NVARCHAR(200) NULL;
@@ -322,6 +401,183 @@ static async Task EnsureDatabaseSchemaUpdatedAsync(AppDbContext db)
     catch (Exception ex)
     {
         Console.WriteLine($">>> [SCHEMA SYNC INFO] {ex.Message}");
+    }
+}
+
+public class ExpiredListingCleanupService : BackgroundService
+{
+    private readonly IServiceScopeFactory _scopeFactory;
+
+    public ExpiredListingCleanupService(IServiceScopeFactory scopeFactory)
+    {
+        _scopeFactory = scopeFactory;
+    }
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try
+            {
+                await CleanupExpiredAsync(stoppingToken);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($">>> [EXPIRED CLEANUP INFO] {ex.Message}");
+            }
+            await Task.Delay(TimeSpan.FromSeconds(30), stoppingToken);
+        }
+    }
+
+    private async Task CleanupExpiredAsync(CancellationToken ct)
+    {
+        using var scope = _scopeFactory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var nowUtc = DateTime.UtcNow;
+        var expiredIds = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
+            db.Listings
+              .Where(l => l.ExpiresAt != null
+                       && l.ExpiresAt <= nowUtc
+                       && l.Status != Batdongsancode.Models.ListingStatus.Sold
+                       && l.Status != Batdongsancode.Models.ListingStatus.Rented
+                       && l.Status != Batdongsancode.Models.ListingStatus.Closed)
+              .Select(l => l.Id),
+            ct);
+
+        if (expiredIds.Count == 0) return;
+
+        var leads = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
+            db.Leads.Where(ld => expiredIds.Contains(ld.ListingId)), ct);
+        if (leads.Count > 0) db.Leads.RemoveRange(leads);
+
+        var reports = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
+            db.Reports.Where(r => expiredIds.Contains(r.ListingId)), ct);
+        if (reports.Count > 0) db.Reports.RemoveRange(reports);
+
+        var expiredListings = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
+            db.Listings.Where(l => expiredIds.Contains(l.Id)), ct);
+        if (expiredListings.Count > 0)
+        {
+            db.Listings.RemoveRange(expiredListings);
+            await db.SaveChangesAsync(ct);
+            Console.WriteLine($">>> [AUTO EXPIRE] Đã tự động gỡ & xóa {expiredListings.Count} tin hết hạn lúc {nowUtc:HH:mm:ss} UTC.");
+        }
+    }
+}
+
+public class AutoPushBackgroundService : BackgroundService
+{
+    private readonly IServiceScopeFactory _scopeFactory;
+    private const long RetailPushFee = 15000;
+
+    public AutoPushBackgroundService(IServiceScopeFactory scopeFactory)
+    {
+        _scopeFactory = scopeFactory;
+    }
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try
+            {
+                await RunAutoPushCycleAsync(stoppingToken);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($">>> [AUTO PUSH INFO] {ex.Message}");
+            }
+            await Task.Delay(TimeSpan.FromSeconds(30), stoppingToken);
+        }
+    }
+
+    private async Task RunAutoPushCycleAsync(CancellationToken ct)
+    {
+        using var scope = _scopeFactory.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var nowUtc = DateTime.UtcNow;
+        var nowLocal = nowUtc.AddHours(7); // Giờ Việt Nam (UTC+7)
+        var currentHhMm = nowLocal.ToString("HH:mm");
+
+        var candidates = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
+            Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.Include(db.Listings, l => l.Owner)
+              .Where(l => l.AutoPushEnabled
+                       && !string.IsNullOrWhiteSpace(l.AutoPushTimes)
+                       && l.Status == Batdongsancode.Models.ListingStatus.Approved
+                       && (l.ScheduledAt == null || l.ScheduledAt <= nowUtc)
+                       && (l.ExpiresAt == null || l.ExpiresAt > nowUtc)),
+            ct);
+
+        if (candidates.Count == 0) return;
+
+        bool anyChanged = false;
+        foreach (var listing in candidates)
+        {
+            var owner = listing.Owner;
+            if (owner == null) continue;
+
+            if (!listing.AutoPushDate.HasValue || listing.AutoPushDate.Value.Date != nowLocal.Date)
+            {
+                listing.AutoPushDate = nowLocal.Date;
+                listing.AutoPushCountToday = 0;
+            }
+
+            int maxPerDay = Math.Clamp(listing.AutoPushPerDay, 1, 6);
+            if (listing.AutoPushCountToday >= maxPerDay) continue;
+
+            if (listing.LastAutoPushedAt.HasValue && listing.LastAutoPushedAt.Value > nowUtc.AddMinutes(-2))
+                continue;
+
+            var slots = (listing.AutoPushTimes ?? "")
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (!slots.Any(s => string.Equals(s, currentHhMm, StringComparison.OrdinalIgnoreCase)))
+                continue;
+
+            if (owner.RemainingPushes > 0)
+            {
+                owner.RemainingPushes -= 1;
+            }
+            else if (listing.AutoPushUseWallet && (owner.WalletBalance + owner.PromoBalance) >= RetailPushFee)
+            {
+                long usePromo = Math.Min(owner.PromoBalance, RetailPushFee);
+                long useMain = RetailPushFee - usePromo;
+                owner.PromoBalance -= usePromo;
+                owner.WalletBalance -= useMain;
+
+                db.PackageTransactions.Add(new Batdongsancode.Models.PackageTransaction
+                {
+                    TransactionCode = $"AP-{nowUtc:MMddHHmmss}-{listing.Id}",
+                    UserId = owner.Id,
+                    UserName = owner.FullName,
+                    UserEmail = owner.Email,
+                    UserPhone = owner.Phone,
+                    PackageId = "push_auto_wallet",
+                    PackageName = $"Đẩy tin tự động (#BDS-{listing.Id})",
+                    AddedPushes = 0,
+                    Amount = RetailPushFee,
+                    PaymentMethod = "WALLET",
+                    Status = "Thành công",
+                    IsRetail = true,
+                    CreatedAt = nowUtc
+                });
+            }
+            else
+            {
+                continue;
+            }
+
+            listing.PriorityTime = nowUtc;
+            listing.UpdatedAt = nowUtc;
+            listing.LastAutoPushedAt = nowUtc;
+            listing.AutoPushCountToday += 1;
+            anyChanged = true;
+            Console.WriteLine($">>> [AUTO PUSH] Đã đẩy tin #{listing.Id} (Tier {listing.VipTier}) lúc {currentHhMm} VN.");
+        }
+
+        if (anyChanged)
+        {
+            await db.SaveChangesAsync(ct);
+        }
     }
 }
 

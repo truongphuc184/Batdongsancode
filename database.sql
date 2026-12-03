@@ -40,7 +40,14 @@ BEGIN
         BrokerLicenseImage NVARCHAR(MAX) NULL,
         PendingRoles NVARCHAR(100) NULL,
         KycRejectReason NVARCHAR(500) NULL,
-        AvatarUrl NVARCHAR(1000) NULL
+        AvatarUrl NVARCHAR(1000) NULL,
+        WalletBalance BIGINT NOT NULL DEFAULT 0,
+        PromoBalance BIGINT NOT NULL DEFAULT 0,
+        Bio NVARCHAR(1000) NULL,
+        SocialLinks NVARCHAR(500) NULL,
+        Gender NVARCHAR(30) NULL,
+        Nationality NVARCHAR(100) NULL,
+        Location NVARCHAR(200) NULL
     );
 END
 ELSE
@@ -92,6 +99,27 @@ BEGIN
 
     IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'AvatarUrl')
         ALTER TABLE Users ADD AvatarUrl NVARCHAR(1000) NULL;
+
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'WalletBalance')
+        ALTER TABLE Users ADD WalletBalance BIGINT NOT NULL DEFAULT 0;
+
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'PromoBalance')
+        ALTER TABLE Users ADD PromoBalance BIGINT NOT NULL DEFAULT 0;
+
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'Bio')
+        ALTER TABLE Users ADD Bio NVARCHAR(1000) NULL;
+
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'SocialLinks')
+        ALTER TABLE Users ADD SocialLinks NVARCHAR(500) NULL;
+
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'Gender')
+        ALTER TABLE Users ADD Gender NVARCHAR(30) NULL;
+
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'Nationality')
+        ALTER TABLE Users ADD Nationality NVARCHAR(100) NULL;
+
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'Location')
+        ALTER TABLE Users ADD Location NVARCHAR(200) NULL;
 END
 GO
 
@@ -118,8 +146,19 @@ BEGIN
         ImageUrls NVARCHAR(MAX) NULL,
         ViewCount INT NOT NULL DEFAULT 0,
         IsVip BIT NOT NULL DEFAULT 0,
+        VipTier INT NOT NULL DEFAULT 0,
         IsVerified BIT NOT NULL DEFAULT 1,
         PriorityTime DATETIME2 NULL,
+        AutoPushEnabled BIT NOT NULL DEFAULT 0,
+        AutoPushTimes NVARCHAR(100) NULL,
+        AutoPushPerDay INT NOT NULL DEFAULT 1,
+        AutoPushUseWallet BIT NOT NULL DEFAULT 0,
+        LastAutoPushedAt DATETIME2 NULL,
+        AutoPushCountToday INT NOT NULL DEFAULT 0,
+        AutoPushDate DATETIME2 NULL,
+        ScheduledAt DATETIME2 NULL,
+        DisplayDays INT NOT NULL DEFAULT 15,
+        ExpiresAt DATETIME2 NULL,
         RejectReason NVARCHAR(500) NULL,
         PropertyFingerprint NVARCHAR(64) NULL,
         CONSTRAINT FK_Listings_Users FOREIGN KEY (OwnerId) REFERENCES Users(Id) ON DELETE CASCADE
@@ -147,6 +186,39 @@ BEGIN
 
     IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'PriorityTime')
         ALTER TABLE Listings ADD PriorityTime DATETIME2 NULL;
+
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'ScheduledAt')
+        ALTER TABLE Listings ADD ScheduledAt DATETIME2 NULL;
+
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'DisplayDays')
+        ALTER TABLE Listings ADD DisplayDays INT NOT NULL DEFAULT 15;
+
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'ExpiresAt')
+        ALTER TABLE Listings ADD ExpiresAt DATETIME2 NULL;
+
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'VipTier')
+        ALTER TABLE Listings ADD VipTier INT NOT NULL DEFAULT 0;
+
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'AutoPushEnabled')
+        ALTER TABLE Listings ADD AutoPushEnabled BIT NOT NULL DEFAULT 0;
+
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'AutoPushTimes')
+        ALTER TABLE Listings ADD AutoPushTimes NVARCHAR(100) NULL;
+
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'AutoPushPerDay')
+        ALTER TABLE Listings ADD AutoPushPerDay INT NOT NULL DEFAULT 1;
+
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'AutoPushUseWallet')
+        ALTER TABLE Listings ADD AutoPushUseWallet BIT NOT NULL DEFAULT 0;
+
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'LastAutoPushedAt')
+        ALTER TABLE Listings ADD LastAutoPushedAt DATETIME2 NULL;
+
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'AutoPushCountToday')
+        ALTER TABLE Listings ADD AutoPushCountToday INT NOT NULL DEFAULT 0;
+
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'AutoPushDate')
+        ALTER TABLE Listings ADD AutoPushDate DATETIME2 NULL;
 
     IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'RejectReason')
         ALTER TABLE Listings ADD RejectReason NVARCHAR(500) NULL;
@@ -1806,5 +1878,46 @@ BEGIN
     ('PAY-2015', @TxnSingleId, N'Đỗ Đức Toàn (Chính chủ)', 'single@batdongsan.vn', '0933222111', 'push_single', N'Đẩy tin lẻ 1 lượt', 1, 15000, N'Chuyển khoản VietQR', DATEADD(HOUR, -101, GETDATE()), N'Thành công', 1),
     ('PAY-2010', NULL, N'Bùi Thu Trang', 'trang.buithu@gmail.com', '0988776655', 'push_single', N'Đẩy tin lẻ 1 lượt', 1, 15000, N'Ví MoMo', DATEADD(DAY, -5, GETDATE()), N'Thành công', 1),
     ('PAY-2005', NULL, N'Võ Thành Đạt', 'dat.vothanh@gmail.com', '0911223344', 'basic', N'Hội viên Cơ bản', 15, 467000, N'VNPAY QR', DATEADD(DAY, -6, GETDATE()), N'Thành công', 0);
+END
+GO
+
+-- =========================================================================
+-- BỔ SUNG TIN ĐĂNG MẪU HẸN GIỜ ĐĂNG (CHỜ ADMIN DUYỆT & ĐÃ DUYỆT CHỜ GIỜ)
+-- =========================================================================
+DECLARE @SchedSellerId INT = (SELECT TOP 1 Id FROM Users WHERE Email = 'seller@batdongsan.vn');
+DECLARE @SchedLandlordId INT = (SELECT TOP 1 Id FROM Users WHERE Email = 'landlord@batdongsan.vn');
+DECLARE @SchedAgentId INT = (SELECT TOP 1 Id FROM Users WHERE Email = 'agent@batdongsan.vn');
+
+IF @SchedSellerId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM Listings WHERE ScheduledAt IS NOT NULL AND ScheduledAt > GETUTCDATE())
+BEGIN
+    INSERT INTO Listings (Title, Description, Price, Area, Bedrooms, Bathrooms, Address, City, District, Direction, Type, Status, OwnerId, CreatedAt, UpdatedAt, ImageUrls, ViewCount, IsVip, VipTier, IsVerified, PriorityTime, ScheduledAt, DisplayDays, ExpiresAt)
+    VALUES
+    (N'Bán Penthouse Duplex The River Thủ Thiêm view sông trực diện (Hẹn giờ đăng)',
+     N'Căn hộ Penthouse 2 tầng bàn giao hoàn thiện nội thất châu Âu, sân vườn riêng ngắm trọn sông Sài Gòn và trung tâm Quận 1. Đã có sổ hồng chính chủ.',
+     42000000000, 265, 4, 4, N'Đại lộ Vòng Cung, Khu đô thị Thủ Thiêm', N'TP. Hồ Chí Minh', N'TP. Thủ Đức', N'Đông Nam',
+     'Sale', 'Pending', @SchedSellerId, GETUTCDATE(), GETUTCDATE(),
+     'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80',
+     0, 1, 3, 0, DATEADD(HOUR, 2, GETUTCDATE()), DATEADD(HOUR, 2, GETUTCDATE()), 30, DATEADD(DAY, 30, DATEADD(HOUR, 2, GETUTCDATE()))),
+
+    (N'Bán Biệt thự đơn lập khu compound Thảo Điền có hồ bơi riêng (Hẹn giờ đăng)',
+     N'Biệt thự 3 tầng thiết kế hiện đại, sân vườn cây xanh thoáng mát, an ninh khép kín 24/7, gần trường quốc tế BIS. Thương lượng trực tiếp với chủ nhà.',
+     58000000000, 350, 5, 6, N'189 Nguyễn Văn Hưởng, Phường Thảo Điền', N'TP. Hồ Chí Minh', N'TP. Thủ Đức', N'Nam',
+     'Sale', 'Pending', ISNULL(@SchedAgentId, @SchedSellerId), GETUTCDATE(), GETUTCDATE(),
+     'https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=1200&q=80',
+     0, 1, 2, 0, DATEADD(HOUR, 5, GETUTCDATE()), DATEADD(HOUR, 5, GETUTCDATE()), 15, DATEADD(DAY, 15, DATEADD(HOUR, 5, GETUTCDATE()))),
+
+    (N'Cho thuê mặt bằng góc 2 mặt tiền Nguyễn Trãi kinh doanh sầm uất (Hẹn giờ đăng)',
+     N'Mặt bằng tầng 1 thông sàn diện tích rộng, vỉa hè 6m để xe thoải mái, phù hợp showroom, ngân hàng, nhà hàng cao cấp hoặc chuỗi cafe thương hiệu.',
+     65000000, 140, 0, 2, N'312 Nguyễn Trãi, Phường Thượng Đình', N'Hà Nội', N'Thanh Xuân', N'Đông Bắc',
+     'Rent', 'Pending', ISNULL(@SchedLandlordId, @SchedSellerId), GETUTCDATE(), GETUTCDATE(),
+     'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=80',
+     0, 0, 0, 0, NULL, DATEADD(DAY, 1, GETUTCDATE()), 0, NULL),
+
+    (N'Bán Căn hộ 3PN Masteri West Heights Smart City full nội thất cao cấp (Đã duyệt hẹn giờ)',
+     N'Căn góc 3 phòng ngủ view công viên trung tâm, đã kiểm duyệt trước và hẹn giờ vàng tự động công khai lên hệ thống sàn.',
+     5400000000, 89, 3, 2, N'KĐT Vinhomes Smart City, Phường Tây Mỗ', N'Hà Nội', N'Nam Từ Liêm', N'Đông Nam',
+     'Sale', 'Approved', ISNULL(@SchedAgentId, @SchedSellerId), GETUTCDATE(), GETUTCDATE(),
+     'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1200&q=80',
+     0, 1, 1, 1, DATEADD(HOUR, 3, GETUTCDATE()), DATEADD(HOUR, 3, GETUTCDATE()), 60, DATEADD(DAY, 60, DATEADD(HOUR, 3, GETUTCDATE())));
 END
 GO

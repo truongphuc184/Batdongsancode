@@ -9,9 +9,9 @@
   <link rel="preconnect" href="https://images.unsplash.com"/>
   <link rel="dns-prefetch" href="https://cdn.tailwindcss.com"/>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@400,0" rel="stylesheet"/>
-  <style>html{scroll-behavior:smooth;}body{font-family:'Inter',sans-serif;}</style>
+  <style>html{scroll-behavior:smooth;}body{font-family:'Be Vietnam Pro','Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;}</style>
 </head>
 <body class="bg-gray-100 min-h-screen pb-20 text-gray-800">
   <!-- Header -->
@@ -120,16 +120,23 @@
 
     <!-- Phân hệ 1: Danh sách tin chờ duyệt -->
     <div id="sectionPending" class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
-      <div class="flex items-center justify-between pb-4 border-b border-gray-100 mb-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-gray-100 mb-4">
         <div>
           <h2 class="text-base font-bold text-gray-900 flex items-center gap-2">
             Danh sách tin đăng chờ duyệt
           </h2>
-          <p class="text-xs text-gray-500">Các tin do Người bán, Người cho thuê, Môi giới đăng lên hệ thống</p>
+          <p class="text-xs text-gray-500">Các tin do Người bán, Người cho thuê, Môi giới đăng lên hệ thống (hỗ trợ duyệt trước tin hẹn giờ)</p>
         </div>
-        <button onclick="loadPendingListings()" class="px-3.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-semibold text-gray-700 flex items-center gap-1">
-          <span class="material-symbols-outlined text-sm">refresh</span> Làm mới
-        </button>
+        <div class="flex items-center gap-2 flex-wrap">
+          <div id="pendingFilterBar" class="flex items-center gap-1 text-[11px] font-bold">
+            <button type="button" onclick="setPendingFilter('all')" data-pf="all" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white cursor-pointer">Tất cả</button>
+            <button type="button" onclick="setPendingFilter('scheduled')" data-pf="scheduled" class="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer">⏰ Hẹn giờ</button>
+            <button type="button" onclick="setPendingFilter('immediate')" data-pf="immediate" class="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer">⚡ Đăng ngay</button>
+          </div>
+          <button onclick="loadPendingListings()" class="px-3.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-semibold text-gray-700 flex items-center gap-1 cursor-pointer">
+            <span class="material-symbols-outlined text-sm">refresh</span> Làm mới
+          </button>
+        </div>
       </div>
 
       <div id="pendingList" class="flex flex-col gap-4">
@@ -139,16 +146,23 @@
 
     <!-- Phân hệ 2: Danh sách tin đã duyệt công khai -->
     <div id="sectionApproved" class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 hidden">
-      <div class="flex items-center justify-between pb-4 border-b border-gray-100 mb-4">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-gray-100 mb-4">
         <div>
           <h2 class="text-base font-bold text-gray-900 flex items-center gap-2">
-            Danh sách tin đăng đã duyệt công khai
+            Danh sách tin đăng đã duyệt
           </h2>
-          <p class="text-xs text-gray-500">Các bất động sản đang hiển thị công khai trên hệ thống sàn</p>
+          <p class="text-xs text-gray-500">Bao gồm cả tin đang hiển thị công khai và tin đã duyệt trước đang chờ đúng giờ hẹn</p>
         </div>
-        <button onclick="loadApprovedListings()" class="px-3.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-semibold text-gray-700 flex items-center gap-1">
-          <span class="material-symbols-outlined text-sm">refresh</span> Làm mới
-        </button>
+        <div class="flex items-center gap-2 flex-wrap">
+          <div id="approvedFilterBar" class="flex items-center gap-1 text-[11px] font-bold">
+            <button type="button" onclick="setApprovedFilter('all')" data-af="all" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white cursor-pointer">Tất cả</button>
+            <button type="button" onclick="setApprovedFilter('live')" data-af="live" class="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer">🟢 Đang hiển thị</button>
+            <button type="button" onclick="setApprovedFilter('scheduled')" data-af="scheduled" class="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer">⏰ Đã duyệt chờ giờ</button>
+          </div>
+          <button onclick="loadApprovedListings()" class="px-3.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-semibold text-gray-700 flex items-center gap-1 cursor-pointer">
+            <span class="material-symbols-outlined text-sm">refresh</span> Làm mới
+          </button>
+        </div>
       </div>
 
       <div id="approvedList" class="flex flex-col gap-4">
@@ -623,7 +637,7 @@
         return r.json();
       })
       .then(u => {
-        if (u.role !== 'Admin') {
+        if (!(u.role || '').includes('Admin')) {
           alert('Chỉ tài khoản Quản trị viên (Admin) mới có quyền truy cập trang này!');
           window.location.href = 'home_property_search.html';
           return;
@@ -671,85 +685,155 @@
         .replace(/Báº¯c/g, 'Bắc');
     }
 
+    let adminPendingCache = [];
+    let pendingFilterMode = 'all';
+    function getVipBadgeHtml(l) {
+      const t = Number(l.vipTier ?? (l.isVip ? 2 : 0));
+      if (t >= 3) return '<span class="px-2 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-black">💎 VIP Kim Cương</span>';
+      if (t === 2) return '<span class="px-2 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-bold">👑 VIP Vàng</span>';
+      if (t === 1) return '<span class="px-2 py-0.5 rounded-full bg-sky-600 text-white text-[10px] font-bold">⭐ VIP Bạc</span>';
+      return '<span class="px-2 py-0.5 rounded-full bg-gray-200 text-gray-700 text-[10px] font-semibold">Tin Thường</span>';
+    }
+    function setPendingFilter(mode) {
+      pendingFilterMode = mode;
+      document.querySelectorAll('#pendingFilterBar button[data-pf]').forEach(btn => {
+        const active = btn.dataset.pf === mode;
+        btn.className = active
+          ? 'px-2.5 py-1 rounded-lg bg-indigo-600 text-white cursor-pointer'
+          : 'px-2.5 py-1 rounded-lg bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer';
+      });
+      renderPendingListings();
+    }
+    function renderPendingListings() {
+      const container = document.getElementById('pendingList');
+      const now = new Date();
+      const filtered = adminPendingCache.filter(l => {
+        const isSched = Boolean(l.scheduledAt && new Date(l.scheduledAt) > now);
+        if (pendingFilterMode === 'scheduled') return isSched;
+        if (pendingFilterMode === 'immediate') return !isSched;
+        return true;
+      });
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-12 text-gray-400">
+            <div class="text-4xl mb-2">🎉</div>
+            <p class="font-bold text-gray-700">${adminPendingCache.length === 0 ? 'Tất cả tin đăng đã được duyệt!' : 'Không có tin chờ duyệt nào trong mục lọc này'}</p>
+            <p class="text-xs text-gray-400 mt-1">${adminPendingCache.length === 0 ? 'Không có tin đăng nào đang chờ kiểm duyệt.' : 'Hãy thử chọn lại bộ lọc Tất cả ở phía trên.'}</p>
+          </div>
+        `;
+        return;
+      }
+      container.innerHTML = filtered.map(l => {
+        const isSched = Boolean(l.scheduledAt && new Date(l.scheduledAt) > now);
+        const safeTitleEncoded = encodeURIComponent(l.title || '');
+        const ownerLinkHtml = (l.ownerId && !(l.ownerRole || '').includes('Admin'))
+          ? `<a href="user_profile.html?userId=${l.ownerId}" target="_blank" class="font-bold text-indigo-700 hover:underline">${cleanVietnamese(l.ownerName) || ('ID: ' + l.ownerId)}</a>`
+          : `<span class="font-bold text-gray-700">${cleanVietnamese(l.ownerName) || 'Quản trị'}</span>`;
+        const durationLabel = l.displayDays > 0
+          ? (l.expiresAt ? `${l.displayDays} ngày (đến ${new Date(l.expiresAt).toLocaleString('vi-VN')})` : `${l.displayDays} ngày`)
+          : '♾️ Vĩnh viễn';
+        return `
+          <div class="border border-gray-200 rounded-xl p-4 hover:border-indigo-300 transition-all flex flex-col md:flex-row gap-4 items-start bg-gray-50/50">
+            <div class="w-full md:w-44 h-32 bg-gray-200 rounded-lg overflow-hidden shrink-0 relative">
+              ${l.imageUrls && l.imageUrls.trim() ? `<img src="${l.imageUrls.split(',')[0].trim()}" loading="lazy" decoding="async" class="w-full h-full object-cover" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=500&q=75';"/>` : `<img src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=500&q=75" loading="lazy" decoding="async" class="w-full h-full object-cover" alt="Ảnh BĐS"/>`}
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-1.5 flex-wrap mb-1">
+                    ${getVipBadgeHtml(l)}
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${l.type === 'Sale' ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'}">${l.type === 'Sale' ? 'Bán' : 'Cho thuê'}</span>
+                  </div>
+                  <h4 class="font-bold text-gray-900 text-sm">${cleanVietnamese(l.title)}</h4>
+                </div>
+                <span class="text-base font-black text-red-600 shrink-0">${formatPrice(l.price)}</span>
+              </div>
+              <p class="text-xs text-gray-500 mt-1">📍 ${[l.address, l.district, l.city].filter(Boolean).map(cleanVietnamese).join(', ')}</p>
+              <div class="flex gap-3 text-xs text-gray-600 mt-2 font-medium flex-wrap">
+                <span>Diện tích: <strong>${l.area || '--'} m²</strong></span>
+                <span>Hướng: <strong>${cleanVietnamese(l.direction) || 'Chưa rõ'}</strong></span>
+                <span>Mã tin: <strong>#BDS-${l.id}</strong></span>
+              </div>
+              <p class="text-xs text-gray-500 mt-2 bg-white p-2 rounded border line-clamp-2">📝 ${cleanVietnamese(l.description) || 'Không có mô tả'}</p>
+              <div class="flex items-center gap-2 mt-2 flex-wrap">
+                ${isSched
+                  ? `<span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 border border-indigo-200 text-[11px] font-bold">⏰ Xin hẹn giờ đăng: ${new Date(l.scheduledAt).toLocaleString('vi-VN')} (Duyệt trước → tự đăng đúng giờ)</span>`
+                  : `<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">⚡ Công khai ngay khi duyệt</span>`}
+                <span class="px-2 py-0.5 rounded bg-gray-100 text-gray-700 border border-gray-200 text-[11px] font-semibold">📅 Thời hạn: ${durationLabel}</span>
+              </div>
+              <div class="text-xs text-gray-400 mt-1.5">Người đăng: ${ownerLinkHtml} • Ngày gửi: ${new Date(l.createdAt).toLocaleString('vi-VN')}</div>
+            </div>
+            <div class="flex md:flex-col gap-2 w-full md:w-auto shrink-0 justify-end">
+              <button onclick="approveListing(${l.id}, false)" class="flex-1 md:flex-none px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-colors shadow-sm flex items-center justify-center gap-1 cursor-pointer">
+                <span class="material-symbols-outlined text-base">check</span> ${isSched ? 'Duyệt trước (Hẹn giờ)' : 'Duyệt tin'}
+              </button>
+              ${isSched ? `
+              <button onclick="approveListing(${l.id}, true)" class="flex-1 md:flex-none px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold transition-colors shadow-sm flex items-center justify-center gap-1 cursor-pointer" title="Duyệt và đưa tin lên trang chủ ngay bây giờ">
+                <span class="material-symbols-outlined text-base">bolt</span> Duyệt &amp; Đăng ngay
+              </button>` : ''}
+              <button onclick="openRejectModal(${l.id}, decodeURIComponent('${safeTitleEncoded}'))" class="flex-1 md:flex-none px-4 py-2 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1 cursor-pointer">
+                <span class="material-symbols-outlined text-base">close</span> Từ chối
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
     async function loadPendingListings() {
       const container = document.getElementById('pendingList');
       try {
         const res = await fetch('/api/listings/pending', {
           headers: { 'Authorization': 'Bearer ' + token }
         });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
+        adminPendingCache = Array.isArray(data) ? data : [];
 
         // Cập nhật thống kê
-        document.getElementById('stat-pending').textContent = data.length || 0;
+        document.getElementById('stat-pending').textContent = adminPendingCache.length;
         if (document.getElementById('tabCountPending')) {
-          document.getElementById('tabCountPending').textContent = data.length || 0;
+          document.getElementById('tabCountPending').textContent = adminPendingCache.length;
         }
 
-        // Lấy tổng số tin approved
-        fetch('/api/listings').then(r => r.json()).then(arr => {
-          document.getElementById('stat-approved').textContent = arr.length || 0;
-          if (document.getElementById('tabCountApproved')) {
-            document.getElementById('tabCountApproved').textContent = arr.length || 0;
-          }
-        });
+        // Lấy tổng số tin approved (bao gồm cả tin đã duyệt chờ tới giờ hẹn)
+        fetch('/api/listings/admin-approved', { headers: { 'Authorization': 'Bearer ' + token } })
+          .then(r => r.ok ? r.json() : [])
+          .then(arr => {
+            const cnt = Array.isArray(arr) ? arr.length : 0;
+            document.getElementById('stat-approved').textContent = cnt;
+            if (document.getElementById('tabCountApproved')) {
+              document.getElementById('tabCountApproved').textContent = cnt;
+            }
+          });
 
-        if (!data || data.length === 0) {
-          container.innerHTML = `
-            <div class="text-center py-12 text-gray-400">
-              <div class="text-4xl mb-2">🎉</div>
-              <p class="font-bold text-gray-700">Tất cả tin đăng đã được duyệt!</p>
-              <p class="text-xs text-gray-400 mt-1">Không có tin đăng nào đang chờ kiểm duyệt.</p>
-            </div>
-          `;
-          return;
-        }
-
-        container.innerHTML = data.map(l => `
-          <div class="border border-gray-200 rounded-xl p-4 hover:border-indigo-300 transition-all flex flex-col md:flex-row gap-4 items-start bg-gray-50/50">
-            <div class="w-full md:w-44 h-32 bg-gray-200 rounded-lg overflow-hidden shrink-0 relative">
-              ${l.imageUrls && l.imageUrls.trim() ? `<img src="${l.imageUrls.split(',')[0].trim()}" loading="lazy" decoding="async" class="w-full h-full object-cover" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=500&q=75';"/>` : `<img src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=500&q=75" loading="lazy" decoding="async" class="w-full h-full object-cover" alt="Ảnh BĐS"/>`}
-            </div>
-            <div class="flex-1">
-              <div class="flex items-start justify-between gap-2">
-                <h4 class="font-bold text-gray-900 text-sm">${l.title}</h4>
-                <span class="text-base font-black text-red-600 shrink-0">${formatPrice(l.price)}</span>
-              </div>
-              <p class="text-xs text-gray-500 mt-1">📍 ${l.address ? l.address + ', ' : ''}${l.district ? l.district + ', ' : ''}${l.city}</p>
-              <div class="flex gap-3 text-xs text-gray-600 mt-2 font-medium">
-                <span>Diện tích: <strong>${l.area || '--'} m²</strong></span>
-                <span>Hướng: <strong>${cleanVietnamese(l.direction) || 'Chưa rõ'}</strong></span>
-                <span>Loại: <strong>${l.type === 'Sale' ? 'Bán' : 'Cho thuê'}</strong></span>
-              </div>
-              <p class="text-xs text-gray-500 mt-2 bg-white p-2 rounded border line-clamp-2">📝 ${l.description || 'Không có mô tả'}</p>
-              <div class="text-xs text-gray-400 mt-2">Người đăng: <strong class="text-gray-700">${l.ownerName || 'ID: ' + l.ownerId}</strong> • Ngày gửi: ${new Date(l.createdAt).toLocaleString('vi-VN')}</div>
-            </div>
-            <div class="flex md:flex-col gap-2 w-full md:w-auto shrink-0 justify-end">
-              <button onclick="approveListing(${l.id})" class="flex-1 md:flex-none px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-colors shadow-sm flex items-center justify-center gap-1">
-                <span class="material-symbols-outlined text-base">check</span> Duyệt tin
-              </button>
-              <button onclick="openRejectModal(${l.id}, '${l.title.replace(/'/g, "\\'")}')" class="flex-1 md:flex-none px-4 py-2 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1">
-                <span class="material-symbols-outlined text-base">close</span> Từ chối
-              </button>
-            </div>
-          </div>
-        `).join('');
+        renderPendingListings();
       } catch (err) {
         container.innerHTML = '<p class="text-red-500 text-center py-6">Lỗi tải dữ liệu kiểm duyệt</p>';
       }
     }
 
-    async function approveListing(id) {
-      if (!confirm('Bạn có đồng ý phê duyệt tin đăng này để hiển thị công khai?')) return;
+    async function approveListing(id, publishNow = false) {
+      const promptText = publishNow
+        ? 'Xác nhận DUYỆT và CÔNG KHAI NGAY tin đăng này (bỏ qua giờ hẹn)?'
+        : 'Bạn có đồng ý phê duyệt tin đăng này?';
+      if (!confirm(promptText)) return;
       try {
         const res = await fetch('/api/listings/' + id + '/approve', {
           method: 'PUT',
-          headers: { 'Authorization': 'Bearer ' + token }
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+          body: JSON.stringify({ publishNow: Boolean(publishNow) })
         });
-        const data = await res.json();
-        alert(data.message || 'Đã duyệt tin thành công!');
-        loadPendingListings();
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          alert('❌ ' + (data.message || 'Không thể phê duyệt tin đăng'));
+          return;
+        }
+        alert('✅ ' + (data.message || 'Đã duyệt tin thành công!'));
+        await loadPendingListings();
+        loadApprovedListings();
       } catch (err) {
-        alert('Lỗi phê duyệt');
+        alert('Lỗi kết nối khi phê duyệt');
       }
     }
 
@@ -1133,7 +1217,7 @@
           return `
             <tr class="hover:bg-gray-50/60 transition-colors">
               <td class="py-3 px-4 font-bold text-gray-800">#${u.id}</td>
-              <td class="py-3 px-4 font-semibold text-gray-900">${cleanVietnamese(u.fullName) || 'Chưa đặt tên'}</td>
+              <td class="py-3 px-4 font-semibold text-gray-900">${!(u.role || '').includes('Admin') ? `<a href="user_profile.html?userId=${u.id}" target="_blank" class="text-indigo-700 hover:underline">${cleanVietnamese(u.fullName) || 'Chưa đặt tên'}</a>` : `${cleanVietnamese(u.fullName) || 'Quản trị viên'} <span class="text-[10px] text-amber-700">(QTV)</span>`}</td>
               <td class="py-3 px-4 text-gray-500">${u.email}</td>
               <td class="py-3 px-4">${roleBadge}</td>
               <td class="py-3 px-4 font-medium text-gray-700">${cleanVietnamese(u.currentPackage) || 'Thành viên thường'}</td>
@@ -1148,70 +1232,129 @@
       }
     }
 
-    async function loadApprovedListings() {
+    let adminApprovedCache = [];
+    let approvedFilterMode = 'all';
+    function setApprovedFilter(mode) {
+      approvedFilterMode = mode;
+      document.querySelectorAll('#approvedFilterBar button[data-af]').forEach(btn => {
+        const active = btn.dataset.af === mode;
+        btn.className = active
+          ? 'px-2.5 py-1 rounded-lg bg-emerald-600 text-white cursor-pointer'
+          : 'px-2.5 py-1 rounded-lg bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer';
+      });
+      renderApprovedListings();
+    }
+    function renderApprovedListings() {
       const container = document.getElementById('approvedList');
-      container.innerHTML = '<div class="text-center py-10 text-gray-400">Đang tải danh sách tin đã duyệt...</div>';
-      try {
-        const res = await fetch('/api/listings');
-        const data = await res.json();
-
-        // Cập nhật số đếm
-        if (document.getElementById('tabCountApproved')) {
-          document.getElementById('tabCountApproved').textContent = data.length || 0;
-        }
-        if (document.getElementById('stat-approved')) {
-          document.getElementById('stat-approved').textContent = data.length || 0;
-        }
-
-        if (!data || data.length === 0) {
-          container.innerHTML = `
-            <div class="text-center py-12 text-gray-400">
-              <div class="text-4xl mb-2">📋</div>
-              <p class="font-bold text-gray-700">Chưa có tin đăng nào được duyệt công khai!</p>
-              <p class="text-xs text-gray-400 mt-1">Khi bạn duyệt tin từ tab "Tin chờ duyệt", tin sẽ xuất hiện tại đây.</p>
-            </div>
-          `;
-          return;
-        }
-
-        container.innerHTML = data.map(l => `
+      const now = new Date();
+      const filtered = adminApprovedCache.filter(l => {
+        const isSched = Boolean(l.scheduledAt && new Date(l.scheduledAt) > now);
+        if (approvedFilterMode === 'scheduled') return isSched;
+        if (approvedFilterMode === 'live') return !isSched;
+        return true;
+      });
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-12 text-gray-400">
+            <div class="text-4xl mb-2">📋</div>
+            <p class="font-bold text-gray-700">${adminApprovedCache.length === 0 ? 'Chưa có tin đăng nào được duyệt công khai!' : 'Không có tin nào trong mục lọc này'}</p>
+            <p class="text-xs text-gray-400 mt-1">${adminApprovedCache.length === 0 ? 'Khi bạn duyệt tin từ tab "Tin chờ duyệt", tin sẽ xuất hiện tại đây.' : 'Hãy thử chọn lại bộ lọc Tất cả ở phía trên.'}</p>
+          </div>
+        `;
+        return;
+      }
+      container.innerHTML = filtered.map(l => {
+        const isSched = Boolean(l.scheduledAt && new Date(l.scheduledAt) > now);
+        const ownerLinkHtml = (l.ownerId && !(l.ownerRole || '').includes('Admin'))
+          ? `<a href="user_profile.html?userId=${l.ownerId}" target="_blank" class="font-bold text-indigo-700 hover:underline">${cleanVietnamese(l.ownerName) || ('ID: ' + l.ownerId)}</a>`
+          : `<span class="font-bold text-gray-700">${cleanVietnamese(l.ownerName) || 'Quản trị'}</span>`;
+        return `
           <div class="border border-gray-200 rounded-xl p-4 hover:border-emerald-300 transition-all flex flex-col md:flex-row gap-4 items-start bg-white">
             <div class="w-full md:w-44 h-32 bg-gray-200 rounded-lg overflow-hidden shrink-0 relative">
               ${l.imageUrls && l.imageUrls.trim() ? `<img src="${l.imageUrls.split(',')[0].trim()}" loading="lazy" decoding="async" class="w-full h-full object-cover" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=500&q=75';"/>` : `<img src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=500&q=75" loading="lazy" decoding="async" class="w-full h-full object-cover" alt="Ảnh BĐS"/>`}
-              <span class="absolute top-2 left-2 bg-emerald-600 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow">Đã duyệt</span>
+              <span class="absolute top-2 left-2 ${isSched ? 'bg-indigo-600' : 'bg-emerald-600'} text-white text-[10px] font-bold px-2 py-0.5 rounded shadow">
+                ${isSched ? '⏰ Đã duyệt (Chờ giờ)' : 'Đã duyệt'}
+              </span>
             </div>
-            <div class="flex-1">
+            <div class="flex-1 min-w-0">
               <div class="flex items-start justify-between gap-2">
-                <h4 class="font-bold text-gray-900 text-sm hover:text-indigo-600">
-                  <a href="property_detail.html?id=${l.id}" target="_blank">${l.title}</a>
-                </h4>
+                <div>
+                  <div class="flex items-center gap-1.5 flex-wrap mb-1">${getVipBadgeHtml(l)}</div>
+                  <h4 class="font-bold text-gray-900 text-sm hover:text-indigo-600">
+                    <a href="property_detail.html?id=${l.id}" target="_blank">${cleanVietnamese(l.title)}</a>
+                  </h4>
+                </div>
                 <span class="text-base font-black text-red-600 shrink-0">${formatPrice(l.price)}</span>
               </div>
-              <p class="text-xs text-gray-500 mt-1">📍 ${l.address ? l.address + ', ' : ''}${l.district ? l.district + ', ' : ''}${l.city}</p>
-              <div class="flex gap-3 text-xs text-gray-600 mt-2 font-medium">
+              <p class="text-xs text-gray-500 mt-1">📍 ${[l.address, l.district, l.city].filter(Boolean).map(cleanVietnamese).join(', ')}</p>
+              <div class="flex gap-3 text-xs text-gray-600 mt-2 font-medium flex-wrap">
                 <span>Diện tích: <strong>${l.area || '--'} m²</strong></span>
                 <span>Hướng: <strong>${cleanVietnamese(l.direction) || 'Chưa rõ'}</strong></span>
                 <span>Loại: <strong>${l.type === 'Sale' ? 'Bán' : 'Cho thuê'}</strong></span>
+                <span>Thời hạn: <strong>${l.displayDays > 0 ? (l.expiresAt ? 'Đến ' + new Date(l.expiresAt).toLocaleString('vi-VN') : l.displayDays + ' ngày') : '♾️ Vĩnh viễn'}</strong></span>
               </div>
+              ${isSched ? `<div class="mt-1.5 inline-block px-2.5 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 text-[11px] font-bold">⏰ Sẽ tự động công khai lúc: ${new Date(l.scheduledAt).toLocaleString('vi-VN')}</div>` : ''}
               <div class="text-xs text-gray-400 mt-2">
                 Mã tin: <strong class="text-gray-700">#BDS-${l.id}</strong> • 
-                Người đăng: <strong class="text-gray-700">${l.ownerName || 'ID: ' + l.ownerId}</strong> • 
+                Người đăng: ${ownerLinkHtml} • 
                 Lượt xem: <strong class="text-indigo-600">${l.viewCount || 0}</strong>
               </div>
             </div>
             <div class="flex md:flex-col gap-2 w-full md:w-auto shrink-0 justify-end">
+              ${isSched ? `
+              <button onclick="adminPublishNowListing(${l.id})" class="flex-1 md:flex-none px-3.5 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1 cursor-pointer">
+                <span class="material-symbols-outlined text-base">bolt</span> Công khai ngay
+              </button>` : ''}
               <a href="property_detail.html?id=${l.id}" target="_blank" class="flex-1 md:flex-none px-3.5 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1">
                 <span class="material-symbols-outlined text-base">visibility</span> Xem tin
               </a>
-              <button onclick="unapproveListing(${l.id})" class="flex-1 md:flex-none px-3.5 py-2 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1">
+              <button onclick="unapproveListing(${l.id})" class="flex-1 md:flex-none px-3.5 py-2 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1 cursor-pointer">
                 <span class="material-symbols-outlined text-base">pause_circle</span> Gỡ/Ẩn tin
               </button>
-              <button onclick="deleteListingAdmin(${l.id})" class="flex-1 md:flex-none px-3.5 py-2 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1">
+              <button onclick="deleteListingAdmin(${l.id})" class="flex-1 md:flex-none px-3.5 py-2 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1 cursor-pointer">
                 <span class="material-symbols-outlined text-base">delete</span> Xóa tin
               </button>
             </div>
           </div>
-        `).join('');
+        `;
+      }).join('');
+    }
+    async function adminPublishNowListing(id) {
+      if (!confirm('Hủy hẹn giờ và công khai tin đăng này lên trang chủ ngay bây giờ?')) return;
+      try {
+        const res = await fetch('/api/listings/' + id + '/publish-now', {
+          method: 'PUT',
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) { alert('❌ ' + (data.message || 'Không thể công khai ngay')); return; }
+        alert('⚡ ' + (data.message || 'Đã công khai tin ngay!'));
+        loadApprovedListings();
+      } catch {
+        alert('Lỗi kết nối');
+      }
+    }
+
+    async function loadApprovedListings() {
+      const container = document.getElementById('approvedList');
+      container.innerHTML = '<div class="text-center py-10 text-gray-400">Đang tải danh sách tin đã duyệt...</div>';
+      try {
+        const res = await fetch('/api/listings/admin-approved', {
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        adminApprovedCache = Array.isArray(data) ? data : [];
+
+        // Cập nhật số đếm
+        if (document.getElementById('tabCountApproved')) {
+          document.getElementById('tabCountApproved').textContent = adminApprovedCache.length;
+        }
+        if (document.getElementById('stat-approved')) {
+          document.getElementById('stat-approved').textContent = adminApprovedCache.length;
+        }
+
+        renderApprovedListings();
       } catch (err) {
         container.innerHTML = '<p class="text-red-500 text-center py-6">Lỗi tải danh sách tin đã duyệt</p>';
       }
@@ -1468,7 +1611,7 @@
                 </div>
                 <div>
                   <div class="flex items-center gap-2 flex-wrap">
-                    <h3 class="font-black text-sm text-gray-900">${k.fullName || 'Chưa đặt tên'}</h3>
+                    <a href="user_profile.html?userId=${k.userId}" target="_blank" class="font-black text-sm text-indigo-700 hover:underline">${k.fullName || 'Chưa đặt tên'}</a>
                     <span class="text-[11px] text-gray-400">ID: #${k.userId}</span>
                   </div>
                   <div class="text-xs text-gray-500 flex items-center gap-3 mt-0.5 flex-wrap">

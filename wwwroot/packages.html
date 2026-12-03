@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@400,0" rel="stylesheet"/>
   <style>
     html { scroll-behavior: smooth; }
-    body { font-family: 'Inter', sans-serif; }
+    body { font-family: 'Be Vietnam Pro','Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif; }
     .bg-gradient-header {
       background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
     }
@@ -581,6 +581,16 @@
                   <span class="text-gray-500">Xuất mã QR VNPay thanh toán tức thời</span>
                 </div>
               </label>
+              <label class="flex items-center gap-3 p-3 border border-emerald-200 bg-emerald-50/30 rounded-xl cursor-pointer hover:bg-emerald-50">
+                <input type="radio" name="paymentMethod" value="WALLET" class="accent-emerald-600"/>
+                <div class="text-xs flex-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <strong class="text-gray-900">Số dư Tài khoản (Ví BĐS)</strong>
+                    <span id="modalWalletBalanceTag" class="font-black text-emerald-700 bg-white px-2 py-0.5 rounded-lg border border-emerald-200">0 đ</span>
+                  </div>
+                  <span class="text-gray-500">Trừ trực tiếp TK Khuyến mãi &amp; TK Chính trong 1 giây</span>
+                </div>
+              </label>
               <label class="flex items-center gap-3 p-3 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50">
                 <input type="radio" name="paymentMethod" value="Ví MoMo" class="accent-indigo-600"/>
                 <div class="text-xs">
@@ -711,7 +721,7 @@
       })
       .then(u => {
         const role = u.role || '';
-        const canPost = role.includes('Seller') || role.includes('Landlord') || role.includes('Agent') || role.includes('Broker');
+        const canPost = !role.includes('Admin') && (role.includes('Seller') || role.includes('Landlord') || role.includes('Agent') || role.includes('Broker'));
         if (!canPost) {
           alert('⚠️ Gói dịch vụ hội viên chỉ dành cho các tài khoản có quyền đăng tin (Người bán, Cho thuê, Môi giới). Tài khoản Người mua, Người thuê hoặc Quản trị viên không có quyền truy cập trang này!');
           window.location.href = 'home_property_search.html';
@@ -727,6 +737,7 @@
     let selectedPackageId = '';
     let selectedPackageName = '';
     let selectedPackagePrice = 0;
+    let currentWalletTotal = 0;
     let lastTransactionCode = '';
 
     // Lấy thông tin trạng thái tài khoản
@@ -738,6 +749,9 @@
         const data = await res.json();
         document.getElementById('currentPkgName').textContent = data.currentPackage || 'Thành viên thường';
         document.getElementById('remainingPushesDisplay').textContent = `${data.remainingPushes || 0} lượt đẩy`;
+        currentWalletTotal = data.totalBalance || ((data.walletBalance || 0) + (data.promoBalance || 0));
+        const tag = document.getElementById('modalWalletBalanceTag');
+        if (tag) tag.textContent = currentWalletTotal.toLocaleString('vi-VN') + ' đ';
       } catch (err) {}
     }
 
@@ -782,11 +796,13 @@
               <td class="py-3.5 px-4 font-mono font-bold text-indigo-700">${t.transactionCode}</td>
               <td class="py-3.5 px-4">
                 <div class="font-bold text-gray-900">${t.packageName}</div>
-                <span class="text-[10px] font-semibold ${t.isRetail ? 'text-teal-700 bg-teal-50 px-1.5 py-0.5 rounded' : 'text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded'}">
-                  ${t.isRetail ? 'Gói đẩy lẻ (Vĩnh viễn)' : 'Gói hội viên tháng'}
+                <span class="text-[10px] font-semibold ${t.packageId === 'wallet_topup' ? 'text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded' : (t.isRetail ? 'text-teal-700 bg-teal-50 px-1.5 py-0.5 rounded' : 'text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded')}">
+                  ${t.packageId === 'wallet_topup' ? 'Nạp tiền Ví BĐS' : (t.isRetail ? 'Gói đẩy lẻ (Vĩnh viễn)' : 'Gói hội viên tháng')}
                 </span>
               </td>
-              <td class="py-3.5 px-4 text-center font-extrabold text-indigo-600">+${pushes}</td>
+              <td class="py-3.5 px-4 text-center font-extrabold ${t.packageId === 'wallet_topup' ? 'text-emerald-700' : 'text-indigo-600'}">
+                ${t.packageId === 'wallet_topup' ? 'Nạp ví' : `+${pushes}`}
+              </td>
               <td class="py-3.5 px-4 font-black text-red-600">${(t.amount || 0).toLocaleString('vi-VN')} đ</td>
               <td class="py-3.5 px-4 font-semibold text-gray-700">${t.paymentMethod}</td>
               <td class="py-3.5 px-4 text-gray-500 text-[11px]">${dt}</td>
@@ -948,6 +964,17 @@
 
     function proceedToQrSlip() {
       const method = document.querySelector('input[name="paymentMethod"]:checked')?.value || 'VNPay QR';
+      if (method === 'WALLET') {
+        if (currentWalletTotal < (selectedPackagePrice || 0)) {
+          const missing = (selectedPackagePrice || 0) - currentWalletTotal;
+          if (confirm(`Số dư Ví BĐS (${currentWalletTotal.toLocaleString('vi-VN')} đ) chưa đủ (cần thêm ${missing.toLocaleString('vi-VN')} đ).\nChuyển tới trang Hồ sơ để Nạp tiền ngay?`)) {
+            window.location.href = 'user_profile.html?action=topup';
+          }
+          return;
+        }
+        submitPayment();
+        return;
+      }
       const now = new Date();
       const rand = Math.floor(1000 + Math.random() * 9000);
       const memo = `BDS${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}${rand}`;

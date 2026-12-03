@@ -100,7 +100,7 @@ public class SubscriptionsController : ControllerBase
         return Ok(packages);
     }
 
-    // 2. Lấy trạng thái gói và số lượt đẩy tin của user hiện tại
+    // 2. Lấy trạng thái gói, số dư ví và số lượt đẩy tin của user hiện tại
     [HttpGet("my-status")]
     [Authorize]
     public async Task<IActionResult> GetMyStatus()
@@ -111,25 +111,86 @@ public class SubscriptionsController : ControllerBase
         var user = await _context.Users.FindAsync(userId.Value);
         if (user == null) return NotFound();
 
-        if (!CanUserBuyPackages(user))
-        {
-            return StatusCode(403, new
-            {
-                message = "Gói dịch vụ hội viên chỉ dành cho tài khoản có quyền đăng tin (Người bán, Cho thuê, Môi giới)."
-            });
-        }
-
         return Ok(new
         {
             user.FullName,
             user.Email,
             Role = user.Role.ToString(),
+            CanBuyPackages = CanUserBuyPackages(user),
             user.CurrentPackage,
-            user.RemainingPushes
+            user.RemainingPushes,
+            user.WalletBalance,
+            user.PromoBalance,
+            TotalBalance = user.WalletBalance + user.PromoBalance,
+            VirtualAccountNumber = $"BDSVN{user.Id:D8}"
         });
     }
 
-    // 2.1 Lấy lịch sử mua gói dịch vụ & xuất hóa đơn của tài khoản có vai trò mua gói (Seller, Landlord, Agent)
+    // 2.0 Nạp tiền vào Tài khoản chính (nhận thưởng +5% vào Tài khoản khuyến mãi khi nạp từ 500.000đ)
+    [HttpPost("topup")]
+    [Authorize]
+    public async Task<IActionResult> TopUpWallet([FromBody] TopUpWalletRequest request)
+    {
+        var userId = GetCurrentUserId();
+        if (!userId.HasValue) return Unauthorized();
+
+        var user = await _context.Users.FindAsync(userId.Value);
+        if (user == null) return NotFound();
+
+        if (user.Role.HasFlag(Role.Admin) || !CanUserBuyPackages(user))
+        {
+            return StatusCode(403, new { message = "Chức năng nạp tiền chỉ dành riêng cho tài khoản có quyền đăng tin (Người bán, Cho thuê, Môi giới)." });
+        }
+
+        if (request.Amount < 10000 || request.Amount > 100000000)
+        {
+            return BadRequest(new { message = "Số tiền nạp hợp lệ từ 10.000 đ đến 100.000.000 đ." });
+        }
+
+        long bonusAmount = request.Amount >= 500000 ? (long)Math.Round(request.Amount * 0.05m, MidpointRounding.AwayFromZero) : 0;
+        user.WalletBalance += request.Amount;
+        user.PromoBalance += bonusAmount;
+
+        var paymentMethod = string.IsNullOrWhiteSpace(request.PaymentMethod) ? "Chuyển khoản VietQR" : request.PaymentMethod.Trim();
+        var txnCode = $"TOP-{DateTime.UtcNow:MMddHHmm}{Random.Shared.Next(10, 99)}";
+        var txn = new PackageTransaction
+        {
+            TransactionCode = txnCode,
+            UserId = user.Id,
+            UserName = user.FullName,
+            UserEmail = user.Email,
+            UserPhone = user.Phone,
+            PackageId = "wallet_topup",
+            PackageName = bonusAmount > 0
+                ? $"Nạp tiền vào tài khoản (+{bonusAmount:N0}đ KM)"
+                : "Nạp tiền vào Tài khoản chính",
+            AddedPushes = 0,
+            Amount = request.Amount,
+            PaymentMethod = paymentMethod,
+            CreatedAt = DateTime.UtcNow,
+            IsRetail = true,
+            Status = "Thành công"
+        };
+
+        _context.PackageTransactions.Add(txn);
+        await _context.SaveChangesAsync();
+
+        var bonusText = bonusAmount > 0 ? $" Tặng thêm {bonusAmount:N0} đ vào Tài khoản khuyến mãi!" : "";
+        return Ok(new
+        {
+            success = true,
+            message = $"Nạp thành công {request.Amount:N0} đ qua {paymentMethod}!{bonusText}",
+            amount = request.Amount,
+            bonusAmount,
+            walletBalance = user.WalletBalance,
+            promoBalance = user.PromoBalance,
+            totalBalance = user.WalletBalance + user.PromoBalance,
+            transactionCode = txn.TransactionCode,
+            transaction = txn
+        });
+    }
+
+    // 2.1 Lấy lịch sử giao dịch (mua gói & nạp tiền) của người dùng hiện tại
     [HttpGet("my-history")]
     [Authorize]
     public async Task<IActionResult> GetMyHistory()
@@ -144,7 +205,7 @@ public class SubscriptionsController : ControllerBase
         {
             return StatusCode(403, new
             {
-                message = "Lịch sử mua gói và xuất hóa đơn chỉ dành cho tài khoản có vai trò mua gói dịch vụ (Người bán, Người cho thuê, Môi giới)."
+                message = "Lịch sử nạp tiền & mua gói chỉ dành cho tài khoản có vai trò đăng tin (Người bán, Cho thuê, Môi giới)."
             });
         }
 
@@ -154,13 +215,15 @@ public class SubscriptionsController : ControllerBase
             .OrderByDescending(t => t.CreatedAt)
             .ToListAsync();
 
-        var totalSpent = transactions.Sum(t => t.Amount);
+        var totalSpent = transactions.Where(t => t.PackageId != "wallet_topup").Sum(t => t.Amount);
+        var totalTopup = transactions.Where(t => t.PackageId == "wallet_topup").Sum(t => t.Amount);
         var totalPushesBought = transactions.Sum(t => t.AddedPushes);
 
         return Ok(new
         {
             totalTransactions = transactions.Count,
             totalSpent,
+            totalTopup,
             totalPushesBought,
             transactions
         });
@@ -178,13 +241,6 @@ public class SubscriptionsController : ControllerBase
         if (caller == null) return NotFound();
 
         bool isAdmin = caller.Role.HasFlag(Role.Admin);
-        if (!isAdmin && !CanUserBuyPackages(caller))
-        {
-            return StatusCode(403, new
-            {
-                message = "Chỉ tài khoản có vai trò mua gói dịch vụ (Người bán, Cho thuê, Môi giới) hoặc Quản trị viên mới có quyền xem/xuất hóa đơn."
-            });
-        }
 
         PackageTransaction? txn = null;
         if (int.TryParse(codeOrId, out var numericId))
@@ -209,6 +265,13 @@ public class SubscriptionsController : ControllerBase
         if (!isAdmin && !isOwner)
         {
             return StatusCode(403, new { message = "Bạn không có quyền xem hoặc xuất hóa đơn của người dùng khác." });
+        }
+        if (!isAdmin && txn.PackageId != "wallet_topup" && !CanUserBuyPackages(caller))
+        {
+            return StatusCode(403, new
+            {
+                message = "Chỉ tài khoản có vai trò mua gói dịch vụ (Người bán, Cho thuê, Môi giới) hoặc Quản trị viên mới có quyền xem/xuất hóa đơn gói."
+            });
         }
 
         // Bổ sung thông tin khách hàng từ bảng Users (nếu có)
@@ -342,6 +405,34 @@ public class SubscriptionsController : ControllerBase
                 return BadRequest(new { message = "Gói dịch vụ không hợp lệ" });
         }
 
+        // Hỗ trợ thanh toán trực tiếp bằng Số dư Tài khoản (ưu tiên trừ TK Khuyến mãi trước, TK Chính sau)
+        var paymentMethod = string.IsNullOrWhiteSpace(request.PaymentMethod) ? "VNPAY QR" : request.PaymentMethod.Trim();
+        bool payByWallet = paymentMethod.Equals("WALLET", StringComparison.OrdinalIgnoreCase)
+            || paymentMethod.Contains("Số dư", StringComparison.OrdinalIgnoreCase)
+            || paymentMethod.Contains("Ví BĐS", StringComparison.OrdinalIgnoreCase);
+
+        if (payByWallet)
+        {
+            long totalBalance = user.WalletBalance + user.PromoBalance;
+            if (totalBalance < packagePrice)
+            {
+                long missing = packagePrice - totalBalance;
+                return BadRequest(new
+                {
+                    code = "INSUFFICIENT_BALANCE",
+                    message = $"Số dư tài khoản hiện tại ({totalBalance:N0} đ) không đủ để mua gói ({packagePrice:N0} đ). Vui lòng nạp thêm tối thiểu {missing:N0} đ!"
+                });
+            }
+
+            long usedPromo = Math.Min(user.PromoBalance, packagePrice);
+            long usedMain = packagePrice - usedPromo;
+            user.PromoBalance -= usedPromo;
+            user.WalletBalance -= usedMain;
+            paymentMethod = usedPromo > 0
+                ? $"Số dư Ví BĐS (TK Chính {usedMain:N0}đ + KM {usedPromo:N0}đ)"
+                : "Số dư Tài khoản chính (Ví BĐS)";
+        }
+
         // Cập nhật lượt đẩy tin và gói dịch vụ người dùng
         if (!isRetail || user.CurrentPackage == "Thành viên thường" || string.IsNullOrEmpty(user.CurrentPackage))
         {
@@ -350,7 +441,6 @@ public class SubscriptionsController : ControllerBase
         user.RemainingPushes += addedPushes;
 
         // Ghi nhận giao dịch vào Database (bảng PackageTransactions)
-        var paymentMethod = string.IsNullOrWhiteSpace(request.PaymentMethod) ? "VNPAY QR" : request.PaymentMethod.Trim();
         var txnCode = $"PAY-{DateTime.UtcNow:MMddHHmm}{Random.Shared.Next(10, 99)}";
         var txn = new PackageTransaction
         {
@@ -382,6 +472,9 @@ public class SubscriptionsController : ControllerBase
             message = successMsg,
             currentPackage = user.CurrentPackage,
             remainingPushes = user.RemainingPushes,
+            walletBalance = user.WalletBalance,
+            promoBalance = user.PromoBalance,
+            totalBalance = user.WalletBalance + user.PromoBalance,
             transactionCode = txn.TransactionCode,
             invoiceId = txn.Id,
             transaction = txn
@@ -408,8 +501,17 @@ public class SubscriptionsController : ControllerBase
             .OrderByDescending(t => t.CreatedAt)
             .ToListAsync();
 
+        long topupRevenue = 0;
+        int topupCount = 0;
+
         foreach (var t in txnsCopy)
         {
+            if (string.Equals(t.PackageId, "wallet_topup", StringComparison.OrdinalIgnoreCase))
+            {
+                topupRevenue += t.Amount;
+                topupCount++;
+                continue;
+            }
             switch (t.PackageId.ToLower())
             {
                 case "basic":
@@ -455,6 +557,8 @@ public class SubscriptionsController : ControllerBase
         {
             totalRevenue,
             totalTransactions = txnsCopy.Count,
+            topupRevenue,
+            topupCount,
             monthlyRevenue,
             monthlyCount,
             retailRevenue,
@@ -500,4 +604,10 @@ public class BuyPackageRequest
 {
     public string PackageId { get; set; } = "standard";
     public string PaymentMethod { get; set; } = "VNPay QR";
+}
+
+public class TopUpWalletRequest
+{
+    public long Amount { get; set; }
+    public string PaymentMethod { get; set; } = "Chuyển khoản VietQR";
 }

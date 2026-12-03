@@ -59,12 +59,21 @@ public class AuthController : ControllerBase
             user.KycStatus,
             user.Phone,
             user.PhoneVerified,
+            user.Bio,
+            user.SocialLinks,
+            user.Gender,
+            user.Nationality,
+            user.Location,
             user.TaxCode,
             user.TaxType,
             user.PendingRoles,
             user.KycRejectReason,
             user.RemainingPushes,
-            user.CurrentPackage
+            user.CurrentPackage,
+            user.WalletBalance,
+            user.PromoBalance,
+            TotalBalance = user.WalletBalance + user.PromoBalance,
+            VirtualAccountNumber = $"BDSVN{user.Id:D8}"
         });
     }
 
@@ -75,7 +84,9 @@ public class AuthController : ControllerBase
     {
         var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value 
                 ?? User.FindFirst("role")?.Value;
-        if (role != "Admin")
+        bool isAdmin = role != null && role.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Any(r => r.Equals("Admin", StringComparison.OrdinalIgnoreCase));
+        if (!isAdmin)
             return StatusCode(403, new { message = "Chỉ Quản trị viên mới có quyền xem danh sách người dùng" });
 
         var users = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
@@ -90,6 +101,8 @@ public class AuthController : ControllerBase
             Role = u.Role.ToString(),
             u.CurrentPackage,
             u.RemainingPushes,
+            u.WalletBalance,
+            u.PromoBalance,
             u.IsActive,
             u.IsVerified,
             u.KycStatus,
@@ -99,7 +112,70 @@ public class AuthController : ControllerBase
         }));
     }
 
-    // Chỉnh sửa thông tin cá nhân (Họ tên, Đổi mật khẩu)
+    // Xem trang cá nhân công khai tối giản của người dùng khác (hợp tác, tra cứu chính chủ/môi giới)
+    [HttpGet("public-profile/{id}")]
+    public async Task<IActionResult> GetPublicProfile(int id, [FromServices] Batdongsancode.Data.AppDbContext context)
+    {
+        var user = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.FirstOrDefaultAsync(
+            context.Users.Where(u => u.Id == id && u.IsActive));
+        if (user == null || user.Role.HasFlag(Role.Admin))
+            return NotFound(new { message = "Không tìm thấy hồ sơ người dùng này." });
+
+        var nowUtc = DateTime.UtcNow;
+        var listings = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
+            context.Listings
+                .Where(l => l.OwnerId == id
+                         && (
+                                (l.Status == ListingStatus.Approved
+                                 && (l.ScheduledAt == null || l.ScheduledAt <= nowUtc)
+                                 && (l.ExpiresAt == null || l.ExpiresAt > nowUtc))
+                             || l.Status == ListingStatus.Sold
+                             || l.Status == ListingStatus.Rented
+                             || l.Status == ListingStatus.Closed
+                            ))
+                .OrderBy(l => l.Status == ListingStatus.Approved ? 0 : 1)
+                .ThenByDescending(l => l.VipTier > 0 ? l.VipTier : ((l.IsVip ?? false) ? 2 : 0))
+                .ThenByDescending(l => l.PriorityTime ?? l.CreatedAt ?? DateTime.MinValue)
+                .Select(l => new
+                {
+                    l.Id,
+                    l.Title,
+                    l.Price,
+                    l.Area,
+                    l.City,
+                    l.District,
+                    l.ImageUrls,
+                    Type = l.Type.ToString(),
+                    Status = l.Status.ToString(),
+                    l.IsVip,
+                    VipTier = l.VipTier > 0 ? l.VipTier : ((l.IsVip ?? false) ? 2 : 0),
+                    l.CreatedAt
+                })
+        );
+
+        return Ok(new
+        {
+            user.Id,
+            user.FullName,
+            user.AvatarUrl,
+            Role = user.Role.ToString(),
+            user.IsVerified,
+            user.Phone,
+            user.PhoneVerified,
+            user.Bio,
+            user.SocialLinks,
+            user.Gender,
+            user.Nationality,
+            user.Location,
+            BrokerLicenseNumber = user.IsVerified ? user.BrokerLicenseNumber : null,
+            TaxCode = user.IsVerified ? user.TaxCode : null,
+            user.CreatedAt,
+            ListingCount = listings.Count,
+            Listings = listings
+        });
+    }
+
+    // Chỉnh sửa thông tin cá nhân (Họ tên, SĐT, Giới thiệu, MXH, Giới tính, Quốc tịch, Nơi ở, Đổi mật khẩu)
     [HttpPut("profile")]
     [Authorize]
     public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileRequest request, [FromServices] Batdongsancode.Data.AppDbContext context)
@@ -120,6 +196,24 @@ public class AuthController : ControllerBase
         if (request.AvatarUrl != null)
             user.AvatarUrl = string.IsNullOrWhiteSpace(request.AvatarUrl) ? null : request.AvatarUrl.Trim();
 
+        if (request.Phone != null)
+            user.Phone = string.IsNullOrWhiteSpace(request.Phone) ? null : request.Phone.Trim();
+
+        if (request.Bio != null)
+            user.Bio = string.IsNullOrWhiteSpace(request.Bio) ? null : request.Bio.Trim();
+
+        if (request.SocialLinks != null)
+            user.SocialLinks = string.IsNullOrWhiteSpace(request.SocialLinks) ? null : request.SocialLinks.Trim();
+
+        if (request.Gender != null)
+            user.Gender = string.IsNullOrWhiteSpace(request.Gender) ? null : request.Gender.Trim();
+
+        if (request.Nationality != null)
+            user.Nationality = string.IsNullOrWhiteSpace(request.Nationality) ? null : request.Nationality.Trim();
+
+        if (request.Location != null)
+            user.Location = string.IsNullOrWhiteSpace(request.Location) ? null : request.Location.Trim();
+
         if (!string.IsNullOrWhiteSpace(request.NewPassword))
         {
             if (request.NewPassword.Trim().Length < 6)
@@ -132,7 +226,11 @@ public class AuthController : ControllerBase
         return Ok(new 
         { 
             message = "Cập nhật thông tin cá nhân thành công!", 
-            user = new { user.Id, user.Email, user.FullName, user.AvatarUrl, Role = user.Role.ToString() } 
+            user = new {
+                user.Id, user.Email, user.FullName, user.AvatarUrl,
+                user.Phone, user.Bio, user.SocialLinks, user.Gender, user.Nationality, user.Location,
+                Role = user.Role.ToString()
+            } 
         });
     }
 
@@ -201,7 +299,7 @@ public class AuthController : ControllerBase
         if (user == null)
             return NotFound(new { message = "Không tìm thấy tài khoản người dùng" });
 
-        if (user.Role == Role.Admin)
+        if (user.Role.HasFlag(Role.Admin))
         {
             return BadRequest(new { message = "Tài khoản Quản trị viên hệ thống có vai trò cố định, không thể chuyển đổi sang vai trò người dùng thường." });
         }
@@ -211,22 +309,23 @@ public class AuthController : ControllerBase
 
         if (request.TargetRoles != null && request.TargetRoles.Count > 0)
         {
-            selectedRoles = request.TargetRoles.Select(r => r.Trim()).Distinct().ToList();
-            foreach (var r in selectedRoles)
+            foreach (var rawR in request.TargetRoles)
             {
-                if (Enum.TryParse<Role>(r, true, out var parsedRole))
+                var r = (rawR ?? "").Trim();
+                if (string.IsNullOrEmpty(r) || int.TryParse(r, out _) || !Enum.TryParse<Role>(r, true, out var parsedRole)
+                    || parsedRole.HasFlag(Role.Admin) || parsedRole.HasFlag(Role.Agency) || parsedRole == Role.None)
                 {
-                    if (parsedRole != Role.Admin)
-                    {
-                        targetRole |= parsedRole;
-                    }
+                    return BadRequest(new { message = "Vai trò nâng cấp không hợp lệ hoặc không được phép tự cấp quyền Quản trị." });
                 }
+                if (!selectedRoles.Contains(parsedRole.ToString(), StringComparer.OrdinalIgnoreCase))
+                    selectedRoles.Add(parsedRole.ToString());
+                targetRole |= parsedRole;
             }
         }
         else
         {
             var targetRoleStr = string.IsNullOrWhiteSpace(request.TargetRole) ? "Seller" : request.TargetRole.Trim();
-            if (!Enum.TryParse<Role>(targetRoleStr, true, out targetRole) || targetRole == Role.Admin)
+            if (int.TryParse(targetRoleStr, out _) || !Enum.TryParse<Role>(targetRoleStr, true, out targetRole) || targetRole.HasFlag(Role.Admin) || targetRole.HasFlag(Role.Agency) || targetRole == Role.None)
             {
                 return BadRequest(new { message = "Vai trò nâng cấp không hợp lệ." });
             }
@@ -234,7 +333,7 @@ public class AuthController : ControllerBase
         }
 
         if (targetRole == Role.None)
-            targetRole = Role.Buyer;
+            return BadRequest(new { message = "Vui lòng chọn ít nhất một vai trò hợp lệ." });
 
         bool wantsPostingRole = selectedRoles.Any(r => 
             r.Equals("Seller", StringComparison.OrdinalIgnoreCase) || 
@@ -344,5 +443,11 @@ public class UpdateProfileRequest
     public string? FullName { get; set; }
     public string? NewPassword { get; set; }
     public string? AvatarUrl { get; set; }
+    public string? Phone { get; set; }
+    public string? Bio { get; set; }
+    public string? SocialLinks { get; set; }
+    public string? Gender { get; set; }
+    public string? Nationality { get; set; }
+    public string? Location { get; set; }
 }
 

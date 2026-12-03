@@ -9,9 +9,9 @@
   <link rel="preconnect" href="https://images.unsplash.com"/>
   <link rel="dns-prefetch" href="https://cdn.tailwindcss.com"/>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@400,0" rel="stylesheet"/>
-  <style>html{scroll-behavior:smooth;}body{font-family:'Inter',sans-serif;}</style>
+  <style>html{scroll-behavior:smooth;}body{font-family:'Be Vietnam Pro','Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;}</style>
 </head>
 <body class="bg-gray-100 min-h-screen pb-24 text-gray-800">
   <!-- Header -->
@@ -50,7 +50,7 @@
         <span class="material-symbols-outlined text-2xl">travel_explore</span>
         <span class="text-[11px] mt-0.5 font-bold">Khám phá</span>
       </a>
-      <a href="user_profile.html" class="flex flex-col items-center text-gray-500 hover:text-indigo-600">
+      <a id="bottomProfileLinkDetail" href="user_profile.html" class="flex flex-col items-center text-gray-500 hover:text-indigo-600">
         <span class="material-symbols-outlined text-2xl">account_circle</span>
         <span class="text-[11px] mt-0.5 font-semibold">Hồ sơ</span>
       </a>
@@ -142,13 +142,15 @@
           const lowerRole = (currentUserRole || '').toLowerCase();
           const isBuyerOrTenant = lowerRole.includes('buyer') || lowerRole.includes('tenant');
           const roleMap = {
+            Buyer: 'Người mua',
+            Tenant: 'Người thuê',
             Seller: 'Người bán (Chủ nhà)',
             Landlord: 'Người cho thuê',
             Agent: 'Môi giới BĐS',
             Broker: 'Môi giới BĐS',
             Admin: 'Quản trị viên'
           };
-          const roleDisplayTitle = roleMap[currentUserRole] || currentUserRole || 'Người đăng tin';
+          const roleDisplayTitle = (currentUserRole || '').split(',').map(r => roleMap[r.trim()] || r.trim()).filter(Boolean).join(' & ') || 'Người đăng tin';
 
           // Xử lý danh sách các nguồn rao khác của cùng BĐS (otherListings)
           const otherListings = l.otherListings || l.OtherListings || [];
@@ -251,7 +253,9 @@
                           </div>
                           <div>
                             <div class="flex items-center gap-1.5 flex-wrap">
-                              <span class="font-bold text-gray-900 text-sm">${o.ownerName || 'Thành viên BĐS'}</span>
+                              ${(o.ownerRole || '').includes('Admin')
+                                ? `<span class="font-bold text-gray-900 text-sm">${o.ownerName || 'Ban quản trị'}</span>`
+                                : `<a href="user_profile.html?userId=${o.ownerId}" class="font-bold text-gray-900 hover:text-indigo-600 hover:underline text-sm">${o.ownerName || 'Thành viên BĐS'}</a>`}
                               ${verifiedIcon}
                               <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${roleBg}">
                                 ${isAgent ? '💼 ' : '🏡 '}${roleLabel}
@@ -487,8 +491,13 @@
                     <div class="bg-gray-50 rounded-xl p-3 border"><span class="text-gray-400">Mã tin đăng:</span><br><strong class="text-indigo-600 text-sm">#BDS-${l.id}</strong></div>
                     <div class="bg-gray-50 rounded-xl p-3 border">
                       <span class="text-gray-400">Người đăng tin:</span><br>
-                      <div class="flex items-center gap-1 mt-0.5">
-                        <strong class="text-gray-800 text-sm">${l.ownerName || 'Thành viên BĐS'}</strong>
+                      <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                        ${(l.ownerRole || '').includes('Admin')
+                          ? `<span class="font-bold text-gray-900 text-sm">${l.ownerName || 'Ban quản trị'}</span>`
+                          : `<a href="user_profile.html?userId=${l.ownerId}" class="font-bold text-gray-900 hover:text-indigo-600 hover:underline text-sm inline-flex items-center gap-1" title="Xem trang cá nhân người đăng">
+                              <span>${l.ownerName || 'Thành viên BĐS'}</span>
+                              <span class="material-symbols-outlined text-[14px] text-indigo-500">open_in_new</span>
+                            </a>`}
                         ${(l.isOwnerVerified || l.isVerified) ? `<span class="material-symbols-outlined text-xs text-blue-500 font-bold" title="Đã xác thực KYC">verified</span>` : ''}
                       </div>
                       <div class="flex items-center gap-2 mt-1">

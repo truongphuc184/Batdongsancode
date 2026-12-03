@@ -29,12 +29,14 @@ public class UserService : IUserService
         Role role = Role.None;
         if (request.Roles != null && request.Roles.Count > 0)
         {
-            foreach (var r in request.Roles)
+            foreach (var raw in request.Roles)
             {
-                if (Enum.TryParse<Role>(r.Trim(), true, out var parsedRole))
+                var r = raw?.Trim();
+                if (string.IsNullOrEmpty(r) || int.TryParse(r, out _)) continue;
+                if (Enum.TryParse<Role>(r, true, out var parsedRole))
                 {
-                    if (parsedRole == Role.Admin)
-                        return (false, "Không được phép tự đăng ký tài khoản Quản trị viên.");
+                    if (parsedRole.HasFlag(Role.Admin) || parsedRole.HasFlag(Role.Agency) || parsedRole == Role.None)
+                        return (false, "Không được phép tự đăng ký tài khoản Quản trị viên hoặc vai trò hệ thống.");
                     role |= parsedRole;
                 }
             }
@@ -42,9 +44,10 @@ public class UserService : IUserService
         
         if (role == Role.None)
         {
-            if (!Enum.TryParse<Role>(request.Role, true, out role) || role == Role.None)
+            var singleRole = request.Role?.Trim();
+            if (string.IsNullOrEmpty(singleRole) || int.TryParse(singleRole, out _) || !Enum.TryParse<Role>(singleRole, true, out role) || role == Role.None)
                 return (false, "Vai trò không hợp lệ.");
-            if (role.HasFlag(Role.Admin))
+            if (role.HasFlag(Role.Admin) || role.HasFlag(Role.Agency))
                 return (false, "Không được phép tự đăng ký tài khoản Quản trị viên.");
         }
 
