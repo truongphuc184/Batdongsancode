@@ -70,6 +70,9 @@ public class KycController : ControllerBase
         var user = await _context.Users.FindAsync(userId.Value);
         if (user == null) return NotFound(new { message = "Không tìm thấy người dùng" });
 
+        if (user.Role.HasFlag(Role.Admin))
+            return StatusCode(403, new { message = "Tài khoản Quản trị viên không thực hiện xác minh danh tính KYC." });
+
         if (string.IsNullOrWhiteSpace(req.FullName))
             return BadRequest(new { message = "Vui lòng nhập họ và tên thật theo CCCD" });
 

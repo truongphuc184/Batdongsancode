@@ -1,0 +1,79 @@
+<mxfile host="app.diagrams.net" modified="2026-12-02T07:00:00.000Z" agent="BatDongSanDesigner" version="24.7.17" type="device">
+  <diagram id="diag_1" name="UC: Quản trị Hệ thống">
+    <mxGraphModel dx="1422" dy="762" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="980" pageHeight="680" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="v_2" value="Phân hệ Quản trị Hệ thống" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=center;fontStyle=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;fontFamily=Arial;fontSize=13;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="280" y="30" width="650" height="610" as="geometry"/>
+        </mxCell>
+        <mxCell id="v_3" value="Quản trị viên" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.4;fontFamily=Arial;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="85" y="290" width="34" height="64" as="geometry"/>
+        </mxCell>
+        <mxCell id="v_4" value="Kiểm duyệt tin đăng BĐS (Duyệt / Từ chối)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#000000;strokeWidth=1.2;fontFamily=Arial;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="340" y="75" width="320" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="v_5" value="Xét duyệt hồ sơ xác minh (Duyệt / Từ chối)" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#000000;strokeWidth=1.2;fontFamily=Arial;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="340" y="155" width="320" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="v_6" value="Xử lý báo cáo vi phạm &amp; Gỡ tin" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#000000;strokeWidth=1.2;fontFamily=Arial;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="340" y="235" width="310" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="v_7" value="Xem danh sách &amp; Trạng thái người dùng" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#000000;strokeWidth=1.2;fontFamily=Arial;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="340" y="315" width="330" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="v_8" value="Xem thống kê doanh thu &amp; Xu hướng thị trường" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#000000;strokeWidth=1.2;fontFamily=Arial;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="340" y="395" width="330" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="v_9" value="Xem lịch sử giao dịch &amp; In hóa đơn gói" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#000000;strokeWidth=1.2;fontFamily=Arial;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="340" y="475" width="320" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="v_10" value="Xóa tin đăng vi phạm hoặc hết hiệu lực" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#000000;strokeWidth=1.2;fontFamily=Arial;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="340" y="555" width="320" height="52" as="geometry"/>
+        </mxCell>
+        <mxCell id="e_11" value="" style="endArrow=none;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Arial;fontSize=12;rounded=0;" edge="1" parent="1" source="v_3" target="v_4">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="119" y="322" as="sourcePoint"/>
+            <mxPoint x="340" y="101" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_12" value="" style="endArrow=none;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Arial;fontSize=12;rounded=0;" edge="1" parent="1" source="v_3" target="v_5">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="119" y="322" as="sourcePoint"/>
+            <mxPoint x="340" y="181" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_13" value="" style="endArrow=none;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Arial;fontSize=12;rounded=0;" edge="1" parent="1" source="v_3" target="v_6">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="119" y="322" as="sourcePoint"/>
+            <mxPoint x="340" y="261" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_14" value="" style="endArrow=none;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Arial;fontSize=12;rounded=0;" edge="1" parent="1" source="v_3" target="v_7">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="119" y="322" as="sourcePoint"/>
+            <mxPoint x="340" y="341" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_15" value="" style="endArrow=none;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Arial;fontSize=12;rounded=0;" edge="1" parent="1" source="v_3" target="v_8">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="119" y="322" as="sourcePoint"/>
+            <mxPoint x="340" y="421" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_16" value="" style="endArrow=none;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Arial;fontSize=12;rounded=0;" edge="1" parent="1" source="v_3" target="v_9">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="119" y="322" as="sourcePoint"/>
+            <mxPoint x="340" y="501" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e_17" value="" style="endArrow=none;html=1;strokeColor=#000000;strokeWidth=1.2;fontFamily=Arial;fontSize=12;rounded=0;" edge="1" parent="1" source="v_3" target="v_10">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="119" y="322" as="sourcePoint"/>
+            <mxPoint x="340" y="581" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

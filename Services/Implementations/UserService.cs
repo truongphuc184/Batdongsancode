@@ -25,7 +25,7 @@ public class UserService : IUserService
         if (existingUser != null)
             return (false, "Email đã được sử dụng.");
 
-        // Xác định vai trò: Hỗ trợ chọn cùng lúc nhiều vai trò (ví dụ vừa Mua vừa Bán)
+        // Xác định vai trò: Hỗ trợ chọn cùng lúc nhiều vai trò (ví dụ vừa Mua vừa Bán), chặn tự đăng ký quyền Admin
         Role role = Role.None;
         if (request.Roles != null && request.Roles.Count > 0)
         {
@@ -33,6 +33,8 @@ public class UserService : IUserService
             {
                 if (Enum.TryParse<Role>(r.Trim(), true, out var parsedRole))
                 {
+                    if (parsedRole == Role.Admin)
+                        return (false, "Không được phép tự đăng ký tài khoản Quản trị viên.");
                     role |= parsedRole;
                 }
             }
@@ -40,8 +42,10 @@ public class UserService : IUserService
         
         if (role == Role.None)
         {
-            if (!Enum.TryParse<Role>(request.Role, true, out role))
+            if (!Enum.TryParse<Role>(request.Role, true, out role) || role == Role.None)
                 return (false, "Vai trò không hợp lệ.");
+            if (role.HasFlag(Role.Admin))
+                return (false, "Không được phép tự đăng ký tài khoản Quản trị viên.");
         }
 
         bool hasPostingRole = role.HasFlag(Role.Seller) || role.HasFlag(Role.Landlord) || role.HasFlag(Role.Agent);
