@@ -44,13 +44,134 @@
         0% { transform: scale(1); opacity: 0.55; }
         100% { transform: scale(1.65); opacity: 0; }
       }
+      @keyframes bdsGlossSweep {
+        0%, 58% { left: -125%; }
+        100% { left: 165%; }
+      }
+      @keyframes bdsHeartPop {
+        0% { transform: scale(1); }
+        35% { transform: scale(1.45); }
+        65% { transform: scale(0.88); }
+        100% { transform: scale(1); }
+      }
+      @keyframes bdsNavHeartbeat {
+        0% { transform: scale(1); }
+        22% { transform: scale(1.26) translateY(-3px); }
+        42% { transform: scale(0.94) translateY(0); }
+        68% { transform: scale(1.16) translateY(-2px); }
+        100% { transform: scale(1) translateY(0); }
+      }
+      @keyframes bdsNavIconBounce {
+        0% { transform: translateY(0) scale(1); }
+        40% { transform: translateY(-5px) scale(1.12); }
+        72% { transform: translateY(1px) scale(0.97); }
+        100% { transform: translateY(-1px) scale(1); }
+      }
+      @keyframes bdsBadgePop {
+        0% { transform: scale(0.6); }
+        55% { transform: scale(1.32); }
+        100% { transform: scale(1); }
+      }
+      @keyframes bdsSkelWave {
+        0% { background-position: -200% 0; }
+        100% { background-position: 200% 0; }
+      }
       .bds-ios-sheet-anim { animation: bdsSlideUpSheet 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
       .bds-fade-in { animation: bdsFadeIn 0.2s ease-out forwards; }
       .bds-call-ripple { animation: bdsCallRipple 1.8s cubic-bezier(0.2, 0.6, 0.4, 1) infinite; }
       .bds-ios-btn-active { background: #ffffff !important; color: #111827 !important; }
+      .bds-gloss-sweep { position: relative; overflow: hidden; }
+      .bds-gloss-sweep::after {
+        content: "";
+        position: absolute;
+        top: 0; left: -125%;
+        width: 52%; height: 100%;
+        background: linear-gradient(120deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.28) 50%, rgba(255,255,255,0) 100%);
+        transform: skewX(-24deg);
+        animation: bdsGlossSweep 4.6s ease-in-out infinite;
+        pointer-events: none;
+      }
+      .bds-vip-card-shine { position: relative; }
+      .bds-vip-card-shine::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(115deg, transparent 38%, rgba(251, 191, 36, 0.055) 50%, transparent 62%);
+        background-size: 240% 100%;
+        animation: bdsSkelWave 5.6s ease-in-out infinite;
+        pointer-events: none;
+        z-index: 1;
+      }
+      .bds-listing-card {
+        transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.25s ease !important;
+        will-change: transform;
+      }
+      .bds-listing-card:hover {
+        transform: translate3d(0, -4px, 0) !important;
+        box-shadow: 0 22px 40px -14px rgba(15, 23, 42, 0.16), 0 10px 20px -8px rgba(79, 70, 229, 0.12), 0 0 0 1px rgba(99, 102, 241, 0.16) !important;
+      }
+      .bds-listing-card .bds-card-img {
+        transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .bds-listing-card:hover .bds-card-img {
+        transform: scale(1.05);
+      }
+      .bds-heart-pop { animation: bdsHeartPop 0.44s cubic-bezier(0.22, 1, 0.36, 1); }
+      .bds-nav-heartbeat { animation: bdsNavHeartbeat 0.56s cubic-bezier(0.22, 1, 0.36, 1); }
+      .bds-nav-icon-bounce { animation: bdsNavIconBounce 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+      .bds-badge-pop { animation: bdsBadgePop 0.36s cubic-bezier(0.34, 1.56, 0.64, 1); }
+      .bds-saved-nav-circle {
+        transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease, background-color 0.2s ease, border-color 0.2s ease;
+      }
+      .bds-saved-nav-circle:hover {
+        transform: scale(1.07) translateY(-1px);
+        box-shadow: 0 0 22px rgba(239, 68, 68, 0.42), 0 8px 18px -6px rgba(239, 68, 68, 0.32);
+      }
+      .bds-saved-nav-circle:active {
+        transform: scale(0.94);
+      }
+      .bds-nav-active-dot {
+        position: absolute;
+        bottom: 4px;
+        left: 0;
+        width: 5px;
+        height: 5px;
+        border-radius: 999px;
+        background: #4f46e5;
+        box-shadow: 0 0 8px rgba(79, 70, 229, 0.5);
+        transition: transform 0.36s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.25s ease, opacity 0.2s ease;
+        pointer-events: none;
+      }
+      .bds-pag-pill {
+        background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+        box-shadow: 0 5px 15px -3px rgba(79, 70, 229, 0.42);
+        transition: transform 0.34s cubic-bezier(0.34, 1.45, 0.64, 1), width 0.3s cubic-bezier(0.34, 1.45, 0.64, 1);
+      }
+      .bds-skel-shimmer {
+        background: linear-gradient(90deg, #e5e7eb 25%, #f3f4f6 50%, #e5e7eb 75%);
+        background-size: 200% 100%;
+        animation: bdsSkelWave 1.35s ease-in-out infinite;
+      }
+      .bds-scroll-reveal {
+        opacity: 0;
+        transform: translateY(26px);
+        transition: opacity 0.52s cubic-bezier(0.22, 1, 0.36, 1), transform 0.52s cubic-bezier(0.22, 1, 0.36, 1) !important;
+      }
+      .bds-scroll-reveal.bds-revealed {
+        opacity: 1;
+        transform: translateY(0);
+      }
+      .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
     `;
     document.head.appendChild(style);
   }
+  ensureHelperStyles();
 
   // Toast notification gọn nhẹ
   window.showUiToast = function (message, tone = 'info') {
@@ -537,5 +658,551 @@
         done(val);
       };
     });
+  };
+
+  // ==========================================================================
+  // 4. SỐ ĐẾM NHẢY TỰ ĐỘNG (COUNT-UP ANIMATION)
+  // ==========================================================================
+  window.animateCountUp = function (el, targetVal, opts = {}) {
+    if (!el) return;
+    const target = Number(targetVal) || 0;
+    const prefix = opts.prefix || '';
+    const suffix = opts.suffix || '';
+    const duration = opts.duration || 680;
+    const useLocale = opts.locale !== false;
+
+    if (el._bdsCountRaf) cancelAnimationFrame(el._bdsCountRaf);
+
+    const fmt = (n) => {
+      const rounded = Math.round(n);
+      return prefix + (useLocale ? rounded.toLocaleString('vi-VN') : String(rounded)) + suffix;
+    };
+
+    if (target <= 0) {
+      el.textContent = fmt(0);
+      return;
+    }
+
+    const startTime = performance.now();
+    function step(now) {
+      const progress = Math.min((now - startTime) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      el.textContent = fmt(target * eased);
+      if (progress < 1) {
+        el._bdsCountRaf = requestAnimationFrame(step);
+      } else {
+        el.textContent = fmt(target);
+        el._bdsCountRaf = null;
+      }
+    }
+    el._bdsCountRaf = requestAnimationFrame(step);
+  };
+
+  // ==========================================================================
+  // 5. MODAL BẢN ĐỒ TƯƠNG TÁC MINI (XEM VỊ TRÍ BĐS NGAY CẠNH ĐỊA CHỈ)
+  // ==========================================================================
+  window.openInteractiveMapModal = function (opts = {}) {
+    ensureHelperStyles();
+    document.getElementById('bds-interactive-map-modal')?.remove();
+
+    const title = opts.title || 'Vị trí Bất động sản';
+    const address = (opts.address || 'Việt Nam').trim();
+    const priceText = opts.priceText || '';
+    const listingId = opts.listingId || null;
+    const mapQuery = encodeURIComponent(address);
+
+    const wrap = document.createElement('div');
+    wrap.id = 'bds-interactive-map-modal';
+    wrap.className = 'bds-fade-in';
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:10025;background:rgba(15,23,42,0.68);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:16px;';
+
+    wrap.innerHTML = `
+      <div style="background:#fff;border-radius:24px;max-width:760px;width:100%;overflow:hidden;box-shadow:0 28px 70px rgba(0,0,0,0.38);border:1px solid #e2e8f0;display:flex;flex-direction:column;max-height:92vh;">
+        <div style="padding:16px 20px;border-bottom:1px solid #e2e8f0;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;background:linear-gradient(90deg,#eef2ff,#f8fafc);">
+          <div style="min-width:0;flex:1;">
+            <div style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:#4f46e5;text-transform:uppercase;letter-spacing:0.4px;">
+              <span class="material-symbols-outlined" style="font-size:16px;">location_on</span>
+              <span>Bản đồ vị trí bất động sản</span>
+              ${priceText ? `<span style="margin-left:6px;padding:2px 8px;border-radius:999px;background:#fee2e2;color:#dc2626;font-weight:900;">${esc(priceText)}</span>` : ''}
+            </div>
+            <h3 style="margin:4px 0 0;font-size:15px;font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(title)}</h3>
+            <p style="margin:3px 0 0;font-size:12px;color:#475569;">📍 ${esc(address)}</p>
+          </div>
+          <button type="button" id="bdsCloseMapModalBtn" style="width:34px;height:34px;border-radius:999px;border:1px solid #cbd5e1;background:#fff;color:#475569;font-weight:800;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;">✕</button>
+        </div>
+
+        <div style="position:relative;width:100%;height:410px;background:#e2e8f0;">
+          <iframe width="100%" height="100%" style="border:0;display:block;" loading="lazy" allowfullscreen
+            src="https://maps.google.com/maps?q=${mapQuery}&t=&z=16&ie=UTF8&iwloc=&output=embed"></iframe>
+        </div>
+
+        <div style="padding:12px 20px;background:#f8fafc;border-top:1px solid #e2e8f0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <a href="https://www.google.com/maps/search/?api=1&query=${mapQuery}" target="_blank" rel="noopener"
+              style="padding:8px 14px;border-radius:12px;background:#4f46e5;color:#fff;font-size:12px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:5px;">
+              <span class="material-symbols-outlined" style="font-size:16px;">directions</span> Chỉ đường trên Google Maps
+            </a>
+            <button type="button" id="bdsCopyMapAddrBtn" style="padding:8px 13px;border-radius:12px;background:#fff;border:1px solid #cbd5e1;color:#334155;font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px;">
+              <span class="material-symbols-outlined" style="font-size:15px;">content_copy</span> Sao chép địa chỉ
+            </button>
+          </div>
+          ${listingId ? `
+            <a href="property_detail.html?id=${listingId}" style="padding:8px 14px;border-radius:12px;background:#ecfdf5;border:1px solid #a7f3d0;color:#047857;font-size:12px;font-weight:800;text-decoration:none;display:inline-flex;align-items:center;gap:4px;">
+              Xem chi tiết BĐS <span class="material-symbols-outlined" style="font-size:15px;">arrow_forward</span>
+            </a>
+          ` : ''}
+        </div>
+      </div>
+    `;
+
+    const closeMap = () => wrap.remove();
+    wrap.addEventListener('click', (e) => { if (e.target === wrap) closeMap(); });
+    document.body.appendChild(wrap);
+    document.getElementById('bdsCloseMapModalBtn').onclick = closeMap;
+    document.getElementById('bdsCopyMapAddrBtn').onclick = () => {
+      try { navigator.clipboard.writeText(address); } catch {}
+      window.showUiToast('Đã sao chép địa chỉ bất động sản', 'success');
+    };
+  };
+
+  // ==========================================================================
+  // 6. XEM ẢNH NGAY / LIGHTBOX GALLERY TOÀN MÀN HÌNH CÓ PHÓNG TO - THU NHỎ & KÉO XEM
+  // ==========================================================================
+  window.openQuickGalleryLightbox = function (opts = {}) {
+    ensureHelperStyles();
+    document.getElementById('bds-quick-gallery-modal')?.remove();
+
+    const imgs = (Array.isArray(opts.images) && opts.images.length > 0)
+      ? opts.images.filter(Boolean)
+      : ['https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80'];
+    let idx = Math.min(Math.max(0, Number(opts.startIndex) || 0), imgs.length - 1);
+    const title = opts.title || 'Bộ sưu tập hình ảnh BĐS';
+    const priceText = opts.priceText || '';
+    const address = opts.address || '';
+    const listingId = opts.listingId || null;
+
+    let zoomScale = 1;
+    let panX = 0;
+    let panY = 0;
+    let isDragging = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+
+    const wrap = document.createElement('div');
+    wrap.id = 'bds-quick-gallery-modal';
+    wrap.className = 'bds-fade-in';
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:10030;background:rgba(2,6,23,0.94);backdrop-filter:blur(8px);display:flex;flex-direction:column;color:#fff;user-select:none;';
+
+    wrap.innerHTML = `
+      <div style="padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:rgba(15,23,42,0.88);border-bottom:1px solid rgba(255,255,255,0.12);z-index:5;">
+        <div style="min-width:0;flex:1;">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span id="bdsQgCounter" style="padding:3px 10px;border-radius:999px;background:rgba(255,255,255,0.14);font-size:11px;font-weight:800;">${idx + 1} / ${imgs.length} ảnh</span>
+            ${priceText ? `<span style="font-size:13px;font-weight:900;color:#fca5a5;">${esc(priceText)}</span>` : ''}
+          </div>
+          <div style="font-size:14px;font-weight:800;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(title)}</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;flex-wrap:wrap;">
+          <!-- Bộ nút Phóng to / Thu nhỏ / Đặt lại 100% -->
+          <div style="display:inline-flex;align-items:center;gap:2px;padding:3px;border-radius:12px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.18);">
+            <button type="button" id="bdsQgZoomOut" title="Thu nhỏ (-)" style="width:30px;height:30px;border-radius:8px;background:transparent;border:none;color:#fff;font-size:18px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background 0.15s;">−</button>
+            <button type="button" id="bdsQgZoomReset" title="Đặt lại 100% (Phím 0)" style="min-width:50px;height:30px;padding:0 8px;border-radius:8px;background:rgba(255,255,255,0.12);border:none;color:#e0e7ff;font-size:11px;font-weight:800;cursor:pointer;">100%</button>
+            <button type="button" id="bdsQgZoomIn" title="Phóng to (+)" style="width:30px;height:30px;border-radius:8px;background:transparent;border:none;color:#fff;font-size:18px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background 0.15s;">+</button>
+          </div>
+          ${address ? `<button type="button" id="bdsQgOpenMap" style="padding:7px 11px;border-radius:10px;background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.2);color:#fff;font-size:11px;font-weight:700;cursor:pointer;">🗺️ Bản đồ</button>` : ''}
+          ${listingId ? `<a href="property_detail.html?id=${listingId}" style="padding:7px 11px;border-radius:10px;background:#4f46e5;color:#fff;font-size:11px;font-weight:700;text-decoration:none;">Chi tiết ↗</a>` : ''}
+          <button type="button" id="bdsQgCloseBtn" title="Đóng (ESC)" style="width:36px;height:36px;border-radius:999px;background:rgba(239,68,68,0.86);border:none;color:#fff;font-size:17px;font-weight:800;cursor:pointer;">✕</button>
+        </div>
+      </div>
+
+      <div id="bdsQgStage" style="flex:1;position:relative;display:flex;align-items:center;justify-content:center;padding:18px 58px;min-height:0;overflow:hidden;">
+        ${imgs.length > 1 ? `
+          <button type="button" id="bdsQgPrevBtn" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);z-index:4;width:44px;height:44px;border-radius:999px;background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.22);color:#fff;font-size:24px;cursor:pointer;display:flex;align-items:center;justify-content:center;">‹</button>
+          <button type="button" id="bdsQgNextBtn" style="position:absolute;right:14px;top:50%;transform:translateY(-50%);z-index:4;width:44px;height:44px;border-radius:999px;background:rgba(255,255,255,0.16);border:1px solid rgba(255,255,255,0.22);color:#fff;font-size:24px;cursor:pointer;display:flex;align-items:center;justify-content:center;">›</button>
+        ` : ''}
+        <img id="bdsQgMainImg" src="${esc(imgs[idx])}" alt="${esc(title)}" draggable="false"
+          style="max-width:100%;max-height:100%;object-fit:contain;border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,0.55);transition:transform 0.18s ease-out, opacity 0.16s ease;cursor:zoom-in;transform-origin:center center;"/>
+        <div style="position:absolute;bottom:12px;left:50%;transform:translateX(-50%);z-index:4;background:rgba(15,23,42,0.72);border:1px solid rgba(255,255,255,0.14);padding:4px 12px;border-radius:999px;font-size:11px;color:#cbd5e1;pointer-events:none;">
+          🔍 Bấm nút + / −, cuộn chuột hoặc nhấp đúp ảnh để phóng to / thu nhỏ
+        </div>
+      </div>
+
+      ${imgs.length > 1 ? `
+        <div id="bdsQgThumbs" style="padding:10px 16px 14px;background:rgba(15,23,42,0.92);border-top:1px solid rgba(255,255,255,0.1);display:flex;align-items:center;justify-content:center;gap:8px;overflow-x:auto;z-index:5;">
+          ${imgs.map((src, i) => `
+            <button type="button" data-qg-idx="${i}" style="padding:0;width:68px;height:48px;border-radius:9px;overflow:hidden;border:2px solid ${i === idx ? '#818cf8' : 'rgba(255,255,255,0.2)'};opacity:${i === idx ? '1' : '0.6'};cursor:pointer;flex-shrink:0;background:#1e293b;">
+              <img src="${esc(src)}" style="width:100%;height:100%;object-fit:cover;display:block;"/>
+            </button>
+          `).join('')}
+        </div>
+      ` : ''}
+    `;
+
+    document.body.appendChild(wrap);
+    document.body.style.overflow = 'hidden';
+
+    const stage = document.getElementById('bdsQgStage');
+    const mainImg = document.getElementById('bdsQgMainImg');
+    const counterEl = document.getElementById('bdsQgCounter');
+    const zoomResetBtn = document.getElementById('bdsQgZoomReset');
+    const zoomOutBtn = document.getElementById('bdsQgZoomOut');
+    const zoomInBtn = document.getElementById('bdsQgZoomIn');
+
+    function applyZoomTransform(smooth = true) {
+      if (!mainImg) return;
+      if (zoomScale <= 1) {
+        zoomScale = 1;
+        panX = 0;
+        panY = 0;
+      }
+      mainImg.style.transition = smooth ? 'transform 0.18s ease-out, opacity 0.16s ease' : 'none';
+      mainImg.style.transform = `translate3d(${panX}px, ${panY}px, 0) scale(${zoomScale})`;
+      mainImg.style.cursor = zoomScale > 1 ? (isDragging ? 'grabbing' : 'grab') : 'zoom-in';
+      if (zoomResetBtn) zoomResetBtn.textContent = `${Math.round(zoomScale * 100)}%`;
+      if (zoomOutBtn) zoomOutBtn.style.opacity = zoomScale <= 1 ? '0.45' : '1';
+      if (zoomInBtn) zoomInBtn.style.opacity = zoomScale >= 3.5 ? '0.45' : '1';
+    }
+
+    function setZoom(nextScale) {
+      zoomScale = Math.max(1, Math.min(3.5, Math.round(nextScale * 100) / 100));
+      applyZoomTransform(true);
+    }
+
+    function showSlide(newIdx) {
+      idx = (newIdx + imgs.length) % imgs.length;
+      zoomScale = 1;
+      panX = 0;
+      panY = 0;
+      if (mainImg) {
+        mainImg.style.opacity = '0.25';
+        setTimeout(() => {
+          mainImg.src = imgs[idx];
+          applyZoomTransform(false);
+          mainImg.style.opacity = '1';
+        }, 90);
+      }
+      if (counterEl) counterEl.textContent = `${idx + 1} / ${imgs.length} ảnh`;
+      wrap.querySelectorAll('[data-qg-idx]').forEach(btn => {
+        const i = Number(btn.getAttribute('data-qg-idx'));
+        btn.style.borderColor = i === idx ? '#818cf8' : 'rgba(255,255,255,0.2)';
+        btn.style.opacity = i === idx ? '1' : '0.6';
+      });
+    }
+
+    applyZoomTransform(false);
+
+    const onWheel = (e) => {
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.25 : -0.25;
+      setZoom(zoomScale + delta);
+    };
+    stage?.addEventListener('wheel', onWheel, { passive: false });
+
+    mainImg?.addEventListener('dblclick', (e) => {
+      e.stopPropagation();
+      setZoom(zoomScale > 1.05 ? 1 : 2.1);
+    });
+
+    const onMouseDown = (e) => {
+      if (zoomScale <= 1 || e.button !== 0) return;
+      isDragging = true;
+      dragStartX = e.clientX - panX;
+      dragStartY = e.clientY - panY;
+      applyZoomTransform(false);
+    };
+    const onWinMouseMove = (e) => {
+      if (!isDragging) return;
+      panX = e.clientX - dragStartX;
+      panY = e.clientY - dragStartY;
+      applyZoomTransform(false);
+    };
+    const onWinMouseUp = () => {
+      if (!isDragging) return;
+      isDragging = false;
+      applyZoomTransform(true);
+    };
+    mainImg?.addEventListener('mousedown', onMouseDown);
+    window.addEventListener('mousemove', onWinMouseMove);
+    window.addEventListener('mouseup', onWinMouseUp);
+
+    stage?.addEventListener('click', (e) => {
+      if (e.target === stage) closeQg();
+    });
+
+    const closeQg = () => {
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('mousemove', onWinMouseMove);
+      window.removeEventListener('mouseup', onWinMouseUp);
+      document.body.style.overflow = '';
+      wrap.remove();
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') closeQg();
+      if (e.key === 'ArrowLeft' && imgs.length > 1) showSlide(idx - 1);
+      if (e.key === 'ArrowRight' && imgs.length > 1) showSlide(idx + 1);
+      if (e.key === '+' || e.key === '=') setZoom(zoomScale + 0.35);
+      if (e.key === '-' || e.key === '_') setZoom(zoomScale - 0.35);
+      if (e.key === '0') setZoom(1);
+    };
+    document.addEventListener('keydown', onKey);
+
+    document.getElementById('bdsQgCloseBtn').onclick = closeQg;
+    zoomInBtn.onclick = () => setZoom(zoomScale + 0.35);
+    zoomOutBtn.onclick = () => setZoom(zoomScale - 0.35);
+    zoomResetBtn.onclick = () => setZoom(1);
+    document.getElementById('bdsQgPrevBtn')?.addEventListener('click', () => showSlide(idx - 1));
+    document.getElementById('bdsQgNextBtn')?.addEventListener('click', () => showSlide(idx + 1));
+    wrap.querySelectorAll('[data-qg-idx]').forEach(btn => {
+      btn.onclick = () => showSlide(Number(btn.getAttribute('data-qg-idx')));
+    });
+    document.getElementById('bdsQgOpenMap')?.addEventListener('click', () => {
+      closeQg();
+      window.openInteractiveMapModal({ title, address, priceText, listingId });
+    });
+  };
+
+  // ==========================================================================
+  // 7. SCROLL REVEAL (XUẤT HIỆN DẦN KHI CUỘN HOẶC KHI CHUYỂN TRANG - STAGGERED 0.1s)
+  // ==========================================================================
+  let activeScrollObserver = null;
+  window.initScrollRevealCards = function (rootSelector = '#listings', opts = {}) {
+    ensureHelperStyles();
+    if (activeScrollObserver) {
+      activeScrollObserver.disconnect();
+      activeScrollObserver = null;
+    }
+    const root = typeof rootSelector === 'string' ? document.querySelector(rootSelector) : rootSelector;
+    if (!root) return;
+    const cards = Array.from(root.querySelectorAll('.bds-scroll-reveal'));
+    if (cards.length === 0) return;
+
+    // Khi chuyển trang phân trang: chạy fade-up nối tiếp từ trên xuống ngay lập tức
+    if (opts && opts.forceStagger) {
+      cards.forEach((el, idx) => {
+        const delayMs = Math.min(idx * 90, 560);
+        el.style.transitionDelay = delayMs + 'ms';
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => el.classList.add('bds-revealed'));
+        });
+        setTimeout(() => {
+          el.classList.remove('bds-scroll-reveal', 'bds-revealed');
+          el.style.transitionDelay = '';
+        }, 620 + delayMs);
+      });
+      return;
+    }
+
+    if (!('IntersectionObserver' in window)) {
+      cards.forEach(c => c.classList.remove('bds-scroll-reveal'));
+      return;
+    }
+
+    activeScrollObserver = new IntersectionObserver((entries) => {
+      const entering = entries.filter(e => e.isIntersecting).map(e => e.target);
+      entering.forEach((el, batchIdx) => {
+        activeScrollObserver.unobserve(el);
+        const delayMs = batchIdx * 100; // Nối tiếp nhau mỗi 0.1s
+        el.style.transitionDelay = delayMs + 'ms';
+        requestAnimationFrame(() => el.classList.add('bds-revealed'));
+        setTimeout(() => {
+          el.classList.remove('bds-scroll-reveal', 'bds-revealed');
+          el.style.transitionDelay = '';
+        }, 620 + delayMs);
+      });
+    }, { threshold: 0.06, rootMargin: '0px 0px -20px 0px' });
+
+    cards.forEach(c => activeScrollObserver.observe(c));
+  };
+
+  // ==========================================================================
+  // 8. BOTTOM NAVIGATION BAR: KÍNH MỜ + BADGE TIN ĐÃ LƯU + TIM NẢY + CHẤM TRƯỢT ACTIVE
+  // ==========================================================================
+  function readSavedCountFromStorage() {
+    try {
+      const t = localStorage.getItem('accessToken') || localStorage.getItem('token');
+      let key = 'fav_listings_guest';
+      if (t) {
+        const b64 = t.split('.')[1]?.replace(/-/g, '+').replace(/_/g, '/');
+        if (b64) {
+          const p = JSON.parse(decodeURIComponent(atob(b64).split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join('')));
+          const uid = p?.sub || p?.nameid || p?.email;
+          if (uid) key = 'fav_listings_' + uid;
+        }
+      }
+      const arr = JSON.parse(localStorage.getItem(key) || '[]');
+      return Array.isArray(arr) ? arr.length : 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  window.syncBottomNavSavedBadge = function (count) {
+    const num = typeof count === 'number' ? count : readSavedCountFromStorage();
+    const badge = document.getElementById('bdsNavSavedBadge');
+    if (!badge) return;
+    if (num > 0) {
+      badge.textContent = num > 99 ? '99+' : String(num);
+      badge.classList.remove('hidden');
+      badge.classList.remove('bds-badge-pop');
+      void badge.offsetWidth;
+      badge.classList.add('bds-badge-pop');
+    } else {
+      badge.textContent = '0';
+      badge.classList.add('hidden');
+    }
+  };
+
+  window.triggerBottomNavHeartPop = function (count) {
+    window.syncBottomNavSavedBadge(count);
+    const circle = document.getElementById('bdsNavSavedCircle');
+    const icon = document.getElementById('bdsNavSavedIcon');
+    [circle, icon].forEach(el => {
+      if (!el) return;
+      el.classList.remove('bds-nav-heartbeat');
+      void el.offsetWidth;
+      el.classList.add('bds-nav-heartbeat');
+    });
+  };
+
+  window.updateBottomNavActive = function (activeTab, animate = true) {
+    const inner = document.getElementById('bdsBottomNavInner');
+    const dot = document.getElementById('bdsBottomNavDot');
+    if (!inner) return;
+
+    const prevTab = inner.dataset.activeTab;
+    if (animate && prevTab && prevTab !== activeTab) {
+      try { sessionStorage.setItem('bds_nav_from_tab', prevTab); } catch {}
+    }
+    inner.dataset.activeTab = activeTab;
+    const items = inner.querySelectorAll('[data-nav-tab]');
+    let activeEl = null;
+
+    items.forEach(item => {
+      const tab = item.getAttribute('data-nav-tab');
+      const isAct = tab === activeTab;
+      const iconEl = item.querySelector('.bds-nav-icon');
+      const labelEl = item.querySelector('.bds-nav-label');
+      const circleEl = item.querySelector('#bdsNavSavedCircle');
+
+      if (tab === 'saved') {
+        item.classList.toggle('text-red-600', isAct);
+        item.classList.toggle('text-gray-500', !isAct);
+        if (labelEl) {
+          labelEl.classList.toggle('font-extrabold', isAct);
+          labelEl.classList.toggle('font-semibold', !isAct);
+        }
+        if (circleEl) {
+          circleEl.classList.toggle('bg-red-500', isAct);
+          circleEl.classList.toggle('text-white', isAct);
+          circleEl.classList.toggle('border-red-400', isAct);
+          circleEl.classList.toggle('bg-red-50', !isAct);
+          circleEl.classList.toggle('text-red-500', !isAct);
+          circleEl.classList.toggle('border-red-200', !isAct);
+        }
+        if (isAct && animate && circleEl) {
+          circleEl.classList.remove('bds-nav-heartbeat');
+          void circleEl.offsetWidth;
+          circleEl.classList.add('bds-nav-heartbeat');
+        }
+      } else {
+        item.classList.toggle('text-indigo-600', isAct);
+        item.classList.toggle('text-gray-500', !isAct);
+        if (labelEl) {
+          labelEl.classList.toggle('font-extrabold', isAct);
+          labelEl.classList.toggle('font-semibold', !isAct);
+        }
+        if (iconEl) {
+          iconEl.classList.remove('bds-nav-icon-bounce');
+          if (isAct && animate) {
+            void iconEl.offsetWidth;
+            iconEl.classList.add('bds-nav-icon-bounce');
+          } else {
+            iconEl.style.transform = isAct ? 'translateY(-1px)' : '';
+          }
+        }
+      }
+      if (isAct) activeEl = item;
+    });
+
+    if (dot && activeEl) {
+      const innerRect = inner.getBoundingClientRect();
+      const targetRect = activeEl.getBoundingClientRect();
+      const centerX = (targetRect.left - innerRect.left) + (targetRect.width / 2) - 2.5;
+      if (!animate) dot.style.transition = 'none';
+      dot.style.opacity = '1';
+      dot.style.background = activeTab === 'saved' ? '#ef4444' : '#4f46e5';
+      dot.style.boxShadow = activeTab === 'saved' ? '0 0 8px rgba(239,68,68,0.55)' : '0 0 8px rgba(79,70,229,0.5)';
+      dot.style.transform = `translateX(${Math.round(centerX)}px)`;
+      if (!animate) {
+        void dot.offsetWidth;
+        dot.style.transition = '';
+      }
+    }
+  };
+
+  window.initBottomNavBar = function (initialTab = 'explore') {
+    ensureHelperStyles();
+    window.syncBottomNavSavedBadge();
+    let fromTab = null;
+    try {
+      fromTab = sessionStorage.getItem('bds_nav_from_tab');
+      sessionStorage.removeItem('bds_nav_from_tab');
+    } catch {}
+
+    requestAnimationFrame(() => {
+      if (fromTab && fromTab !== initialTab) {
+        window.updateBottomNavActive(fromTab, false);
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => window.updateBottomNavActive(initialTab, true));
+        });
+      } else {
+        window.updateBottomNavActive(initialTab, false);
+      }
+    });
+
+    const inner = document.getElementById('bdsBottomNavInner');
+    if (inner && !inner.__bdsResizeBound) {
+      inner.__bdsResizeBound = true;
+      window.addEventListener('resize', () => {
+        const cur = inner.dataset.activeTab || initialTab;
+        window.updateBottomNavActive(cur, false);
+      });
+    }
+  };
+
+  // ==========================================================================
+  // 10. CONFETTI (PHÁO GIẤY NHẸ KHI ĐĂNG TIN / NÂNG VIP / THANH TOÁN THÀNH CÔNG)
+  // ==========================================================================
+  window.fireCelebrationConfetti = function (theme = 'vip') {
+    const colors = theme === 'vip'
+      ? ['#f59e0b', '#fbbf24', '#ef4444', '#6366f1', '#10b981']
+      : ['#6366f1', '#3b82f6', '#10b981', '#f59e0b', '#ec4899'];
+
+    if (typeof window.confetti === 'function') {
+      try {
+        window.confetti({
+          particleCount: 75,
+          spread: 72,
+          origin: { y: 0.62 },
+          colors
+        });
+        setTimeout(() => {
+          window.confetti({
+            particleCount: 42,
+            angle: 60,
+            spread: 55,
+            origin: { x: 0.08, y: 0.68 },
+            colors
+          });
+          window.confetti({
+            particleCount: 42,
+            angle: 120,
+            spread: 55,
+            origin: { x: 0.92, y: 0.68 },
+            colors
+          });
+        }, 210);
+      } catch {}
+    }
   };
 })();

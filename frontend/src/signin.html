@@ -5,71 +5,114 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Đăng nhập - Hệ Thống Bất Động Sản</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@400,0" rel="stylesheet"/>
   <style>
     body {
       font-family: 'Be Vietnam Pro','Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+    }
+    /* Ảnh nền phóng to nhẹ + chuyển động zoom chậm (Ken Burns) neo đáy để che sạch phần chữ mép trên */
+    @keyframes authKenBurns {
+      0% { transform: scale(1.20) translate3d(0%, 0%, 0); }
+      50% { transform: scale(1.28) translate3d(-0.8%, 0%, 0); }
+      100% { transform: scale(1.20) translate3d(0%, 0%, 0); }
+    }
+    .auth-bg-layer {
       background-image: url('images/login-bg.jpg');
       background-size: cover;
-      background-position: center;
+      background-position: center 92%;
       background-repeat: no-repeat;
-      background-attachment: fixed;
+      transform-origin: center 95%;
+      animation: authKenBurns 22s ease-in-out infinite;
+      will-change: transform;
+    }
+    @keyframes authCardFadeIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .auth-card-enter {
+      animation: authCardFadeIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes authCardShake {
+      0%, 100% { transform: translateX(0); }
+      15% { transform: translateX(-9px); }
+      30% { transform: translateX(8px); }
+      45% { transform: translateX(-6px); }
+      60% { transform: translateX(5px); }
+      75% { transform: translateX(-3px); }
+    }
+    .auth-card-shake {
+      animation: authCardShake 0.44s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+    @keyframes authInputErrorFlash {
+      0% { border-color: #ef4444; box-shadow: 0 0 0 5px rgba(239, 68, 68, 0.22); }
+      100% { border-color: #fca5a5; box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .auth-input-error {
+      animation: authInputErrorFlash 0.65s ease-out;
     }
   </style>
 </head>
-<body class="min-h-screen flex items-center justify-center p-4 relative">
-  <!-- Lớp phủ làm dịu nền & làm mờ nhẹ để nổi bật form -->
-  <div class="absolute inset-0 bg-gradient-to-tr from-black/60 via-black/40 to-indigo-950/40 backdrop-blur-[2px]"></div>
+<body class="min-h-screen flex items-center justify-center p-4 relative overflow-x-hidden">
+  <!-- Ảnh nền Ken Burns giữ nguyên che sạch phần chữ mép trên -->
+  <div class="fixed inset-0 overflow-hidden pointer-events-none z-0">
+    <div class="auth-bg-layer w-full h-full"></div>
+    <div class="absolute inset-0 bg-gradient-to-tr from-black/60 via-black/40 to-indigo-950/40 backdrop-blur-[2px]"></div>
+  </div>
 
-  <div class="relative z-10 w-full max-w-md">
+  <div class="auth-card-enter relative z-10 w-full max-w-md">
     <!-- Thông báo nếu đang có phiên đăng nhập cũ -->
     <div id="alreadyLoggedInBanner" class="hidden mb-4 p-3 bg-indigo-50/90 border border-indigo-200 rounded-2xl flex items-center justify-between text-xs">
       <span class="text-indigo-900 font-medium">Bạn đã đăng nhập phiên trước đó</span>
       <div class="flex items-center gap-2">
         <a href="home_property_search.html" class="px-2.5 py-1 bg-indigo-600 text-white rounded-lg font-bold hover:bg-indigo-700">Vào trang chủ ↗</a>
-        <button type="button" onclick="clearOldSession()" class="text-gray-500 hover:text-red-500 font-semibold underline">Đăng xuất</button>
+        <button type="button" onclick="clearOldSession()" class="text-gray-500 hover:text-red-500 font-semibold underline cursor-pointer">Đăng xuất</button>
       </div>
     </div>
 
-    <!-- Khung đăng nhập Glassmorphism cao cấp -->
-    <div class="bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl p-8 sm:p-10 border border-white/50">
+    <!-- Khung đăng nhập Glassmorphism nguyên bản -->
+    <div id="authCardFrame" class="bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl p-8 sm:p-10 border border-white/50">
       <div class="text-center mb-7">
         <div class="w-16 h-16 bg-gradient-to-tr from-indigo-600 to-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-indigo-500/30">
           <span class="material-symbols-outlined text-white text-3xl">real_estate_agent</span>
         </div>
         <h1 class="text-2xl font-black text-gray-900 tracking-tight">Bất Động Sản</h1>
-        <p class="text-xs text-gray-500 mt-1 font-medium">Đăng nhập để khám phá & đăng tin bất động sản</p>
+        <p class="text-xs text-gray-500 mt-1 font-medium">Đăng nhập để khám phá &amp; đăng tin bất động sản</p>
       </div>
 
-      <form id="loginForm" class="space-y-4">
+      <form id="loginForm" novalidate class="space-y-4">
         <div>
-          <label class="block text-xs font-bold text-gray-700 uppercase mb-1.5">Email tài khoản</label>
+          <label for="email" class="block text-xs font-bold text-gray-700 uppercase mb-1.5">Email tài khoản</label>
           <div class="relative">
-            <span class="material-symbols-outlined absolute left-3.5 top-3 text-gray-400 text-lg">mail</span>
-            <input type="email" id="email" required placeholder="nhapemail@batdongsan.vn"
+            <span class="material-symbols-outlined absolute left-3.5 top-3 text-gray-400 text-lg pointer-events-none">mail</span>
+            <input type="email" id="email" placeholder="nhapemail@batdongsan.vn" oninput="clearFieldHint('email')"
               class="w-full pl-10 pr-4 py-3 bg-gray-50/80 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-indigo-500 focus:bg-white focus:border-transparent outline-none transition text-sm font-medium"/>
           </div>
+          <p id="email-hint" class="hidden mt-1 pl-1 text-[11px] font-medium text-rose-600"></p>
         </div>
 
         <div>
           <div class="flex items-center justify-between mb-1.5">
-            <label class="block text-xs font-bold text-gray-700 uppercase">Mật khẩu</label>
+            <label for="password" class="block text-xs font-bold text-gray-700 uppercase">Mật khẩu</label>
             <span class="text-[11px] text-gray-400">(Mặc định: 123456)</span>
           </div>
           <div class="relative">
-            <span class="material-symbols-outlined absolute left-3.5 top-3 text-gray-400 text-lg">lock</span>
-            <input type="password" id="password" required placeholder="••••••••"
-              class="w-full pl-10 pr-4 py-3 bg-gray-50/80 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-indigo-500 focus:bg-white focus:border-transparent outline-none transition text-sm font-medium"/>
+            <span class="material-symbols-outlined absolute left-3.5 top-3 text-gray-400 text-lg pointer-events-none">lock</span>
+            <input type="password" id="password" placeholder="••••••••" oninput="clearFieldHint('password')"
+              class="w-full pl-10 pr-11 py-3 bg-gray-50/80 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-indigo-500 focus:bg-white focus:border-transparent outline-none transition text-sm font-medium"/>
+            <button type="button" onclick="toggleInputPassword('password', this)" class="absolute right-3 top-2.5 w-7 h-7 rounded-lg text-gray-400 hover:text-indigo-600 flex items-center justify-center cursor-pointer" title="Hiện / Ẩn mật khẩu">
+              <span class="material-symbols-outlined text-[18px]">visibility</span>
+            </button>
           </div>
+          <p id="password-hint" class="hidden mt-1 pl-1 text-[11px] font-medium text-rose-600"></p>
         </div>
 
         <div id="error-msg" class="text-red-500 text-xs font-semibold bg-red-50 p-2.5 rounded-xl border border-red-200 hidden"></div>
 
         <button type="submit" id="login-btn"
-          class="w-full py-3.5 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white font-bold rounded-2xl shadow-lg shadow-indigo-500/25 transition-all text-sm flex items-center justify-center gap-1.5">
+          class="group w-full py-3.5 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 active:scale-[0.98] text-white font-bold rounded-2xl shadow-lg shadow-indigo-500/25 transition-all text-sm flex items-center justify-center gap-1.5 cursor-pointer">
           <span>Đăng nhập ngay</span>
-          <span class="material-symbols-outlined text-sm">arrow_forward</span>
+          <span class="material-symbols-outlined text-sm transition-transform duration-200 group-hover:translate-x-1">arrow_forward</span>
         </button>
       </form>
 
@@ -77,22 +120,22 @@
       <div class="mt-6 pt-5 border-t border-gray-100">
         <span class="text-[11px] font-bold text-gray-400 uppercase tracking-wider block mb-2 text-center">Tài khoản đăng nhập nhanh (Pass: 123456):</span>
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px]">
-          <button type="button" onclick="fillAccount('admin@batdongsan.vn')" class="py-1.5 px-2 bg-amber-50 hover:bg-amber-100 text-amber-900 rounded-lg font-bold border border-amber-200 truncate">
+          <button type="button" onclick="fillAccount('admin@batdongsan.vn')" class="py-1.5 px-2 bg-amber-50 hover:bg-amber-100 active:scale-95 text-amber-900 rounded-lg font-bold border border-amber-200 truncate transition-all cursor-pointer">
             🛡️ Admin
           </button>
-          <button type="button" onclick="fillAccount('seller@batdongsan.vn')" class="py-1.5 px-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 rounded-lg font-bold border border-emerald-200 truncate">
+          <button type="button" onclick="fillAccount('seller@batdongsan.vn')" class="py-1.5 px-2 bg-emerald-50 hover:bg-emerald-100 active:scale-95 text-emerald-900 rounded-lg font-bold border border-emerald-200 truncate transition-all cursor-pointer">
             🏠 Người bán
           </button>
-          <button type="button" onclick="fillAccount('agent@batdongsan.vn')" class="py-1.5 px-2 bg-purple-50 hover:bg-purple-100 text-purple-900 rounded-lg font-bold border border-purple-200 truncate">
+          <button type="button" onclick="fillAccount('agent@batdongsan.vn')" class="py-1.5 px-2 bg-purple-50 hover:bg-purple-100 active:scale-95 text-purple-900 rounded-lg font-bold border border-purple-200 truncate transition-all cursor-pointer">
             👔 Môi giới
           </button>
-          <button type="button" onclick="fillAccount('buyer@batdongsan.vn')" class="py-1.5 px-2 bg-blue-50 hover:bg-blue-100 text-blue-900 rounded-lg font-bold border border-blue-200 truncate">
+          <button type="button" onclick="fillAccount('buyer@batdongsan.vn')" class="py-1.5 px-2 bg-blue-50 hover:bg-blue-100 active:scale-95 text-blue-900 rounded-lg font-bold border border-blue-200 truncate transition-all cursor-pointer">
             🛒 Người mua
           </button>
-          <button type="button" onclick="fillAccount('tenant@batdongsan.vn')" class="py-1.5 px-2 bg-cyan-50 hover:bg-cyan-100 text-cyan-900 rounded-lg font-bold border border-cyan-200 truncate">
+          <button type="button" onclick="fillAccount('tenant@batdongsan.vn')" class="py-1.5 px-2 bg-cyan-50 hover:bg-cyan-100 active:scale-95 text-cyan-900 rounded-lg font-bold border border-cyan-200 truncate transition-all cursor-pointer">
             🔑 Người thuê
           </button>
-          <button type="button" onclick="fillAccount('landlord@batdongsan.vn')" class="py-1.5 px-2 bg-rose-50 hover:bg-rose-100 text-rose-900 rounded-lg font-bold border border-rose-200 truncate">
+          <button type="button" onclick="fillAccount('landlord@batdongsan.vn')" class="py-1.5 px-2 bg-rose-50 hover:bg-rose-100 active:scale-95 text-rose-900 rounded-lg font-bold border border-rose-200 truncate transition-all cursor-pointer">
             🏢 Cho thuê
           </button>
         </div>
@@ -105,7 +148,7 @@
 
     <!-- Bản quyền chân trang -->
     <div class="text-center mt-4 text-xs text-white/80 font-medium">
-      Hệ Thống Mua Bán & Cho Thuê Bất Động Sản © 2026
+      Hệ Thống Mua Bán &amp; Cho Thuê Bất Động Sản © 2026
     </div>
   </div>
 
@@ -118,36 +161,117 @@
 
     function clearOldSession() {
       localStorage.removeItem('accessToken');
+      localStorage.removeItem('token');
       const banner = document.getElementById('alreadyLoggedInBanner');
       if (banner) banner.classList.add('hidden');
     }
 
+    function toggleInputPassword(inputId, btn) {
+      const input = document.getElementById(inputId);
+      const icon = btn?.querySelector('.material-symbols-outlined');
+      if (!input) return;
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      if (icon) icon.textContent = show ? 'visibility_off' : 'visibility';
+    }
+
+    function triggerCardShake() {
+      const card = document.getElementById('authCardFrame');
+      if (!card) return;
+      card.classList.remove('auth-card-shake');
+      void card.offsetWidth;
+      card.classList.add('auth-card-shake');
+    }
+
+    function showFieldHint(fieldId, msg) {
+      const input = document.getElementById(fieldId);
+      const hint = document.getElementById(fieldId + '-hint');
+      if (hint) {
+        hint.textContent = msg;
+        hint.classList.remove('hidden');
+      }
+      if (input) {
+        input.classList.add('border-rose-400');
+        input.classList.remove('auth-input-error');
+        void input.offsetWidth;
+        input.classList.add('auth-input-error');
+      }
+    }
+
+    function clearFieldHint(fieldId) {
+      const input = document.getElementById(fieldId);
+      const hint = document.getElementById(fieldId + '-hint');
+      if (hint) {
+        hint.textContent = '';
+        hint.classList.add('hidden');
+      }
+      if (input) input.classList.remove('border-rose-400', 'auth-input-error');
+    }
+
     function fillAccount(email) {
-      document.getElementById('email').value = email;
-      document.getElementById('password').value = '123456';
+      const emailEl = document.getElementById('email');
+      const passEl = document.getElementById('password');
+      const errDiv = document.getElementById('error-msg');
+      if (errDiv) errDiv.classList.add('hidden');
+
+      emailEl.value = email;
+      passEl.value = '123456';
+      clearFieldHint('email');
+      clearFieldHint('password');
     }
 
     document.getElementById('loginForm').addEventListener('submit', async e => {
       e.preventDefault();
       const btn = document.getElementById('login-btn');
       const errDiv = document.getElementById('error-msg');
-      btn.innerHTML = '<span class="material-symbols-outlined text-sm animate-spin">sync</span> Đang xác thực...';
-      btn.disabled = true;
+      const emailEl = document.getElementById('email');
+      const passEl = document.getElementById('password');
+      const emailVal = emailEl.value.trim();
+      const passVal = passEl.value;
+
+      clearFieldHint('email');
+      clearFieldHint('password');
       errDiv.classList.add('hidden');
+
+      let hasFieldErr = false;
+      if (!emailVal) {
+        showFieldHint('email', 'Vui lòng nhập email');
+        hasFieldErr = true;
+      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
+        showFieldHint('email', 'Email chưa đúng định dạng (VD: ten@batdongsan.vn)');
+        hasFieldErr = true;
+      }
+      if (!passVal) {
+        showFieldHint('password', 'Vui lòng nhập mật khẩu');
+        hasFieldErr = true;
+      }
+      if (hasFieldErr) {
+        triggerCardShake();
+        return;
+      }
+
+      btn.innerHTML = '<span class="w-4 h-4 border-2 border-white/35 border-t-white rounded-full animate-spin"></span><span>Đang xác thực...</span>';
+      btn.disabled = true;
 
       try {
         const res = await fetch('/api/auth/login', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            email: document.getElementById('email').value.trim(),
-            password: document.getElementById('password').value
+            email: emailEl.value.trim(),
+            password: passEl.value
           })
         });
         const data = await res.json();
         if (!res.ok) {
           errDiv.textContent = data.message || 'Email hoặc mật khẩu không đúng';
           errDiv.classList.remove('hidden');
+          triggerCardShake();
+          [emailEl, passEl].forEach(el => {
+            el.classList.remove('auth-input-error');
+            void el.offsetWidth;
+            el.classList.add('auth-input-error');
+          });
           return;
         }
         localStorage.setItem('accessToken', data.accessToken);
@@ -156,8 +280,9 @@
       } catch (err) {
         errDiv.textContent = 'Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại backend!';
         errDiv.classList.remove('hidden');
+        triggerCardShake();
       } finally {
-        btn.innerHTML = '<span>Đăng nhập ngay</span><span class="material-symbols-outlined text-sm">arrow_forward</span>';
+        btn.innerHTML = '<span>Đăng nhập ngay</span><span class="material-symbols-outlined text-sm transition-transform duration-200 group-hover:translate-x-1">arrow_forward</span>';
         btn.disabled = false;
       }
     });

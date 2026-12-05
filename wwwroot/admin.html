@@ -11,8 +11,93 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@400,0" rel="stylesheet"/>
-  <style>html{scroll-behavior:smooth;}body{font-family:'Be Vietnam Pro','Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;}</style>
-  <script src="js/ui_helpers.js?v=20261205"></script>
+  <style>
+    html{scroll-behavior:smooth;}
+    body{font-family:'Be Vietnam Pro','Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;}
+    @keyframes adminFadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes adminBtnShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-4px); }
+      40% { transform: translateX(4px); }
+      60% { transform: translateX(-3px); }
+      80% { transform: translateX(3px); }
+    }
+    @keyframes adminPendingBarPulse {
+      0%, 100% { opacity: 1; box-shadow: 0 0 12px rgba(244, 63, 94, 0.55); }
+      50% { opacity: 0.35; box-shadow: 0 0 2px rgba(244, 63, 94, 0.15); }
+    }
+    @keyframes adminKycStampSlam {
+      0% { opacity: 0; transform: scale(2.6) rotate(-19deg); }
+      55% { opacity: 1; transform: scale(0.92) rotate(-10deg); }
+      78% { transform: scale(1.04) rotate(-11.5deg); }
+      100% { opacity: 1; transform: scale(1) rotate(-11deg); }
+    }
+    .admin-stagger-item {
+      opacity: 0;
+      animation: adminFadeUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .admin-btn-shake {
+      animation: adminBtnShake 0.36s ease-in-out;
+    }
+    .admin-pending-report-pulse {
+      position: relative;
+      overflow: hidden;
+      padding-left: 1.25rem !important;
+    }
+    .admin-pending-report-pulse::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: #f43f5e;
+      animation: adminPendingBarPulse 1.9s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .admin-card-muted {
+      filter: grayscale(72%) !important;
+      opacity: 0.66 !important;
+      transform: scale(0.992);
+      transition: filter 0.45s ease, opacity 0.45s ease, transform 0.35s ease, border-color 0.35s ease !important;
+    }
+    .admin-kyc-stamp-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      background: rgba(236, 253, 245, 0.62);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .admin-kyc-stamp-seal {
+      padding: 12px 26px;
+      border: 4px double #059669;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.94);
+      color: #047857;
+      font-weight: 900;
+      font-size: 20px;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      box-shadow: 0 12px 30px rgba(5, 150, 105, 0.25);
+      animation: adminKycStampSlam 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .admin-user-row {
+      transition: background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .admin-user-row:hover {
+      background-color: rgba(238, 242, 255, 0.85) !important;
+      box-shadow: inset 3px 0 0 #4f46e5;
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="js/ui_helpers.js?v=20261205e"></script>
 </head>
 <body class="bg-gray-100 min-h-screen pb-20 text-gray-800">
   <!-- Header -->
@@ -41,7 +126,7 @@
   <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 sm:mt-6">
     <!-- Thống kê nhanh 5 cột: Doanh thu, Tin chờ duyệt, Tin đã duyệt, Báo cáo vi phạm, Admin -->
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 mb-6">
-      <div class="bg-gradient-to-br from-indigo-600 to-blue-700 p-5 rounded-2xl shadow-sm text-white col-span-2 sm:col-span-1">
+      <div onclick="switchAdminTab('articles')" title="Bấm để xem biểu đồ doanh thu gói VIP" class="bg-gradient-to-br from-indigo-600 to-blue-700 p-5 rounded-2xl shadow-sm text-white col-span-2 sm:col-span-1 cursor-pointer hover:shadow-md hover:-translate-y-0.5 transition-all">
         <div class="flex items-center justify-between">
           <span class="text-xs font-black uppercase text-indigo-100">Tổng thu gói tin</span>
           <span class="material-symbols-outlined text-white">payments</span>
@@ -204,19 +289,19 @@
         </button>
       </div>
 
-      <!-- Bảng danh sách người dùng -->
-      <div class="overflow-x-auto rounded-xl border border-gray-100 mb-6">
-        <table class="w-full text-left text-xs">
-          <thead class="bg-gray-50 text-gray-600 font-bold uppercase text-[11px] border-b">
+      <!-- Bảng danh sách người dùng (Căn thẳng 1 hàng sắc nét, không bị gãy chữ) -->
+      <div class="overflow-x-auto rounded-xl border border-gray-200 mb-6">
+        <table class="w-full min-w-[900px] text-left text-xs border-collapse">
+          <thead class="bg-gray-50 text-gray-600 font-bold uppercase text-[11px] border-b border-gray-200">
             <tr>
-              <th class="py-3 px-4">ID</th>
-              <th class="py-3 px-4">Họ và tên</th>
-              <th class="py-3 px-4">Email</th>
-              <th class="py-3 px-4">Vai trò</th>
-              <th class="py-3 px-4">Gói hội viên</th>
-              <th class="py-3 px-4">Lượt đẩy tin</th>
-              <th class="py-3 px-4">Trạng thái</th>
-              <th class="py-3 px-4">Ngày đăng ký</th>
+              <th class="py-3.5 px-4 whitespace-nowrap w-16">ID</th>
+              <th class="py-3.5 px-4 whitespace-nowrap">Họ và tên</th>
+              <th class="py-3.5 px-4 whitespace-nowrap">Email</th>
+              <th class="py-3.5 px-4 whitespace-nowrap text-center">Vai trò</th>
+              <th class="py-3.5 px-4 whitespace-nowrap">Gói hội viên</th>
+              <th class="py-3.5 px-4 whitespace-nowrap text-center">Lượt đẩy tin</th>
+              <th class="py-3.5 px-4 whitespace-nowrap text-center">Trạng thái</th>
+              <th class="py-3.5 px-4 whitespace-nowrap text-right">Ngày đăng ký</th>
             </tr>
           </thead>
           <tbody id="usersTableBody" class="divide-y divide-gray-100">
@@ -336,6 +421,41 @@
           </div>
         </div>
 
+        <!-- BIỂU ĐỒ ĐỘNG DOANH THU GÓI VIP (ANIMATED CHARTS — VẼ TỪ TRÁI SANG PHẢI) -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+          <div class="p-4 bg-white rounded-2xl border border-gray-200 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="text-xs font-black text-gray-800 uppercase flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-indigo-600 text-sm">bar_chart</span>
+                  Biểu đồ Doanh thu &amp; Lượt mua Gói VIP
+                </h3>
+                <p class="text-[11px] text-gray-400">Cột doanh thu (VNĐ) &amp; đường lượt kích hoạt theo từng gói</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100 text-[10px] font-bold">Live</span>
+            </div>
+            <div class="relative h-[240px] w-full">
+              <canvas id="adminRevenuePkgChart"></canvas>
+            </div>
+          </div>
+
+          <div class="p-4 bg-white rounded-2xl border border-gray-200 shadow-sm">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="text-xs font-black text-gray-800 uppercase flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-emerald-600 text-sm">show_chart</span>
+                  Xu hướng Doanh thu Gói VIP theo thời gian
+                </h3>
+                <p class="text-[11px] text-gray-400">Đường doanh thu lũy tiến vẽ động từ trái sang phải</p>
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100 text-[10px] font-bold">Tăng trưởng</span>
+            </div>
+            <div class="relative h-[240px] w-full">
+              <canvas id="adminRevenueTrendChart"></canvas>
+            </div>
+          </div>
+        </div>
+
         <!-- PHÂN HỆ 1: DOANH SỐ GÓI HỘI VIÊN THEO THÁNG (MÔI GIỚI) -->
         <div class="mb-4">
           <div class="text-xs font-bold text-gray-700 uppercase mb-2 flex items-center gap-1.5">
@@ -426,17 +546,17 @@
           <span class="material-symbols-outlined text-indigo-600 text-sm">receipt_long</span> Lịch sử Giao dịch Thanh toán Gói dịch vụ
         </h3>
         <div class="overflow-x-auto rounded-xl border border-gray-100">
-          <table class="w-full text-left text-xs">
+          <table class="w-full min-w-[920px] text-left text-xs">
             <thead class="bg-gray-50 text-gray-600 font-bold uppercase text-[11px] border-b">
               <tr>
-                <th class="py-3 px-4">Mã giao dịch</th>
-                <th class="py-3 px-4">Người thanh toán</th>
-                <th class="py-3 px-4">Gói dịch vụ</th>
-                <th class="py-3 px-4">Số tiền</th>
-                <th class="py-3 px-4">Cổng thanh toán</th>
-                <th class="py-3 px-4">Thời gian</th>
-                <th class="py-3 px-4">Trạng thái</th>
-                <th class="py-3 px-4 text-right">Hóa đơn</th>
+                <th class="py-3 px-4 whitespace-nowrap">Mã giao dịch</th>
+                <th class="py-3 px-4 whitespace-nowrap">Người thanh toán</th>
+                <th class="py-3 px-4 whitespace-nowrap">Gói dịch vụ</th>
+                <th class="py-3 px-4 whitespace-nowrap text-right">Số tiền</th>
+                <th class="py-3 px-4 whitespace-nowrap text-center">Cổng thanh toán</th>
+                <th class="py-3 px-4 whitespace-nowrap">Thời gian</th>
+                <th class="py-3 px-4 whitespace-nowrap text-center">Trạng thái</th>
+                <th class="py-3 px-4 whitespace-nowrap text-right">Hóa đơn</th>
               </tr>
             </thead>
             <tbody id="transactionsTableBody" class="divide-y divide-gray-100">
@@ -522,6 +642,41 @@
         </div>
       </div>
 
+      <!-- BIỂU ĐỒ ĐỘNG LƯỢT XEM TIN & PHÂN BỔ LOẠI HÌNH (ANIMATED CHARTS — VẼ TỪ TRÁI SANG PHẢI) -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+        <div class="p-5 bg-white rounded-2xl border border-gray-200 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-xs font-black text-gray-800 uppercase flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-rose-600 text-sm">visibility</span>
+                Thống kê Lượt xem Tin BĐS Nổi Bật (Top 8)
+              </h3>
+              <p class="text-[11px] text-gray-400">Cột lượt xem thực tế &amp; đường xu hướng chạy từ trái sang phải</p>
+            </div>
+            <span id="trendTotalViewsBadge" class="px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-100 text-[10px] font-black">0 lượt xem</span>
+          </div>
+          <div class="relative h-[250px] w-full">
+            <canvas id="adminViewsTrendChart"></canvas>
+          </div>
+        </div>
+
+        <div class="p-5 bg-white rounded-2xl border border-gray-200 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-xs font-black text-gray-800 uppercase flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-indigo-600 text-sm">stacked_bar_chart</span>
+                Cơ cấu Mua bán / Cho thuê &amp; Thị phần (%)
+              </h3>
+              <p class="text-[11px] text-gray-400">So sánh số lượng tin theo phân khúc &amp; đường thị phần</p>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100 text-[10px] font-black">Phân khúc</span>
+          </div>
+          <div class="relative h-[250px] w-full">
+            <canvas id="adminTrendsComboChart"></canvas>
+          </div>
+        </div>
+      </div>
+
       <!-- Khối Biểu đồ Trực quan Thanh % Thị Phần -->
       <div class="mb-6 p-5 bg-gray-50/70 rounded-2xl border border-gray-200">
         <h3 class="text-xs font-bold text-gray-700 uppercase mb-4 flex items-center gap-1.5">
@@ -540,20 +695,20 @@
           Bảng số liệu chi tiết toàn diện (Backend Dashboard Data)
         </h3>
         <div class="overflow-x-auto rounded-xl border border-gray-200">
-          <table class="w-full text-xs text-left text-gray-600">
+          <table class="w-full min-w-[960px] text-xs text-left text-gray-600">
             <thead class="bg-gray-100 text-gray-800 uppercase font-black text-[11px] border-b">
               <tr>
-                <th class="py-3 px-4">Loại hình BĐS</th>
-                <th class="py-3 px-3 text-center">Số lượng</th>
-                <th class="py-3 px-3 text-center">Thị phần (%)</th>
-                <th class="py-3 px-3 text-center">Mua bán</th>
-                <th class="py-3 px-3 text-center">Cho thuê</th>
-                <th class="py-3 px-3 text-center">Đã duyệt</th>
-                <th class="py-3 px-3 text-center">Chờ duyệt</th>
-                <th class="py-3 px-4 text-right">Giá TB Bán</th>
-                <th class="py-3 px-4 text-right">Giá TB Thuê</th>
-                <th class="py-3 px-3 text-center">DT Trung bình</th>
-                <th class="py-3 px-4 text-center">Đánh giá xu hướng</th>
+                <th class="py-3 px-4 whitespace-nowrap">Loại hình BĐS</th>
+                <th class="py-3 px-3 whitespace-nowrap text-center">Số lượng</th>
+                <th class="py-3 px-3 whitespace-nowrap text-center">Thị phần (%)</th>
+                <th class="py-3 px-3 whitespace-nowrap text-center">Mua bán</th>
+                <th class="py-3 px-3 whitespace-nowrap text-center">Cho thuê</th>
+                <th class="py-3 px-3 whitespace-nowrap text-center">Đã duyệt</th>
+                <th class="py-3 px-3 whitespace-nowrap text-center">Chờ duyệt</th>
+                <th class="py-3 px-4 whitespace-nowrap text-right">Giá TB Bán</th>
+                <th class="py-3 px-4 whitespace-nowrap text-right">Giá TB Thuê</th>
+                <th class="py-3 px-3 whitespace-nowrap text-center">DT Trung bình</th>
+                <th class="py-3 px-4 whitespace-nowrap text-center">Đánh giá xu hướng</th>
               </tr>
             </thead>
             <tbody id="trendDetailTableBody" class="divide-y divide-gray-100 bg-white">
@@ -724,7 +879,7 @@
         `;
         return;
       }
-      container.innerHTML = filtered.map(l => {
+      container.innerHTML = filtered.map((l, idx) => {
         const isSched = Boolean(l.scheduledAt && new Date(l.scheduledAt) > now);
         const safeTitleEncoded = encodeURIComponent(l.title || '');
         const ownerLinkHtml = (l.ownerId && !(l.ownerRole || '').includes('Admin'))
@@ -734,7 +889,7 @@
           ? (l.expiresAt ? `${l.displayDays} ngày (đến ${new Date(l.expiresAt).toLocaleString('vi-VN')})` : `${l.displayDays} ngày`)
           : '♾️ Vĩnh viễn';
         return `
-          <div class="border border-gray-200 rounded-xl p-4 hover:border-indigo-300 transition-all flex flex-col md:flex-row gap-4 items-start bg-gray-50/50">
+          <div class="admin-stagger-item border border-gray-200 rounded-xl p-4 hover:border-indigo-300 hover:shadow-sm transition-all flex flex-col md:flex-row gap-4 items-start bg-gray-50/50" style="animation-delay: ${Math.min(idx * 55, 440)}ms;">
             <div class="w-full md:w-44 h-32 bg-gray-200 rounded-lg overflow-hidden shrink-0 relative">
               ${l.imageUrls && l.imageUrls.trim() ? `<img src="${l.imageUrls.split(',')[0].trim()}" loading="lazy" decoding="async" class="w-full h-full object-cover" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=500&q=75';"/>` : `<img src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=500&q=75" loading="lazy" decoding="async" class="w-full h-full object-cover" alt="Ảnh BĐS"/>`}
             </div>
@@ -791,8 +946,12 @@
         const data = await res.json();
         adminPendingCache = Array.isArray(data) ? data : [];
 
-        // Cập nhật thống kê
-        document.getElementById('stat-pending').textContent = adminPendingCache.length;
+        // Cập nhật thống kê với hiệu ứng Count-up mượt
+        if (typeof window.animateCountUp === 'function') {
+          window.animateCountUp(document.getElementById('stat-pending'), adminPendingCache.length);
+        } else {
+          document.getElementById('stat-pending').textContent = adminPendingCache.length;
+        }
         if (document.getElementById('tabCountPending')) {
           document.getElementById('tabCountPending').textContent = adminPendingCache.length;
         }
@@ -802,7 +961,11 @@
           .then(r => r.ok ? r.json() : [])
           .then(arr => {
             const cnt = Array.isArray(arr) ? arr.length : 0;
-            document.getElementById('stat-approved').textContent = cnt;
+            if (typeof window.animateCountUp === 'function') {
+              window.animateCountUp(document.getElementById('stat-approved'), cnt);
+            } else {
+              document.getElementById('stat-approved').textContent = cnt;
+            }
             if (document.getElementById('tabCountApproved')) {
               document.getElementById('tabCountApproved').textContent = cnt;
             }
@@ -950,21 +1113,691 @@
       }
     }
 
+    // Quản lý các instance Chart.js để hủy & vẽ lại hiệu ứng chạy từ trái sang phải mượt mà
+    window._adminCharts = window._adminCharts || {};
+
+    function destroyAdminChart(key) {
+      if (window._adminCharts && window._adminCharts[key]) {
+        try {
+          const canvas = window._adminCharts[key].canvas;
+          if (canvas && canvas.parentNode) {
+            canvas.parentNode.querySelectorAll('.admin-chart-tooltip').forEach(el => el.remove());
+          }
+          window._adminCharts[key].destroy();
+        } catch (_) {}
+        delete window._adminCharts[key];
+      }
+    }
+
+    // Legend thống nhất cho tất cả biểu đồ: khoảng cách thoáng giữa chấm tròn màu và chữ
+    function getAdminChartLegend() {
+      return {
+        position: 'bottom',
+        labels: {
+          usePointStyle: true,
+          pointStyle: 'circle',
+          boxWidth: 18,
+          boxHeight: 8,
+          padding: 20,
+          color: '#334155',
+          font: { size: 11, weight: '700' },
+          generateLabels(chart) {
+            const base = window.Chart.defaults.plugins.legend.labels.generateLabels(chart);
+            return base.map(item => ({
+              ...item,
+              text: ' ' + String(item.text || '').trim()
+            }));
+          }
+        }
+      };
+    }
+
+    // HTML External Tooltip: nền tối đặc (rgba(15,23,42,0.96)), không xuyên thấu, max-width + tự xuống dòng
+    function adminExternalTooltipHandler(context) {
+      const { chart, tooltip } = context;
+      const parent = chart.canvas && chart.canvas.parentNode;
+      if (!parent) return;
+
+      let tooltipEl = parent.querySelector('.admin-chart-tooltip');
+      if (!tooltipEl) {
+        tooltipEl = document.createElement('div');
+        tooltipEl.className = 'admin-chart-tooltip';
+        tooltipEl.style.cssText = [
+          'position:absolute',
+          'z-index:45',
+          'pointer-events:none',
+          'background:rgba(15, 23, 42, 0.96)',
+          'color:#f8fafc',
+          'border:1px solid rgba(148, 163, 184, 0.30)',
+          'border-radius:12px',
+          'padding:10px 12px',
+          'box-shadow:0 16px 36px -8px rgba(15, 23, 42, 0.50), 0 4px 12px rgba(0,0,0,0.22)',
+          'max-width:265px',
+          'min-width:160px',
+          'font-size:11px',
+          'line-height:1.45',
+          'white-space:normal',
+          'word-break:break-word',
+          'opacity:0',
+          'visibility:hidden',
+          'transition:opacity 0.14s ease, left 0.12s ease, top 0.12s ease'
+        ].join(';');
+        parent.appendChild(tooltipEl);
+      }
+
+      if (tooltip.opacity === 0) {
+        tooltipEl.style.opacity = '0';
+        tooltipEl.style.visibility = 'hidden';
+        return;
+      }
+
+      const escTip = (s) => String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+
+      const titleLines = tooltip.title || [];
+      const bodyLines = (tooltip.body || []).map(b => b.lines);
+
+      let html = '';
+      if (titleLines.length > 0) {
+        html += `<div style="font-weight:800;font-size:11.5px;color:#ffffff;margin-bottom:6px;padding-bottom:5px;border-bottom:1px solid rgba(255,255,255,0.14);white-space:normal;word-break:break-word;">${titleLines.map(escTip).join('<br/>')}</div>`;
+      }
+      if (bodyLines.length > 0) {
+        html += '<div style="display:flex;flex-direction:column;gap:4px;">';
+        bodyLines.forEach((lines, i) => {
+          const colors = tooltip.labelColors[i] || {};
+          const bg = colors.borderColor && colors.borderColor !== 'rgba(0,0,0,0.1)' ? colors.borderColor : (colors.backgroundColor || '#6366f1');
+          const text = lines.join(' ').trim();
+          html += `
+            <div style="display:flex;align-items:center;gap:8px;color:#e2e8f0;font-weight:600;">
+              <span style="width:9px;height:9px;border-radius:999px;background:${bg};border:1.5px solid #ffffff;flex-shrink:0;"></span>
+              <span style="flex:1;">${escTip(text)}</span>
+            </div>
+          `;
+        });
+        html += '</div>';
+      }
+      tooltipEl.innerHTML = html;
+
+      tooltipEl.style.visibility = 'visible';
+      tooltipEl.style.opacity = '1';
+
+      const parentW = parent.clientWidth || 320;
+      const parentH = parent.clientHeight || 250;
+      const tipW = tooltipEl.offsetWidth || 200;
+      const tipH = tooltipEl.offsetHeight || 70;
+
+      let left = tooltip.caretX - tipW / 2;
+      left = Math.max(6, Math.min(left, parentW - tipW - 6));
+
+      let top = tooltip.caretY - tipH - 12;
+      if (top < 6) {
+        top = Math.min(parentH - tipH - 6, tooltip.caretY + 14);
+      }
+
+      tooltipEl.style.left = Math.round(left) + 'px';
+      tooltipEl.style.top = Math.round(Math.max(4, top)) + 'px';
+    }
+
+    function buildProgressiveLineAnimations(pointCount, totalDurationMs = 1150) {
+      const delayBetweenPoints = Math.max(55, Math.min(180, totalDurationMs / Math.max(1, pointCount)));
+      const previousY = (ctx) => {
+        if (ctx.type !== 'data') return 0;
+        const yScale = ctx.chart && ctx.chart.scales && ctx.chart.scales.y;
+        const zeroY = yScale ? yScale.getPixelForValue(0) : 0;
+        if (ctx.index === 0) return zeroY;
+        const prevEl = ctx.chart.getDatasetMeta(ctx.datasetIndex)?.data?.[ctx.index - 1];
+        return prevEl ? prevEl.getProps(['y'], true).y : zeroY;
+      };
+      return {
+        x: {
+          type: 'number',
+          easing: 'linear',
+          duration: delayBetweenPoints,
+          from: NaN,
+          delay(ctx) {
+            if (ctx.type !== 'data' || ctx.xStarted) return 0;
+            ctx.xStarted = true;
+            return ctx.index * delayBetweenPoints;
+          }
+        },
+        y: {
+          type: 'number',
+          easing: 'easeOutCubic',
+          duration: delayBetweenPoints,
+          from: previousY,
+          delay(ctx) {
+            if (ctx.type !== 'data' || ctx.yStarted) return 0;
+            ctx.yStarted = true;
+            return ctx.index * delayBetweenPoints;
+          }
+        }
+      };
+    }
+
+    function renderAdminViewsChart(approvedListings) {
+      if (typeof window.Chart === 'undefined') return;
+      const canvas = document.getElementById('adminViewsTrendChart');
+      if (!canvas) return;
+      const secT = document.getElementById('sectionTrends');
+      if (secT && secT.classList.contains('hidden')) return;
+
+      destroyAdminChart('viewsTrend');
+
+      const arr = Array.isArray(approvedListings) ? approvedListings : [];
+      const totalViews = arr.reduce((sum, item) => sum + (Number(item.viewCount) || 0), 0);
+      const badgeEl = document.getElementById('trendTotalViewsBadge');
+      if (badgeEl) {
+        if (typeof window.animateCountUp === 'function') {
+          window.animateCountUp(badgeEl, totalViews, { suffix: ' lượt xem', duration: 850 });
+        } else {
+          badgeEl.textContent = totalViews.toLocaleString('vi-VN') + ' lượt xem';
+        }
+      }
+
+      // Sắp xếp Top 8 tin có lượt xem cao nhất (hiển thị từ trái sang phải tăng dần hoặc theo thứ hạng)
+      const top = [...arr]
+        .sort((a, b) => (Number(b.viewCount) || 0) - (Number(a.viewCount) || 0))
+        .slice(0, 8);
+
+      if (top.length === 0) return;
+
+      const labels = top.map((l, i) => `#BDS-${l.id}`);
+      const fullTitles = top.map(l => cleanVietnamese(l.title || `Tin #${l.id}`));
+      const viewsData = top.map(l => Number(l.viewCount) || 0);
+
+      // Tính đường trung bình trượt / lũy tiến mượt để vẽ line chạy từ trái sang phải
+      let runningSum = 0;
+      const avgLineData = viewsData.map((v, i) => {
+        runningSum += v;
+        return Math.round((runningSum / (i + 1)) * 10) / 10;
+      });
+
+      const ctx = canvas.getContext('2d');
+      const barGrad = ctx.createLinearGradient(0, 0, 0, 240);
+      barGrad.addColorStop(0, 'rgba(244, 63, 94, 0.90)');
+      barGrad.addColorStop(1, 'rgba(251, 146, 60, 0.45)');
+
+      window._adminCharts.viewsTrend = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              type: 'bar',
+              label: 'Lượt xem tin',
+              data: viewsData,
+              backgroundColor: barGrad,
+              borderColor: '#e11d48',
+              borderWidth: 1.5,
+              borderRadius: 8,
+              maxBarThickness: 34,
+              order: 2
+            },
+            {
+              type: 'line',
+              label: 'Trung bình lũy tiến',
+              data: avgLineData,
+              borderColor: '#4f46e5',
+              backgroundColor: 'rgba(79, 70, 229, 0.12)',
+              borderWidth: 2.5,
+              pointBackgroundColor: '#ffffff',
+              pointBorderColor: '#4f46e5',
+              pointBorderWidth: 2,
+              pointRadius: 4,
+              pointHoverRadius: 6,
+              tension: 0.35,
+              fill: false,
+              order: 1
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          animation: {
+            duration: 820,
+            easing: 'easeOutQuart',
+            delay(context) {
+              if (context.type === 'data' && context.mode === 'default') {
+                return context.dataIndex * 110 + context.datasetIndex * 120;
+              }
+              return 0;
+            }
+          },
+          plugins: {
+            legend: getAdminChartLegend(),
+            tooltip: {
+              enabled: false,
+              external: adminExternalTooltipHandler,
+              callbacks: {
+                title(items) {
+                  const idx = items[0]?.dataIndex ?? 0;
+                  const title = fullTitles[idx] || '';
+                  return `${labels[idx]}: ${title}`;
+                },
+                label(item) {
+                  return `${item.dataset.label}: ${Number(item.raw || 0).toLocaleString('vi-VN')} lượt`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { font: { size: 10, weight: '700' }, color: '#475569' }
+            },
+            y: {
+              beginAtZero: true,
+              title: {
+                display: true,
+                text: 'Lượt xem',
+                color: '#475569',
+                font: { size: 11, weight: '700' },
+                padding: { bottom: 6 }
+              },
+              grid: { color: 'rgba(148, 163, 184, 0.18)' },
+              ticks: { precision: 0, font: { size: 10 }, color: '#64748b' }
+            }
+          }
+        }
+      });
+    }
+
+    function renderAdminTrendsComboChart(categories) {
+      if (typeof window.Chart === 'undefined') return;
+      const canvas = document.getElementById('adminTrendsComboChart');
+      if (!canvas) return;
+      const secT = document.getElementById('sectionTrends');
+      if (secT && secT.classList.contains('hidden')) return;
+
+      destroyAdminChart('trendsCombo');
+      if (!Array.isArray(categories) || categories.length === 0) return;
+
+      const labels = categories.map(c => {
+        const name = c.category || 'Khác';
+        return name.length > 14 ? name.split('/')[0].trim() : name;
+      });
+      const saleData = categories.map(c => Number(c.saleCount) || 0);
+      const rentData = categories.map(c => Number(c.rentCount) || 0);
+      const pctData = categories.map(c => Number(c.percentage) || 0);
+
+      const ctx = canvas.getContext('2d');
+      window._adminCharts.trendsCombo = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              type: 'bar',
+              label: 'Tin Mua bán',
+              data: saleData,
+              backgroundColor: 'rgba(16, 185, 129, 0.82)',
+              borderColor: '#059669',
+              borderWidth: 1,
+              borderRadius: 6,
+              yAxisID: 'y',
+              order: 2
+            },
+            {
+              type: 'bar',
+              label: 'Tin Cho thuê',
+              data: rentData,
+              backgroundColor: 'rgba(59, 130, 246, 0.82)',
+              borderColor: '#2563eb',
+              borderWidth: 1,
+              borderRadius: 6,
+              yAxisID: 'y',
+              order: 2
+            },
+            {
+              type: 'line',
+              label: 'Thị phần (%)',
+              data: pctData,
+              borderColor: '#f59e0b',
+              backgroundColor: 'rgba(245, 158, 11, 0.14)',
+              borderWidth: 2.5,
+              pointBackgroundColor: '#ffffff',
+              pointBorderColor: '#d97706',
+              pointBorderWidth: 2,
+              pointRadius: 4,
+              tension: 0.35,
+              yAxisID: 'y1',
+              order: 1
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          animation: {
+            duration: 860,
+            easing: 'easeOutQuart',
+            delay(context) {
+              if (context.type === 'data' && context.mode === 'default') {
+                return context.dataIndex * 115 + context.datasetIndex * 85;
+              }
+              return 0;
+            }
+          },
+          plugins: {
+            legend: getAdminChartLegend(),
+            tooltip: {
+              enabled: false,
+              external: adminExternalTooltipHandler,
+              callbacks: {
+                label(item) {
+                  if (item.dataset.yAxisID === 'y1') {
+                    return `${item.dataset.label}: ${Number(item.raw || 0).toLocaleString('vi-VN')}%`;
+                  }
+                  return `${item.dataset.label}: ${Number(item.raw || 0).toLocaleString('vi-VN')} tin`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { font: { size: 10, weight: '700' }, color: '#475569' }
+            },
+            y: {
+              beginAtZero: true,
+              position: 'left',
+              title: {
+                display: true,
+                text: 'Số lượng tin',
+                color: '#475569',
+                font: { size: 11, weight: '700' },
+                padding: { bottom: 6 }
+              },
+              grid: { color: 'rgba(148, 163, 184, 0.18)' },
+              ticks: { precision: 0, font: { size: 10 }, color: '#64748b' }
+            },
+            y1: {
+              beginAtZero: true,
+              max: 100,
+              position: 'right',
+              title: {
+                display: true,
+                text: 'Thị phần (%)',
+                color: '#d97706',
+                font: { size: 11, weight: '700' },
+                padding: { bottom: 6 }
+              },
+              grid: { drawOnChartArea: false },
+              ticks: {
+                font: { size: 10 },
+                color: '#d97706',
+                callback: v => v + '%'
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function renderAdminRevenueCharts(data) {
+      if (typeof window.Chart === 'undefined') return;
+      const secArt = document.getElementById('sectionArticles');
+      if (secArt && secArt.classList.contains('hidden')) return;
+
+      // Chart 1: Doanh thu & Lượt mua theo từng Gói VIP (chạy cột + đường từ trái sang phải)
+      const pkgCanvas = document.getElementById('adminRevenuePkgChart');
+      if (pkgCanvas && data.packages) {
+        destroyAdminChart('revenuePkg');
+        const pkgItems = [
+          { label: 'HV Cơ bản', rev: data.packages.basic?.revenue || 0, cnt: data.packages.basic?.count || 0, color: 'rgba(99, 102, 241, 0.85)' },
+          { label: 'HV Tiêu chuẩn', rev: data.packages.standard?.revenue || 0, cnt: data.packages.standard?.count || 0, color: 'rgba(245, 158, 11, 0.88)' },
+          { label: 'HV Cao cấp', rev: data.packages.premium?.revenue || 0, cnt: data.packages.premium?.count || 0, color: 'rgba(168, 85, 247, 0.85)' },
+          { label: 'Đẩy 1 lượt', rev: data.packages.pushSingle?.revenue || 0, cnt: data.packages.pushSingle?.count || 0, color: 'rgba(20, 184, 166, 0.85)' },
+          { label: 'Bán nhanh 3', rev: data.packages.pushQuick3?.revenue || 0, cnt: data.packages.pushQuick3?.count || 0, color: 'rgba(14, 165, 233, 0.85)' },
+          { label: 'Cuối tuần', rev: data.packages.pushWeekend?.revenue || 0, cnt: data.packages.pushWeekend?.count || 0, color: 'rgba(249, 115, 22, 0.85)' },
+          { label: 'Chính chủ 10', rev: data.packages.pushOwner10?.revenue || 0, cnt: data.packages.pushOwner10?.count || 0, color: 'rgba(234, 179, 8, 0.90)' }
+        ];
+
+        window._adminCharts.revenuePkg = new Chart(pkgCanvas.getContext('2d'), {
+          type: 'bar',
+          data: {
+            labels: pkgItems.map(p => p.label),
+            datasets: [
+              {
+                type: 'bar',
+                label: 'Doanh thu (VNĐ)',
+                data: pkgItems.map(p => p.rev),
+                backgroundColor: pkgItems.map(p => p.color),
+                borderRadius: 7,
+                maxBarThickness: 32,
+                yAxisID: 'y',
+                order: 2
+              },
+              {
+                type: 'line',
+                label: 'Lượt kích hoạt',
+                data: pkgItems.map(p => p.cnt),
+                borderColor: '#059669',
+                backgroundColor: 'rgba(16, 185, 129, 0.14)',
+                borderWidth: 2.5,
+                pointBackgroundColor: '#ffffff',
+                pointBorderColor: '#059669',
+                pointBorderWidth: 2,
+                pointRadius: 4,
+                tension: 0.35,
+                yAxisID: 'y1',
+                order: 1
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            animation: {
+              duration: 850,
+              easing: 'easeOutQuart',
+              delay(ctx) {
+                if (ctx.type === 'data' && ctx.mode === 'default') {
+                  return ctx.dataIndex * 110 + ctx.datasetIndex * 90;
+                }
+                return 0;
+              }
+            },
+            plugins: {
+              legend: getAdminChartLegend(),
+              tooltip: {
+                enabled: false,
+                external: adminExternalTooltipHandler,
+                callbacks: {
+                  label(item) {
+                    if (item.datasetIndex === 0) {
+                      return `Doanh thu: ${Number(item.raw || 0).toLocaleString('vi-VN')} đ`;
+                    }
+                    return `Kích hoạt: ${Number(item.raw || 0)} lượt`;
+                  }
+                }
+              }
+            },
+            scales: {
+              x: {
+                grid: { display: false },
+                ticks: { font: { size: 10, weight: '700' }, color: '#475569' }
+              },
+              y: {
+                beginAtZero: true,
+                position: 'left',
+                title: {
+                  display: true,
+                  text: 'Doanh thu (VNĐ)',
+                  color: '#475569',
+                  font: { size: 11, weight: '700' },
+                  padding: { bottom: 6 }
+                },
+                grid: { color: 'rgba(148, 163, 184, 0.18)' },
+                ticks: {
+                  font: { size: 10 },
+                  color: '#64748b',
+                  callback(val) {
+                    if (val >= 1000000) return (val / 1000000).toFixed(1) + 'tr';
+                    if (val >= 1000) return Math.round(val / 1000) + 'k';
+                    return val;
+                  }
+                }
+              },
+              y1: {
+                beginAtZero: true,
+                position: 'right',
+                title: {
+                  display: true,
+                  text: 'Lượt kích hoạt',
+                  color: '#059669',
+                  font: { size: 11, weight: '700' },
+                  padding: { bottom: 6 }
+                },
+                grid: { drawOnChartArea: false },
+                ticks: { precision: 0, font: { size: 10 }, color: '#059669' }
+              }
+            }
+          }
+        });
+      }
+
+      // Chart 2: Đường xu hướng doanh thu theo thời gian (Progressive Line Draw từ trái sang phải)
+      const trendCanvas = document.getElementById('adminRevenueTrendChart');
+      if (trendCanvas) {
+        destroyAdminChart('revenueTrend');
+        const txs = Array.isArray(data.transactions) ? [...data.transactions] : [];
+        txs.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+
+        // Nhóm doanh thu theo ngày (dd/MM); nếu ít hơn 3 ngày khác nhau thì vẽ lũy tiến theo từng giao dịch gần nhất
+        const dayMap = new Map();
+        txs.forEach(t => {
+          const d = new Date(t.createdAt);
+          const key = isNaN(d.getTime())
+            ? 'Gần đây'
+            : `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+          dayMap.set(key, (dayMap.get(key) || 0) + (Number(t.amount) || 0));
+        });
+
+        let labels = [];
+        let values = [];
+        let seriesLabel = 'Doanh thu trong ngày (VNĐ)';
+
+        if (dayMap.size >= 3) {
+          const entries = Array.from(dayMap.entries()).slice(-12);
+          labels = entries.map(e => e[0]);
+          values = entries.map(e => e[1]);
+        } else if (txs.length > 0) {
+          seriesLabel = 'Doanh thu lũy tiến (VNĐ)';
+          const recent = txs.slice(-12);
+          let acc = 0;
+          recent.forEach((t, idx) => {
+            acc += (Number(t.amount) || 0);
+            labels.push(`GD #${idx + 1}`);
+            values.push(acc);
+          });
+        } else {
+          labels = ['Chưa có GD'];
+          values = [0];
+        }
+
+        const ctx2 = trendCanvas.getContext('2d');
+        const areaGrad = ctx2.createLinearGradient(0, 0, 0, 230);
+        areaGrad.addColorStop(0, 'rgba(16, 185, 129, 0.34)');
+        areaGrad.addColorStop(1, 'rgba(16, 185, 129, 0.02)');
+
+        window._adminCharts.revenueTrend = new Chart(ctx2, {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: seriesLabel,
+                data: values,
+                borderColor: '#059669',
+                backgroundColor: areaGrad,
+                borderWidth: 3,
+                pointBackgroundColor: '#ffffff',
+                pointBorderColor: '#059669',
+                pointBorderWidth: 2.5,
+                pointRadius: 4,
+                pointHoverRadius: 6,
+                fill: true,
+                tension: 0.34
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            animations: buildProgressiveLineAnimations(values.length, 1150),
+            plugins: {
+              legend: getAdminChartLegend(),
+              tooltip: {
+                enabled: false,
+                external: adminExternalTooltipHandler,
+                callbacks: {
+                  label(item) {
+                    return `${item.dataset.label}: ${Number(item.raw || 0).toLocaleString('vi-VN')} đ`;
+                  }
+                }
+              }
+            },
+            scales: {
+              x: {
+                grid: { display: false },
+                ticks: { font: { size: 10, weight: '700' }, color: '#475569' }
+              },
+              y: {
+                beginAtZero: true,
+                title: {
+                  display: true,
+                  text: 'Doanh thu (VNĐ)',
+                  color: '#059669',
+                  font: { size: 11, weight: '700' },
+                  padding: { bottom: 6 }
+                },
+                grid: { color: 'rgba(148, 163, 184, 0.18)' },
+                ticks: {
+                  font: { size: 10 },
+                  color: '#64748b',
+                  callback(val) {
+                    if (val >= 1000000) return (val / 1000000).toFixed(1) + 'tr';
+                    if (val >= 1000) return Math.round(val / 1000) + 'k';
+                    return val;
+                  }
+                }
+              }
+            }
+          }
+        });
+      }
+    }
+
     // Tải và hiển thị Biểu đồ Xu hướng BĐS chi tiết 100% dành cho Admin
     async function loadAdminMarketTrends() {
       try {
-        const res = await fetch('/api/listings/market-trends', {
-          headers: { 'Authorization': 'Bearer ' + token }
-        });
+        const [res, approvedRes] = await Promise.all([
+          fetch('/api/listings/market-trends', { headers: { 'Authorization': 'Bearer ' + token } }),
+          fetch('/api/listings/admin-approved', { headers: { 'Authorization': 'Bearer ' + token } }).catch(() => null)
+        ]);
         if (!res.ok) return;
         const data = await res.json();
+        const approvedListings = approvedRes && approvedRes.ok ? await approvedRes.json() : [];
 
-        // 1. Cập nhật các thẻ KPI tóm tắt
+        // 1. Cập nhật các thẻ KPI tóm tắt (có Count-up mượt)
         document.getElementById('trendTopName').textContent = data.topCategory || 'Chưa có dữ liệu';
         document.getElementById('trendTopIcon').textContent = data.topCategoryIcon || '🏢';
         document.getElementById('trendTopCount').textContent = `${data.topCategoryCount} tin đăng (${data.topCategoryPercentage}% thị phần)`;
 
-        document.getElementById('trendTotalListings').textContent = data.totalListings;
+        const totalEl = document.getElementById('trendTotalListings');
+        if (typeof window.animateCountUp === 'function' && totalEl) {
+          window.animateCountUp(totalEl, data.totalListings || 0, { duration: 750 });
+        } else if (totalEl) {
+          totalEl.textContent = data.totalListings;
+        }
         document.getElementById('trendApprovedPendingRatio').textContent = `${data.approvedListings} đã duyệt • ${data.pendingListings} chờ duyệt`;
 
         const salePct = data.totalListings > 0 ? Math.round((data.totalSale / data.totalListings) * 100) : 0;
@@ -973,9 +1806,18 @@
         document.getElementById('trendSaleRentCount').textContent = `${data.totalSale} tin bán • ${data.totalRent} tin thuê`;
 
         const approveRate = data.totalListings > 0 ? Math.round((data.approvedListings / data.totalListings) * 100) : 0;
-        document.getElementById('trendApprovalRate').textContent = `${approveRate}%`;
+        const rateEl = document.getElementById('trendApprovalRate');
+        if (typeof window.animateCountUp === 'function' && rateEl) {
+          window.animateCountUp(rateEl, approveRate, { suffix: '%', duration: 750 });
+        } else if (rateEl) {
+          rateEl.textContent = `${approveRate}%`;
+        }
 
-        // 2. Vẽ Biểu đồ thanh % (Chart bars)
+        // 1.5 Vẽ 2 Biểu đồ động Chart.js (Lượt xem tin + Cơ cấu phân khúc chạy từ trái sang phải)
+        renderAdminViewsChart(approvedListings);
+        renderAdminTrendsComboChart(data.categories || []);
+
+        // 2. Vẽ Biểu đồ thanh % (Chart bars chạy từ trái sang phải nối tiếp)
         const chartContainer = document.getElementById('trendChartBars');
         const colors = [
           'from-indigo-500 to-indigo-600',
@@ -1008,11 +1850,19 @@
                   </div>
                 </div>
                 <div class="w-full bg-gray-200 rounded-full h-3.5 overflow-hidden shadow-inner">
-                  <div class="bg-gradient-to-r ${barColor} h-3.5 rounded-full transition-all duration-700 shadow" style="width: ${cat.percentage}%;"></div>
+                  <div class="admin-anim-bar bg-gradient-to-r ${barColor} h-3.5 rounded-full transition-all duration-700 ease-out shadow" data-target-width="${cat.percentage}" style="width: 0%; transition-delay: ${idx * 95}ms;"></div>
                 </div>
               </div>
             `;
           }).join('');
+
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              chartContainer.querySelectorAll('.admin-anim-bar').forEach(bar => {
+                bar.style.width = (bar.getAttribute('data-target-width') || '0') + '%';
+              });
+            });
+          });
         }
 
         // 3. Đổ bảng số liệu chi tiết 100% (Backend Table)
@@ -1067,17 +1917,31 @@
         if (!res.ok) return;
         const data = await res.json();
 
-        // 1. Cập nhật thẻ thống kê trên đầu trang
+        // 1. Cập nhật thẻ thống kê trên đầu trang (Count-up tự động)
         const statRevEl = document.getElementById('stat-revenue');
-        if (statRevEl) statRevEl.textContent = (data.totalRevenue || 0).toLocaleString('vi-VN') + ' đ';
+        if (statRevEl) {
+          if (typeof window.animateCountUp === 'function') window.animateCountUp(statRevEl, data.totalRevenue || 0, { suffix: ' đ', duration: 850 });
+          else statRevEl.textContent = (data.totalRevenue || 0).toLocaleString('vi-VN') + ' đ';
+        }
         const statTxEl = document.getElementById('stat-transactions-count');
-        if (statTxEl) statTxEl.textContent = (data.totalTransactions || 0) + ' giao dịch hoàn tất';
+        if (statTxEl) {
+          if (typeof window.animateCountUp === 'function') window.animateCountUp(statTxEl, data.totalTransactions || 0, { suffix: ' giao dịch hoàn tất', duration: 750 });
+          else statTxEl.textContent = (data.totalTransactions || 0) + ' giao dịch hoàn tất';
+        }
 
         // 2. Cập nhật khối Quản lý Bài viết & Thanh toán
         const secRevEl = document.getElementById('secRevTotal');
-        if (secRevEl) secRevEl.textContent = (data.totalRevenue || 0).toLocaleString('vi-VN') + ' đ';
+        if (secRevEl) {
+          if (typeof window.animateCountUp === 'function') window.animateCountUp(secRevEl, data.totalRevenue || 0, { suffix: ' đ', duration: 850 });
+          else secRevEl.textContent = (data.totalRevenue || 0).toLocaleString('vi-VN') + ' đ';
+        }
         const secCountEl = document.getElementById('secRevCount');
-        if (secCountEl) secCountEl.textContent = `Đã thu từ ${data.totalTransactions || 0} thành viên đã kích hoạt gói`;
+        if (secCountEl) {
+          secCountEl.innerHTML = `Gói tháng: <span id="secRevMonthly" class="font-bold">${(data.monthlyRevenue || 0).toLocaleString('vi-VN')} đ</span> • Gói đẩy lẻ: <span id="secRevRetail" class="font-bold">${(data.retailRevenue || 0).toLocaleString('vi-VN')} đ</span> • ${data.totalTransactions || 0} giao dịch`;
+        }
+
+        // 2.5 Vẽ 2 biểu đồ động Doanh thu gói VIP (chạy cột & đường line từ trái sang phải)
+        renderAdminRevenueCharts(data);
 
         // 3. Cập nhật chi tiết các gói tháng & gói đẩy lẻ và tính Gói bán nhiều nhất
         if (data.packages) {
@@ -1185,6 +2049,119 @@
       }
     }
 
+    let adminUsersCache = [];
+
+    function openAdminUserDrawer(userId) {
+      const u = adminUsersCache.find(x => Number(x.id) === Number(userId));
+      if (!u) return;
+      const backdrop = document.getElementById('adminUserDrawerBackdrop');
+      const panel = document.getElementById('adminUserDrawerPanel');
+      const body = document.getElementById('adminUserDrawerBody');
+      if (!backdrop || !panel || !body) return;
+
+      const roleStr = u.role || '';
+      const roleLabel = roleStr.includes('Admin') ? 'Quản trị viên'
+        : roleStr.includes('Agent') ? 'Môi giới BĐS'
+        : roleStr.includes('Seller') ? 'Người bán (Chủ nhà)'
+        : roleStr.includes('Landlord') ? 'Người cho thuê'
+        : roleStr.includes('Tenant') ? 'Người thuê'
+        : 'Người mua';
+
+      const kycRaw = (u.kycStatus || '').toUpperCase();
+      const kycBadge = (u.isVerified || kycRaw === 'APPROVED')
+        ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-bold">✓ Đã xác minh KYC</span>'
+        : kycRaw === 'PENDING'
+          ? '<span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold">⏳ Đang chờ duyệt KYC</span>'
+          : '<span class="px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-600 border border-gray-200 text-[11px] font-semibold">Chưa xác minh KYC</span>';
+
+      const fullName = cleanVietnamese(u.fullName) || 'Chưa đặt tên';
+      const walletMain = Number(u.walletBalance || 0);
+      const walletPromo = Number(u.promoBalance || 0);
+
+      body.innerHTML = `
+        <div class="flex items-center gap-3.5 pb-4 border-b border-gray-100">
+          <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white font-black text-xl flex items-center justify-center shadow-md shrink-0">
+            ${fullName.charAt(0).toUpperCase()}
+          </div>
+          <div class="min-w-0 flex-1">
+            <h4 class="font-black text-gray-900 text-base truncate">${fullName}</h4>
+            <p class="text-xs text-gray-500 truncate">${u.email || '--'}</p>
+            <div class="flex items-center gap-1.5 mt-1.5 flex-wrap">
+              <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-bold">${roleLabel}</span>
+              <span class="px-2 py-0.5 rounded-full ${u.isActive !== false ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'} border text-[10px] font-bold">
+                ${u.isActive !== false ? '● Hoạt động' : '● Đã khóa'}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3 my-4">
+          <div class="p-3.5 rounded-2xl bg-gradient-to-br from-indigo-50 to-blue-50/60 border border-indigo-100">
+            <div class="text-[10px] font-bold uppercase text-indigo-600">Ví chính</div>
+            <div class="text-base font-black text-gray-900 mt-0.5">${walletMain.toLocaleString('vi-VN')} đ</div>
+            <div class="text-[10px] text-emerald-700 font-semibold mt-0.5">KM: ${walletPromo.toLocaleString('vi-VN')} đ</div>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50/50 border border-amber-100">
+            <div class="text-[10px] font-bold uppercase text-amber-700">Lượt đẩy tin</div>
+            <div class="text-base font-black text-amber-900 mt-0.5">${u.remainingPushes ?? 0} lượt</div>
+            <div class="text-[10px] text-gray-500 font-medium mt-0.5 truncate">${cleanVietnamese(u.currentPackage) || 'Thành viên thường'}</div>
+          </div>
+        </div>
+
+        <div class="space-y-2.5 text-xs bg-gray-50/80 rounded-2xl p-4 border border-gray-100">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-gray-500">Mã thành viên:</span>
+            <span class="font-mono font-bold text-gray-900">#${u.id}</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-gray-500">Trạng thái KYC:</span>
+            <span>${kycBadge}</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-gray-500">Số điện thoại:</span>
+            ${u.phone
+              ? `<a href="tel:${u.phone}" data-call-name="${fullName.replace(/"/g, '&quot;')}" class="font-bold text-indigo-600 hover:underline flex items-center gap-1">📞 ${u.phone}</a>`
+              : '<span class="text-gray-400 italic">Chưa cập nhật</span>'}
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-gray-500">Mã số thuế:</span>
+            <span class="font-semibold text-gray-800">${u.taxCode || 'Chưa kê khai'}</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-gray-500">Ngày tham gia:</span>
+            <span class="font-semibold text-gray-800">${u.createdAt ? new Date(u.createdAt).toLocaleString('vi-VN') : '--'}</span>
+          </div>
+        </div>
+
+        <div class="mt-5 flex flex-col gap-2">
+          ${!roleStr.includes('Admin') ? `
+          <a href="user_profile.html?userId=${u.id}" target="_blank"
+            class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm flex items-center justify-center gap-1.5 transition-all">
+            <span class="material-symbols-outlined text-base">open_in_new</span> Xem trang cá nhân công khai
+          </a>` : ''}
+          <button type="button" onclick="closeAdminUserDrawer()"
+            class="w-full py-2.5 px-4 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-bold transition-colors cursor-pointer">
+            Đóng ngăn kéo
+          </button>
+        </div>
+      `;
+
+      backdrop.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        backdrop.classList.remove('opacity-0');
+        panel.classList.remove('translate-x-full');
+      });
+    }
+
+    function closeAdminUserDrawer() {
+      const backdrop = document.getElementById('adminUserDrawerBackdrop');
+      const panel = document.getElementById('adminUserDrawerPanel');
+      if (!backdrop || !panel) return;
+      backdrop.classList.add('opacity-0');
+      panel.classList.add('translate-x-full');
+      setTimeout(() => backdrop.classList.add('hidden'), 280);
+    }
+
     async function loadUsersList() {
       const tbody = document.getElementById('usersTableBody');
       if (!tbody) return;
@@ -1195,36 +2172,52 @@
         });
         if (!res.ok) throw new Error();
         const users = await res.json();
+        adminUsersCache = Array.isArray(users) ? users : [];
 
         if (!users || users.length === 0) {
           tbody.innerHTML = '<tr><td colspan="8" class="text-center py-12 text-gray-400"><div class="text-3xl mb-1">👥</div><p class="font-bold text-gray-700">Chưa có người dùng nào</p><p class="text-xs text-gray-400 mt-0.5">Danh sách tài khoản thành viên hệ thống hiện đang trống.</p></td></tr>';
           return;
         }
 
-        tbody.innerHTML = users.map(u => {
+        tbody.innerHTML = users.map((u, idx) => {
+          const rStr = u.role || '';
           let roleBadge = '';
-          if (u.role.includes('Admin')) {
-            roleBadge = '<span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 font-bold text-[10px]">Quản trị viên</span>';
-          } else if (u.role.includes('Agent')) {
-            roleBadge = '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 font-bold text-[10px]">Môi giới</span>';
-          } else if (u.role.includes('Seller')) {
-            roleBadge = '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[10px]">Người bán</span>';
-          } else if (u.role.includes('Landlord')) {
-            roleBadge = '<span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 font-bold text-[10px]">Cho thuê</span>';
+          if (rStr.includes('Admin')) {
+            roleBadge = '<span class="inline-flex items-center justify-center whitespace-nowrap px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-700 font-bold text-[10px]">Quản trị viên</span>';
+          } else if (rStr.includes('Agent') || rStr.includes('Broker')) {
+            roleBadge = '<span class="inline-flex items-center justify-center whitespace-nowrap px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700 font-bold text-[10px]">Môi giới</span>';
+          } else if (rStr.includes('Seller')) {
+            roleBadge = '<span class="inline-flex items-center justify-center whitespace-nowrap px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-bold text-[10px]">Người bán</span>';
+          } else if (rStr.includes('Landlord')) {
+            roleBadge = '<span class="inline-flex items-center justify-center whitespace-nowrap px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700 font-bold text-[10px]">Cho thuê</span>';
+          } else if (rStr.includes('Tenant')) {
+            roleBadge = '<span class="inline-flex items-center justify-center whitespace-nowrap px-2.5 py-0.5 rounded-full bg-cyan-100 text-cyan-800 font-bold text-[10px]">Người thuê</span>';
           } else {
-            roleBadge = '<span class="px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 font-medium text-[10px]">Người mua</span>';
+            roleBadge = '<span class="inline-flex items-center justify-center whitespace-nowrap px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-700 font-semibold text-[10px]">Người mua</span>';
           }
 
+          const displayName = cleanVietnamese(u.fullName) || (rStr.includes('Admin') ? 'Quản trị viên' : 'Chưa đặt tên');
+          const pkgLabel = cleanVietnamese(u.currentPackage) || 'Thành viên thường';
+          const statusHtml = u.isActive !== false
+            ? '<span class="inline-flex items-center justify-center whitespace-nowrap px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100 font-bold text-[10px]">Hoạt động</span>'
+            : '<span class="inline-flex items-center justify-center whitespace-nowrap px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-100 font-bold text-[10px]">Đã khóa</span>';
+
           return `
-            <tr class="hover:bg-gray-50/60 transition-colors">
-              <td class="py-3 px-4 font-bold text-gray-800">#${u.id}</td>
-              <td class="py-3 px-4 font-semibold text-gray-900">${!(u.role || '').includes('Admin') ? `<a href="user_profile.html?userId=${u.id}" target="_blank" class="text-indigo-700 hover:underline">${cleanVietnamese(u.fullName) || 'Chưa đặt tên'}</a>` : `${cleanVietnamese(u.fullName) || 'Quản trị viên'} <span class="text-[10px] text-amber-700">(QTV)</span>`}</td>
-              <td class="py-3 px-4 text-gray-500">${u.email}</td>
-              <td class="py-3 px-4">${roleBadge}</td>
-              <td class="py-3 px-4 font-medium text-gray-700">${cleanVietnamese(u.currentPackage) || 'Thành viên thường'}</td>
-              <td class="py-3 px-4 font-bold text-indigo-600">${u.remainingPushes ?? 0} lượt</td>
-              <td class="py-3 px-4"><span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px]">Hoạt động</span></td>
-              <td class="py-3 px-4 text-gray-400 text-[11px]">${u.createdAt ? new Date(u.createdAt).toLocaleDateString('vi-VN') : '--'}</td>
+            <tr class="admin-stagger-item admin-user-row cursor-pointer" style="animation-delay: ${Math.min(idx * 45, 380)}ms;" onclick="openAdminUserDrawer(${u.id})">
+              <td class="py-3 px-4 align-middle whitespace-nowrap font-bold text-gray-800 tabular-nums">#${u.id}</td>
+              <td class="py-3 px-4 align-middle whitespace-nowrap">
+                <button type="button" onclick="event.stopPropagation(); openAdminUserDrawer(${u.id})" title="${displayName}" class="inline-flex items-center gap-1.5 text-indigo-700 hover:text-indigo-900 hover:underline font-bold cursor-pointer max-w-[230px]">
+                  <span class="truncate">${displayName}</span>
+                  ${rStr.includes('Admin') ? '<span class="text-[10px] text-amber-700 font-bold shrink-0">(QTV)</span>' : ''}
+                  ${u.isVerified ? '<span class="material-symbols-outlined text-[14px] text-teal-600 shrink-0" title="Đã xác minh KYC">verified</span>' : ''}
+                </button>
+              </td>
+              <td class="py-3 px-4 align-middle whitespace-nowrap text-gray-500 max-w-[230px] truncate" title="${u.email || ''}">${u.email}</td>
+              <td class="py-3 px-4 align-middle whitespace-nowrap text-center">${roleBadge}</td>
+              <td class="py-3 px-4 align-middle whitespace-nowrap font-medium text-gray-700">${pkgLabel}</td>
+              <td class="py-3 px-4 align-middle whitespace-nowrap text-center font-bold text-indigo-600 tabular-nums">${u.remainingPushes ?? 0} lượt</td>
+              <td class="py-3 px-4 align-middle whitespace-nowrap text-center">${statusHtml}</td>
+              <td class="py-3 px-4 align-middle whitespace-nowrap text-right text-gray-400 text-[11px] tabular-nums">${u.createdAt ? new Date(u.createdAt).toLocaleDateString('vi-VN') : '--'}</td>
             </tr>
           `;
         }).join('');
@@ -1264,16 +2257,16 @@
         `;
         return;
       }
-      container.innerHTML = filtered.map(l => {
+      container.innerHTML = filtered.map((l, idx) => {
         const isSched = Boolean(l.scheduledAt && new Date(l.scheduledAt) > now);
         const ownerLinkHtml = (l.ownerId && !(l.ownerRole || '').includes('Admin'))
           ? `<a href="user_profile.html?userId=${l.ownerId}" target="_blank" class="font-bold text-indigo-700 hover:underline">${cleanVietnamese(l.ownerName) || ('ID: ' + l.ownerId)}</a>`
           : `<span class="font-bold text-gray-700">${cleanVietnamese(l.ownerName) || 'Quản trị'}</span>`;
         return `
-          <div class="border border-gray-200 rounded-xl p-4 hover:border-emerald-300 transition-all flex flex-col md:flex-row gap-4 items-start bg-white">
+          <div id="approved-card-${l.id}" class="admin-stagger-item border border-gray-200 rounded-xl p-4 hover:border-emerald-300 hover:shadow-sm transition-all flex flex-col md:flex-row gap-4 items-start bg-white" style="animation-delay: ${Math.min(idx * 55, 440)}ms;">
             <div class="w-full md:w-44 h-32 bg-gray-200 rounded-lg overflow-hidden shrink-0 relative">
               ${l.imageUrls && l.imageUrls.trim() ? `<img src="${l.imageUrls.split(',')[0].trim()}" loading="lazy" decoding="async" class="w-full h-full object-cover" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=500&q=75';"/>` : `<img src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=500&q=75" loading="lazy" decoding="async" class="w-full h-full object-cover" alt="Ảnh BĐS"/>`}
-              <span class="absolute top-2 left-2 ${isSched ? 'bg-indigo-600' : 'bg-emerald-600'} text-white text-[10px] font-bold px-2 py-0.5 rounded shadow">
+              <span id="approved-badge-${l.id}" class="absolute top-2 left-2 ${isSched ? 'bg-indigo-600' : 'bg-emerald-600'} text-white text-[10px] font-bold px-2 py-0.5 rounded shadow transition-colors duration-300">
                 ${isSched ? '⏰ Đã duyệt (Chờ giờ)' : 'Đã duyệt'}
               </span>
             </div>
@@ -1309,11 +2302,11 @@
               <a href="property_detail.html?id=${l.id}" target="_blank" class="flex-1 md:flex-none px-3.5 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1">
                 <span class="material-symbols-outlined text-base">visibility</span> Xem tin
               </a>
-              <button onclick="unapproveListing(${l.id})" class="flex-1 md:flex-none px-3.5 py-2 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1 cursor-pointer">
+              <button onclick="unapproveListing(${l.id})" class="flex-1 md:flex-none px-3.5 py-2 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded-xl text-xs font-bold transition-all active:scale-95 flex items-center justify-center gap-1 cursor-pointer">
                 <span class="material-symbols-outlined text-base">pause_circle</span> Gỡ/Ẩn tin
               </button>
-              <button onclick="deleteListingAdmin(${l.id})" class="flex-1 md:flex-none px-3.5 py-2 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1 cursor-pointer">
-                <span class="material-symbols-outlined text-base">delete</span> Xóa tin
+              <button type="button" onclick="handleTwoStepDeleteAdmin(${l.id}, this)" class="flex-1 md:flex-none px-3.5 py-2 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-xl text-xs font-bold transition-all active:scale-95 flex items-center justify-center gap-1 cursor-pointer">
+                <span class="material-symbols-outlined text-base">delete</span> <span>Xóa tin</span>
               </button>
             </div>
           </div>
@@ -1352,7 +2345,8 @@
           document.getElementById('tabCountApproved').textContent = adminApprovedCache.length;
         }
         if (document.getElementById('stat-approved')) {
-          document.getElementById('stat-approved').textContent = adminApprovedCache.length;
+          if (typeof window.animateCountUp === 'function') window.animateCountUp(document.getElementById('stat-approved'), adminApprovedCache.length);
+          else document.getElementById('stat-approved').textContent = adminApprovedCache.length;
         }
 
         renderApprovedListings();
@@ -1388,11 +2382,49 @@
         });
         const data = await res.json();
         showUiToast(data.message || 'Đã gỡ tin thành công!', res.ok ? 'success' : 'error');
-        loadApprovedListings();
-        loadPendingListings();
+        if (res.ok) {
+          const card = document.getElementById('approved-card-' + id);
+          const badge = document.getElementById('approved-badge-' + id);
+          if (card) card.classList.add('admin-card-muted');
+          if (badge) {
+            badge.className = 'absolute top-2 left-2 bg-slate-700 text-white text-[10px] font-bold px-2 py-0.5 rounded shadow transition-colors duration-300';
+            badge.textContent = '⏸ Đã gỡ / Ẩn tin';
+          }
+          setTimeout(() => {
+            loadApprovedListings();
+            loadPendingListings();
+          }, 760);
+        } else {
+          loadApprovedListings();
+          loadPendingListings();
+        }
       } catch (err) {
         showUiToast('Lỗi gỡ tin', 'error');
       }
+    }
+
+    function handleTwoStepDeleteAdmin(id, btnEl) {
+      if (!btnEl) { deleteListingAdmin(id); return; }
+      if (btnEl.dataset.confirmDelete === '1') {
+        if (btnEl._confirmResetTimer) clearTimeout(btnEl._confirmResetTimer);
+        btnEl.dataset.confirmDelete = '0';
+        btnEl.className = 'flex-1 md:flex-none px-3.5 py-2 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-xl text-xs font-bold transition-all active:scale-95 flex items-center justify-center gap-1 cursor-pointer';
+        btnEl.innerHTML = '<span class="material-symbols-outlined text-base">delete</span> <span>Xóa tin</span>';
+        deleteListingAdmin(id);
+        return;
+      }
+      // Bước 1: Rung nhẹ nút và đổi chữ "Xác nhận xóa?"
+      btnEl.dataset.confirmDelete = '1';
+      btnEl.className = 'admin-btn-shake flex-1 md:flex-none px-3.5 py-2 bg-red-600 hover:bg-red-700 text-white border border-red-700 rounded-xl text-xs font-black shadow-md transition-all active:scale-95 flex items-center justify-center gap-1 cursor-pointer';
+      btnEl.innerHTML = '<span class="material-symbols-outlined text-base">warning</span> <span>Xác nhận xóa?</span>';
+      if (btnEl._confirmResetTimer) clearTimeout(btnEl._confirmResetTimer);
+      btnEl._confirmResetTimer = setTimeout(() => {
+        if (btnEl && btnEl.dataset.confirmDelete === '1') {
+          btnEl.dataset.confirmDelete = '0';
+          btnEl.className = 'flex-1 md:flex-none px-3.5 py-2 bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 rounded-xl text-xs font-bold transition-all active:scale-95 flex items-center justify-center gap-1 cursor-pointer';
+          btnEl.innerHTML = '<span class="material-symbols-outlined text-base">delete</span> <span>Xóa tin</span>';
+        }
+      }, 4000);
     }
 
     async function deleteListingAdmin(id) {
@@ -1443,7 +2475,11 @@
         const data = await res.json();
         
         const pendingReports = data.filter(r => r.status === 'Pending');
-        document.getElementById('stat-reports').textContent = pendingReports.length || 0;
+        if (typeof window.animateCountUp === 'function') {
+          window.animateCountUp(document.getElementById('stat-reports'), pendingReports.length || 0);
+        } else {
+          document.getElementById('stat-reports').textContent = pendingReports.length || 0;
+        }
         if (document.getElementById('tabCountReports')) {
           document.getElementById('tabCountReports').textContent = pendingReports.length || 0;
         }
@@ -1459,19 +2495,20 @@
           return;
         }
 
-        container.innerHTML = data.map(r => {
+        container.innerHTML = data.map((r, idx) => {
           const reportCount = data.filter(x => x.listingId === r.listingId).length;
           const multiReportBadge = reportCount > 1 
             ? `<span class="px-2 py-0.5 bg-rose-600 text-white rounded font-black text-[11px] shadow-sm flex items-center gap-1 animate-pulse">🔥 ${reportCount} lượt báo cáo</span>` 
             : '';
 
+          const isPending = r.status === 'Pending';
           let statusBadge = '';
-          if (r.status === 'Pending') statusBadge = '<span class="px-2 py-0.5 bg-amber-100 text-amber-800 rounded font-bold text-[11px]">Chờ xử lý</span>';
-          else if (r.status === 'Resolved') statusBadge = '<span class="px-2 py-0.5 bg-red-100 text-red-800 rounded font-bold text-[11px]">Đã gỡ tin</span>';
-          else statusBadge = '<span class="px-2 py-0.5 bg-gray-100 text-gray-600 rounded font-bold text-[11px]">Đã bỏ qua</span>';
+          if (isPending) statusBadge = `<span id="report-badge-${r.id}" class="inline-flex items-center gap-1.5 px-2 py-0.5 bg-amber-100 text-amber-800 rounded font-bold text-[11px]"><span class="relative flex h-2 w-2"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span></span>Chờ xử lý</span>`;
+          else if (r.status === 'Resolved') statusBadge = `<span id="report-badge-${r.id}" class="px-2 py-0.5 bg-red-100 text-red-800 rounded font-bold text-[11px]">Đã gỡ tin</span>`;
+          else statusBadge = `<span id="report-badge-${r.id}" class="px-2 py-0.5 bg-gray-100 text-gray-600 rounded font-bold text-[11px]">Đã bỏ qua</span>`;
 
           return `
-            <div class="border border-gray-200 rounded-xl p-4 bg-white hover:border-red-300 transition-all flex flex-col md:flex-row gap-4 items-start justify-between">
+            <div id="report-card-${r.id}" class="admin-stagger-item border border-gray-200 ${isPending ? 'admin-pending-report-pulse bg-rose-50/15' : 'bg-white'} rounded-xl p-4 hover:border-red-300 transition-all flex flex-col md:flex-row gap-4 items-start justify-between" style="animation-delay: ${Math.min(idx * 55, 440)}ms;">
               <div class="flex-1">
                 <div class="flex items-center gap-2 mb-1 flex-wrap">
                   <span class="text-xs font-black text-red-600 bg-red-50 border border-red-200 px-2 py-0.5 rounded">🚨 ${r.reason}</span>
@@ -1548,8 +2585,25 @@
         });
         const data = await res.json();
         showUiToast(data.message || 'Đã xử lý báo cáo!', res.ok ? 'success' : 'error');
-        loadReports();
-        loadApprovedListings();
+        if (res.ok && action === 'HideListing') {
+          const rCard = document.getElementById('report-card-' + reportId);
+          const rBadge = document.getElementById('report-badge-' + reportId);
+          if (rCard) {
+            rCard.classList.remove('admin-pending-report-pulse');
+            rCard.classList.add('admin-card-muted');
+          }
+          if (rBadge) {
+            rBadge.className = 'px-2 py-0.5 bg-slate-700 text-white rounded font-bold text-[11px]';
+            rBadge.textContent = '⏸ Đã gỡ tin';
+          }
+          setTimeout(() => {
+            loadReports();
+            loadApprovedListings();
+          }, 760);
+        } else {
+          loadReports();
+          loadApprovedListings();
+        }
       } catch (err) {
         showUiToast('Lỗi xử lý báo cáo', 'error');
       }
@@ -1581,11 +2635,18 @@
         const tabCount = document.getElementById('tabCountKyc');
         if (tabCount) tabCount.textContent = pending;
 
-        // Cập nhật KPI
-        if (document.getElementById('kycStatTotal')) document.getElementById('kycStatTotal').textContent = total;
-        if (document.getElementById('kycStatPending')) document.getElementById('kycStatPending').textContent = pending;
-        if (document.getElementById('kycStatApproved')) document.getElementById('kycStatApproved').textContent = approved;
-        if (document.getElementById('kycStatRejected')) document.getElementById('kycStatRejected').textContent = rejected;
+        // Cập nhật KPI KYC với hiệu ứng Count-up
+        if (typeof window.animateCountUp === 'function') {
+          window.animateCountUp(document.getElementById('kycStatTotal'), total);
+          window.animateCountUp(document.getElementById('kycStatPending'), pending);
+          window.animateCountUp(document.getElementById('kycStatApproved'), approved);
+          window.animateCountUp(document.getElementById('kycStatRejected'), rejected);
+        } else {
+          if (document.getElementById('kycStatTotal')) document.getElementById('kycStatTotal').textContent = total;
+          if (document.getElementById('kycStatPending')) document.getElementById('kycStatPending').textContent = pending;
+          if (document.getElementById('kycStatApproved')) document.getElementById('kycStatApproved').textContent = approved;
+          if (document.getElementById('kycStatRejected')) document.getElementById('kycStatRejected').textContent = rejected;
+        }
 
         if (document.getElementById('filterCountAll')) document.getElementById('filterCountAll').textContent = total;
         if (document.getElementById('filterCountPending')) document.getElementById('filterCountPending').textContent = pending;
@@ -1653,7 +2714,7 @@
         return;
       }
 
-      container.innerHTML = items.map(k => {
+      container.innerHTML = items.map((k, idx) => {
         const st = (k.status || 'PENDING').toUpperCase();
         let badgeHtml = '';
         if (st === 'PENDING') {
@@ -1668,7 +2729,7 @@
         const safeName = (k.fullName || 'Người dùng').replace(/'/g, "\\'");
 
         return `
-          <div class="border border-gray-200 rounded-2xl p-5 hover:border-teal-300 hover:shadow-sm transition-all bg-white flex flex-col gap-4">
+          <div id="kyc-card-${k.id}" class="admin-stagger-item relative overflow-hidden border border-gray-200 rounded-2xl p-5 hover:border-teal-300 hover:shadow-sm transition-all bg-white flex flex-col gap-4" style="animation-delay: ${Math.min(idx * 65, 420)}ms;">
             <!-- Header thông tin người dùng -->
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-gray-100">
               <div class="flex items-center gap-3">
@@ -1826,7 +2887,18 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.message || 'Lỗi khi duyệt');
         showUiToast(data.message || 'Đã phê duyệt KYC thành công!', 'success');
-        loadAdminKycList();
+
+        // Hiệu ứng đóng dấu "ĐÃ XÁC MINH" trực tiếp lên thẻ KYC trước khi cập nhật danh sách
+        const kycCard = document.getElementById('kyc-card-' + id);
+        if (kycCard) {
+          const stamp = document.createElement('div');
+          stamp.className = 'admin-kyc-stamp-overlay';
+          stamp.innerHTML = `<div class="admin-kyc-stamp-seal">✓ ĐÃ XÁC MINH</div>`;
+          kycCard.appendChild(stamp);
+          setTimeout(() => loadAdminKycList(), 1050);
+        } else {
+          loadAdminKycList();
+        }
       } catch (err) {
         showUiToast(err.message || 'Không thể phê duyệt KYC', 'error');
       }
@@ -1874,16 +2946,105 @@
       }
     }
 
+    let kycZoomState = { scale: 1, rotate: 0, panX: 0, panY: 0, dragging: false, startX: 0, startY: 0 };
+
+    function applyKycZoomTransform(smooth = true) {
+      const img = document.getElementById('adminKycZoomImg');
+      const pctEl = document.getElementById('adminKycZoomPct');
+      const degEl = document.getElementById('adminKycRotateDeg');
+      if (!img) return;
+      if (kycZoomState.scale <= 1) {
+        kycZoomState.panX = 0;
+        kycZoomState.panY = 0;
+      }
+      img.style.transition = smooth ? 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
+      img.style.transform = `translate3d(${kycZoomState.panX}px, ${kycZoomState.panY}px, 0) scale(${kycZoomState.scale}) rotate(${kycZoomState.rotate}deg)`;
+      img.style.cursor = kycZoomState.scale > 1 ? (kycZoomState.dragging ? 'grabbing' : 'grab') : 'zoom-in';
+      if (pctEl) pctEl.textContent = Math.round(kycZoomState.scale * 100) + '%';
+      if (degEl) degEl.textContent = ((kycZoomState.rotate % 360) + 360) % 360 + '°';
+    }
+
+    function adjustKycZoom(delta) {
+      kycZoomState.scale = Math.max(0.5, Math.min(3.5, Math.round((kycZoomState.scale + delta) * 100) / 100));
+      applyKycZoomTransform(true);
+    }
+
+    function rotateKycPhoto(degDelta) {
+      kycZoomState.rotate += degDelta;
+      applyKycZoomTransform(true);
+    }
+
+    function resetKycZoom() {
+      kycZoomState.scale = 1;
+      kycZoomState.rotate = 0;
+      kycZoomState.panX = 0;
+      kycZoomState.panY = 0;
+      applyKycZoomTransform(true);
+    }
+
     function zoomKycPhoto(url, title) {
       if (!url) return;
-      document.getElementById('adminKycZoomImg').src = url;
+      kycZoomState = { scale: 1, rotate: 0, panX: 0, panY: 0, dragging: false, startX: 0, startY: 0 };
+      const img = document.getElementById('adminKycZoomImg');
+      if (img) img.src = url;
       document.getElementById('adminKycZoomTitle').innerHTML = `<span class="material-symbols-outlined text-teal-400">badge</span> ${title || 'Ảnh giấy tờ'}`;
       document.getElementById('adminKycZoomModal').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      applyKycZoomTransform(false);
     }
 
     function closeKycZoomModal() {
       document.getElementById('adminKycZoomModal').classList.add('hidden');
+      document.body.style.overflow = '';
     }
+
+    // Gắn zoom con lăn chuột & kéo ảnh cho Modal Lightbox KYC + đóng bằng ESC
+    (function bindAdminInteractiveListeners() {
+      document.addEventListener('DOMContentLoaded', () => {
+        const stage = document.getElementById('adminKycZoomStage');
+        const img = document.getElementById('adminKycZoomImg');
+        if (stage) {
+          stage.addEventListener('wheel', (e) => {
+            if (document.getElementById('adminKycZoomModal')?.classList.contains('hidden')) return;
+            e.preventDefault();
+            adjustKycZoom(e.deltaY < 0 ? 0.22 : -0.22);
+          }, { passive: false });
+        }
+        if (img) {
+          img.addEventListener('dblclick', (e) => {
+            e.stopPropagation();
+            kycZoomState.scale = kycZoomState.scale > 1.05 ? 1 : 2.1;
+            applyKycZoomTransform(true);
+          });
+          img.addEventListener('mousedown', (e) => {
+            if (kycZoomState.scale <= 1 || e.button !== 0) return;
+            e.preventDefault();
+            kycZoomState.dragging = true;
+            kycZoomState.startX = e.clientX - kycZoomState.panX;
+            kycZoomState.startY = e.clientY - kycZoomState.panY;
+            applyKycZoomTransform(false);
+          });
+        }
+        window.addEventListener('mousemove', (e) => {
+          if (!kycZoomState.dragging) return;
+          kycZoomState.panX = e.clientX - kycZoomState.startX;
+          kycZoomState.panY = e.clientY - kycZoomState.startY;
+          applyKycZoomTransform(false);
+        });
+        window.addEventListener('mouseup', () => {
+          if (!kycZoomState.dragging) return;
+          kycZoomState.dragging = false;
+          applyKycZoomTransform(true);
+        });
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (!document.getElementById('adminKycZoomModal')?.classList.contains('hidden')) closeKycZoomModal();
+          if (!document.getElementById('adminUserDrawerBackdrop')?.classList.contains('hidden')) closeAdminUserDrawer();
+        }
+      });
+    })();
 
     loadPendingListings();
     loadApprovedListings();
@@ -1944,22 +3105,52 @@
     </div>
   </div>
 
-  <!-- MODAL XEM ẢNH CCCD / CHỨNG CHỈ PHÓNG TO DÀNH CHO ADMIN -->
-  <div id="adminKycZoomModal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden" onclick="closeKycZoomModal()">
-    <div class="bg-gray-900 rounded-2xl max-w-2xl w-full p-4 shadow-2xl relative border border-gray-700" onclick="event.stopPropagation()">
-      <div class="flex items-center justify-between pb-3 border-b border-gray-700 mb-3">
-        <h4 id="adminKycZoomTitle" class="font-bold text-white text-sm flex items-center gap-2">
+  <!-- MODAL LIGHTBOX PHÓNG TO ẢNH CCCD / CCHN (ZOOM CON LĂN CHUỘT + XOAY 90° + KÉO XEM) -->
+  <div id="adminKycZoomModal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-5 hidden" onclick="closeKycZoomModal()">
+    <div class="bg-slate-900 rounded-2xl max-w-4xl w-full p-4 shadow-2xl relative border border-slate-700 flex flex-col max-h-[92vh]" onclick="event.stopPropagation()">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-700 mb-3">
+        <h4 id="adminKycZoomTitle" class="font-bold text-white text-sm flex items-center gap-2 truncate">
           <span class="material-symbols-outlined text-teal-400">badge</span> Ảnh giấy tờ xác minh
         </h4>
-        <button onclick="closeKycZoomModal()" class="text-gray-400 hover:text-white font-bold text-lg px-2">✕</button>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <div class="inline-flex items-center gap-1 bg-slate-800 border border-slate-700 rounded-xl p-1">
+            <button type="button" onclick="rotateKycPhoto(-90)" title="Xoay trái 90°" class="px-2 py-1 rounded-lg hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1 cursor-pointer">
+              <span class="material-symbols-outlined text-sm">rotate_left</span> -90°
+            </button>
+            <span id="adminKycRotateDeg" class="text-[11px] font-mono font-bold text-teal-300 px-1.5">0°</span>
+            <button type="button" onclick="rotateKycPhoto(90)" title="Xoay phải 90°" class="px-2 py-1 rounded-lg hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1 cursor-pointer">
+              <span class="material-symbols-outlined text-sm">rotate_right</span> +90°
+            </button>
+          </div>
+          <div class="inline-flex items-center gap-1 bg-slate-800 border border-slate-700 rounded-xl p-1">
+            <button type="button" onclick="adjustKycZoom(-0.25)" title="Thu nhỏ" class="w-7 h-7 rounded-lg hover:bg-slate-700 text-white font-black text-base flex items-center justify-center cursor-pointer">−</button>
+            <button type="button" id="adminKycZoomPct" onclick="resetKycZoom()" title="Đặt lại 100% & 0°" class="px-2 h-7 rounded-lg bg-slate-700/80 hover:bg-slate-600 text-indigo-200 text-[11px] font-bold cursor-pointer">100%</button>
+            <button type="button" onclick="adjustKycZoom(0.25)" title="Phóng to" class="w-7 h-7 rounded-lg hover:bg-slate-700 text-white font-black text-base flex items-center justify-center cursor-pointer">+</button>
+          </div>
+          <button type="button" onclick="closeKycZoomModal()" class="w-8 h-8 rounded-full bg-rose-600/90 hover:bg-rose-600 text-white font-bold text-base flex items-center justify-center cursor-pointer">✕</button>
+        </div>
       </div>
-      <div class="w-full flex items-center justify-center bg-black/60 rounded-xl overflow-hidden p-2 min-h-[300px]">
-        <img id="adminKycZoomImg" src="" alt="Ảnh giấy tờ" class="max-h-[75vh] w-auto max-w-full object-contain rounded-lg shadow-lg" />
-      </div>
-      <div class="flex justify-end mt-3">
-        <button onclick="closeKycZoomModal()" class="px-4 py-1.5 bg-gray-700 hover:bg-gray-600 text-white rounded-lg text-xs font-semibold">Đóng</button>
+      <div id="adminKycZoomStage" class="w-full flex-1 flex items-center justify-center bg-black/70 rounded-xl overflow-hidden p-3 min-h-[340px] relative select-none">
+        <img id="adminKycZoomImg" src="" alt="Ảnh giấy tờ" draggable="false" class="max-h-[68vh] w-auto max-w-full object-contain rounded-lg shadow-xl" />
+        <div class="absolute bottom-2.5 left-1/2 -translate-x-1/2 bg-slate-900/80 border border-white/15 text-slate-300 text-[11px] px-3 py-1 rounded-full pointer-events-none">
+          🔍 Cuộn con lăn chuột để zoom • Nhấp đúp phóng to • Kéo để di chuyển • Bấm xoay ±90°
+        </div>
       </div>
     </div>
+  </div>
+
+  <!-- NGĂN KÉO TRƯỢT TỪ PHẢI (SLIDE-OVER DRAWER) CHI TIẾT THÀNH VIÊN -->
+  <div id="adminUserDrawerBackdrop" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden opacity-0 transition-opacity duration-300" onclick="closeAdminUserDrawer()">
+    <aside id="adminUserDrawerPanel" class="fixed top-0 right-0 h-full w-full max-w-md bg-white shadow-2xl border-l border-gray-200 flex flex-col transform translate-x-full transition-transform duration-300 ease-out" onclick="event.stopPropagation()">
+      <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-gradient-to-r from-indigo-50/80 to-white">
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-indigo-600">badge</span>
+          <h3 class="font-black text-gray-900 text-sm uppercase tracking-wide">Hồ sơ chi tiết thành viên</h3>
+        </div>
+        <button type="button" onclick="closeAdminUserDrawer()" class="w-8 h-8 rounded-full hover:bg-gray-100 text-gray-500 hover:text-gray-800 flex items-center justify-center font-bold cursor-pointer">✕</button>
+      </div>
+      <div id="adminUserDrawerBody" class="p-5 overflow-y-auto flex-1"></div>
+    </aside>
   </div>
 
   <!-- MODAL TỪ CHỐI HỒ SƠ KYC DÀNH CHO ADMIN -->

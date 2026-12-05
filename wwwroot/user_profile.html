@@ -11,8 +11,42 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@400,0" rel="stylesheet"/>
-  <style>html{scroll-behavior:smooth;}body{font-family:'Be Vietnam Pro','Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;}</style>
-  <script src="js/ui_helpers.js?v=20261205"></script>
+  <style>
+    html{scroll-behavior:smooth;}
+    body{font-family:'Be Vietnam Pro','Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;}
+    @keyframes profileCtaSweep {
+      0%, 52% { left: -120%; }
+      100% { left: 160%; }
+    }
+    .profile-cta-shimmer {
+      position: relative;
+      overflow: hidden;
+    }
+    .profile-cta-shimmer::after {
+      content: "";
+      position: absolute;
+      top: 0; left: -120%;
+      width: 55%; height: 100%;
+      background: linear-gradient(120deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.36) 50%, rgba(255,255,255,0) 100%);
+      transform: skewX(-24deg);
+      animation: profileCtaSweep 3.4s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .crm-reply-collapse {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease;
+      pointer-events: none;
+    }
+    .crm-reply-collapse.crm-reply-open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      pointer-events: auto;
+    }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" defer></script>
+  <script src="js/ui_helpers.js?v=20261205e"></script>
 </head>
 <body class="bg-gray-50 min-h-screen pb-20">
   <!-- Header -->
@@ -129,14 +163,19 @@
       <div id="walletBalanceCard" class="mt-4 p-4 rounded-2xl bg-gradient-to-br from-slate-50 via-indigo-50/40 to-emerald-50/40 border border-gray-200 text-left hidden">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <div class="text-[11px] font-bold uppercase tracking-wider text-gray-500 flex items-center gap-1">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-gray-500 flex items-center gap-1.5">
               <span class="material-symbols-outlined text-sm text-red-600">account_balance_wallet</span>
               <span>Số dư Tài khoản (Ví BĐS)</span>
+              <button type="button" id="btnToggleWalletEye" onclick="toggleWalletBalanceVisibility()"
+                class="ml-1 w-6 h-6 rounded-full bg-white/90 hover:bg-indigo-50 border border-gray-200 text-gray-500 hover:text-indigo-600 inline-flex items-center justify-center transition-all active:scale-90 cursor-pointer"
+                title="Ẩn / Hiện số dư tài khoản">
+                <span id="walletEyeIcon" class="material-symbols-outlined text-[15px]">visibility</span>
+              </button>
             </div>
-            <div class="text-2xl font-black text-gray-900 mt-0.5" id="walletTotalDisplay">0 đ</div>
+            <div class="text-2xl font-black text-gray-900 mt-0.5 tabular-nums" id="walletTotalDisplay">0 đ</div>
             <div class="flex items-center gap-4 text-xs text-gray-600 mt-1 flex-wrap">
-              <span>Tài khoản chính: <strong class="text-gray-900" id="walletMainDisplay">0 đ</strong></span>
-              <span>Tài khoản khuyến mãi: <strong class="text-emerald-700" id="walletPromoDisplay">0 đ</strong></span>
+              <span>Tài khoản chính: <strong class="text-gray-900 tabular-nums" id="walletMainDisplay">0 đ</strong></span>
+              <span>Tài khoản khuyến mãi: <strong class="text-emerald-700 tabular-nums" id="walletPromoDisplay">0 đ</strong></span>
             </div>
           </div>
           <div class="flex flex-col items-stretch sm:items-end gap-2">
@@ -145,7 +184,7 @@
                 <span class="text-gray-400 block text-[10px]">STK định danh Vietcombank</span>
                 <strong class="font-mono text-gray-900 tracking-wide" id="virtualBankAccountText">BDSVN00000001</strong>
               </div>
-              <button type="button" onclick="copyVirtualAccount()" class="px-2 py-1 bg-gray-100 hover:bg-gray-200 rounded-lg text-[10px] font-bold text-gray-700 cursor-pointer" title="Sao chép số tài khoản định danh">
+              <button type="button" id="btnCopyVirtualAccount" onclick="copyVirtualAccount(this)" class="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 active:scale-95 rounded-lg text-[10px] font-bold text-gray-700 border border-transparent transition-all duration-200 cursor-pointer shrink-0" title="Sao chép số tài khoản định danh">
                 Copy
               </button>
             </div>
@@ -176,8 +215,8 @@
           </button>
         </div>
       </div>
-      <!-- Nút Gói Dịch Vụ: Chuyển sang trang Bảng giá Gói Dịch Vụ & Đẩy Tin (Chỉ dành cho Người bán, Cho thuê, Môi giới - Ẩn hoàn toàn với Người mua/thuê) -->
-      <a id="upgradePackageBtn" href="packages.html" class="mt-4 w-full py-2.5 bg-gradient-to-r from-red-600 to-pink-600 hover:from-red-700 hover:to-pink-700 text-white rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm transition-all hidden">
+      <!-- Nút Gói Dịch Vụ: Chuyển sang trang Bảng giá Gói Dịch Vụ & Đẩy Tin (Có hiệu ứng vệt sáng lướt shimmer) -->
+      <a id="upgradePackageBtn" href="packages.html" class="profile-cta-shimmer mt-4 w-full py-2.5 bg-gradient-to-r from-red-600 to-pink-600 hover:from-red-700 hover:to-pink-700 hover:-translate-y-0.5 active:scale-[0.99] text-white rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm hover:shadow-md transition-all hidden">
         💎 Nâng cấp Gói Hội viên & Mua lượt đẩy tin
       </a>
 
@@ -215,7 +254,7 @@
         <span class="font-medium text-gray-800">Tin đăng của tôi (<span id="myListingsCountBadge" class="font-bold text-indigo-600">0</span>)</span>
         <span class="text-xs text-indigo-600 font-bold ml-auto flex items-center gap-1" id="myToggleHint">
           <span id="myToggleText">Xem danh sách</span>
-          <span class="material-symbols-outlined text-sm transition-transform duration-200" id="myArrowIcon">expand_more</span>
+          <span class="material-symbols-outlined text-sm transition-transform duration-300 ease-out" id="myArrowIcon">expand_more</span>
         </span>
       </button>
       <button type="button" id="menuSavedLink" onclick="toggleSavedListingsSection()" class="w-full flex items-center gap-4 px-6 py-4 hover:bg-red-50/40 border-b border-gray-100 transition-colors text-left cursor-pointer">
@@ -223,7 +262,7 @@
         <span class="font-medium text-gray-800">Tin đã lưu yêu thích (<span id="savedCountBadge" class="font-bold text-red-600">0</span>)</span>
         <span class="text-xs text-indigo-600 font-bold ml-auto flex items-center gap-1" id="savedToggleHint">
           <span id="savedToggleText">Xem danh sách</span>
-          <span class="material-symbols-outlined text-sm transition-transform duration-200" id="savedArrowIcon">expand_more</span>
+          <span class="material-symbols-outlined text-sm transition-transform duration-300 ease-out" id="savedArrowIcon">expand_more</span>
         </span>
       </button>
       <a id="menuPackagesLink" href="packages.html" class="flex items-center gap-4 px-6 py-4 hover:bg-gray-50 border-b border-gray-100">
@@ -236,7 +275,7 @@
         <span class="font-medium text-gray-800">Lịch sử mua gói & Hóa đơn (<span id="pkgHistoryCountBadge" class="font-bold text-indigo-600">0</span>)</span>
         <span class="text-xs text-indigo-600 font-bold ml-auto flex items-center gap-1" id="pkgHistoryToggleHint">
           <span id="pkgHistoryToggleText">Xem lịch sử</span>
-          <span class="material-symbols-outlined text-sm transition-transform duration-200" id="pkgHistoryArrowIcon">expand_more</span>
+          <span class="material-symbols-outlined text-sm transition-transform duration-300 ease-out" id="pkgHistoryArrowIcon">expand_more</span>
         </span>
       </button>
 
@@ -256,7 +295,7 @@
         </div>
         <span class="text-xs text-teal-700 font-bold ml-auto flex items-center gap-1 shrink-0" id="kycToggleHint">
           <span id="kycToggleText">Xem hồ sơ</span>
-          <span class="material-symbols-outlined text-sm transition-transform duration-200" id="kycArrowIcon">expand_more</span>
+          <span class="material-symbols-outlined text-sm transition-transform duration-300 ease-out" id="kycArrowIcon">expand_more</span>
         </span>
       </button>
     </div>
@@ -1245,17 +1284,31 @@
     </div>
   </div>
 
-  <!-- Bottom Nav -->
-  <nav class="fixed bottom-0 w-full bg-white border-t border-gray-200 z-50">
-    <div class="flex justify-around items-center h-16 max-w-5xl mx-auto">
-      <a href="home_property_search.html" class="flex flex-col items-center text-gray-400 hover:text-indigo-600">
-        <span class="material-symbols-outlined">search</span>
-        <span class="text-xs mt-1">Tìm kiếm</span>
+  <!-- Bottom Nav (Kính mờ + Nút tròn Tin đã lưu nổi giữa phát sáng nhẹ & badge + Chấm tròn trượt active) -->
+  <nav id="bdsBottomNav" class="fixed bottom-0 w-full backdrop-blur-md bg-white/90 border-t border-gray-200/80 z-50 shadow-[0_-6px_24px_rgba(15,23,42,0.06)]">
+    <div id="bdsBottomNavInner" class="relative flex justify-around items-center h-16 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+      <a href="home_property_search.html" data-nav-tab="explore" onclick="if(typeof updateBottomNavActive==='function') updateBottomNavActive('explore', true);"
+        class="group relative flex flex-col items-center justify-center min-w-[78px] py-1 text-gray-500 hover:text-indigo-600 transition-colors duration-200">
+        <span class="bds-nav-icon material-symbols-outlined text-[24px] transition-transform duration-200 group-hover:-translate-y-0.5">travel_explore</span>
+        <span class="bds-nav-label text-[11px] mt-0.5 font-semibold transition-colors">Khám phá</span>
       </a>
-      <a href="user_profile.html" class="flex flex-col items-center text-indigo-600">
-        <span class="material-symbols-outlined">person</span>
-        <span class="text-xs mt-1 font-medium">Hồ sơ</span>
+
+      <a href="home_property_search.html?tab=saved" id="navSavedBtn" data-nav-tab="saved" onclick="if(typeof updateBottomNavActive==='function') updateBottomNavActive('saved', true);"
+        class="group relative flex flex-col items-center justify-center min-w-[84px] py-1 text-gray-500 hover:text-red-500 transition-colors duration-200">
+        <div id="bdsNavSavedCircle" class="bds-saved-nav-circle relative w-11 h-11 bg-red-50 text-red-500 rounded-full flex items-center justify-center -mt-4 shadow-md border border-red-200/90 hover:bg-red-100/90 hover:border-red-300">
+          <span id="bdsNavSavedIcon" class="material-symbols-outlined text-[22px]">favorite</span>
+          <span id="bdsNavSavedBadge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-black flex items-center justify-center ring-2 ring-white shadow-sm">0</span>
+        </div>
+        <span class="bds-nav-label text-[11px] mt-0.5 font-semibold transition-colors">Tin đã lưu</span>
       </a>
+
+      <a href="user_profile.html" data-nav-tab="profile" onclick="if(typeof updateBottomNavActive==='function') updateBottomNavActive('profile', true);"
+        class="group relative flex flex-col items-center justify-center min-w-[78px] py-1 text-indigo-600 transition-colors duration-200">
+        <span class="bds-nav-icon material-symbols-outlined text-[24px] transition-transform duration-200 group-hover:-translate-y-0.5">account_circle</span>
+        <span class="bds-nav-label text-[11px] mt-0.5 font-extrabold transition-colors">Hồ sơ</span>
+      </a>
+
+      <span id="bdsBottomNavDot" class="bds-nav-active-dot opacity-0"></span>
     </div>
   </nav>
 
@@ -1542,16 +1595,11 @@
           cardCls = 'border-gray-200 bg-gray-100/70 hover:border-gray-400 opacity-85';
         }
         const pubTier = Number(l.vipTier ?? (l.isVip ? 2 : 0));
-        const vipBadge = st === 'Approved'
-          ? (pubTier >= 3 ? '<span class="px-1.5 py-0.5 bg-red-600 text-white rounded font-black text-[10px]">💎 VIP KIM CƯƠNG</span>'
-            : pubTier === 2 ? '<span class="px-1.5 py-0.5 bg-amber-500 text-white rounded font-extrabold text-[10px]">👑 VIP VÀNG</span>'
-            : pubTier === 1 ? '<span class="px-1.5 py-0.5 bg-sky-600 text-white rounded font-bold text-[10px]">⭐ VIP BẠC</span>' : '')
-          : '';
         return `
           <a href="property_detail.html?id=${l.id}" class="flex items-center gap-3 p-3 rounded-xl border ${cardCls} transition-all">
             <img src="${thumb}" class="w-20 h-16 rounded-lg object-cover shrink-0"/>
             <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-1.5 flex-wrap mb-0.5">${statusBadge}${vipBadge}</div>
+              ${statusBadge ? `<div class="flex items-center gap-1.5 flex-wrap mb-0.5">${statusBadge}</div>` : ''}
               <div class="text-xs font-bold ${pubTier >= 3 && st === 'Approved' ? 'text-red-700 uppercase' : 'text-gray-900'} truncate">${l.title}</div>
               <div class="text-xs font-black text-red-600 mt-0.5">${formatPrice(l.price)}${l.type === 'Rent' ? '/tháng' : ''} • ${l.area || '--'} m²</div>
               <div class="text-[11px] text-gray-500 truncate">📍 ${[l.district, l.city].filter(Boolean).join(', ')}</div>
@@ -1636,17 +1684,110 @@
       }
     }
 
-    // 2. Tải thêm trạng thái gói hội viên, số dư ví & lượt đẩy tin
+    // 2. Tải thêm trạng thái gói hội viên, số dư ví (Count-up + Con mắt ẩn/hiện) & lượt đẩy tin
+    let lastWalletBalances = { main: 0, promo: 0, total: 0 };
+    let isWalletHidden = localStorage.getItem('bds_hide_wallet_balance') === '1';
+
+    function updateWalletNumbersUI(animate = true) {
+      const totalEl = document.getElementById('walletTotalDisplay');
+      const mainEl = document.getElementById('walletMainDisplay');
+      const promoEl = document.getElementById('walletPromoDisplay');
+      const eyeIcon = document.getElementById('walletEyeIcon');
+      if (eyeIcon) eyeIcon.textContent = isWalletHidden ? 'visibility_off' : 'visibility';
+
+      if (isWalletHidden) {
+        if (totalEl) totalEl.textContent = '•••••••• đ';
+        if (mainEl) mainEl.textContent = '•••••• đ';
+        if (promoEl) promoEl.textContent = '•••••• đ';
+        return;
+      }
+
+      if (animate && typeof window.animateCountUp === 'function') {
+        if (totalEl) window.animateCountUp(totalEl, lastWalletBalances.total, { suffix: ' đ', duration: 720 });
+        if (mainEl) window.animateCountUp(mainEl, lastWalletBalances.main, { suffix: ' đ', duration: 680 });
+        if (promoEl) window.animateCountUp(promoEl, lastWalletBalances.promo, { suffix: ' đ', duration: 680 });
+      } else {
+        if (totalEl) totalEl.textContent = lastWalletBalances.total.toLocaleString('vi-VN') + ' đ';
+        if (mainEl) mainEl.textContent = lastWalletBalances.main.toLocaleString('vi-VN') + ' đ';
+        if (promoEl) promoEl.textContent = lastWalletBalances.promo.toLocaleString('vi-VN') + ' đ';
+      }
+    }
+
+    function toggleWalletBalanceVisibility() {
+      isWalletHidden = !isWalletHidden;
+      localStorage.setItem('bds_hide_wallet_balance', isWalletHidden ? '1' : '0');
+      updateWalletNumbersUI(!isWalletHidden);
+    }
+
     function renderWalletDisplay(data) {
       if (!data) return;
-      const mainBal = data.walletBalance || 0;
-      const promoBal = data.promoBalance || 0;
-      const totalBal = data.totalBalance !== undefined ? data.totalBalance : (mainBal + promoBal);
-      if (document.getElementById('walletTotalDisplay')) document.getElementById('walletTotalDisplay').textContent = totalBal.toLocaleString('vi-VN') + ' đ';
-      if (document.getElementById('walletMainDisplay')) document.getElementById('walletMainDisplay').textContent = mainBal.toLocaleString('vi-VN') + ' đ';
-      if (document.getElementById('walletPromoDisplay')) document.getElementById('walletPromoDisplay').textContent = promoBal.toLocaleString('vi-VN') + ' đ';
+      const mainBal = Number(data.walletBalance || 0);
+      const promoBal = Number(data.promoBalance || 0);
+      const totalBal = data.totalBalance !== undefined ? Number(data.totalBalance) : (mainBal + promoBal);
+      lastWalletBalances = { main: mainBal, promo: promoBal, total: totalBal };
+      updateWalletNumbersUI(true);
       if (data.virtualAccountNumber && document.getElementById('virtualBankAccountText')) {
         document.getElementById('virtualBankAccountText').textContent = data.virtualAccountNumber;
+      }
+    }
+
+    // Hiệu ứng Accordion mở rộng / thu gọn chiều cao mượt mà + xoay mũi tên 180 độ
+    function animateProfileAccordion(section, arrowEl, shouldOpen) {
+      if (!section) return;
+      if (section._accTimer) {
+        clearTimeout(section._accTimer);
+        section._accTimer = null;
+      }
+      if (arrowEl) {
+        arrowEl.textContent = 'expand_more';
+        arrowEl.style.transform = shouldOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+      }
+
+      if (shouldOpen) {
+        section.classList.remove('hidden');
+        section.style.overflow = 'hidden';
+        section.style.transition = 'none';
+        section.style.maxHeight = '0px';
+        section.style.opacity = '0';
+        section.style.transform = 'translateY(-6px)';
+        void section.offsetHeight;
+
+        const targetH = Math.max(section.scrollHeight + 120, 420);
+        section.style.transition = 'max-height 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease, transform 0.34s cubic-bezier(0.22, 1, 0.36, 1)';
+        section.style.maxHeight = targetH + 'px';
+        section.style.opacity = '1';
+        section.style.transform = 'translateY(0)';
+
+        section._accTimer = setTimeout(() => {
+          section.style.maxHeight = '';
+          section.style.overflow = '';
+          section.style.transition = '';
+          section.style.transform = '';
+          section._accTimer = null;
+        }, 440);
+      } else {
+        const curH = section.scrollHeight;
+        section.style.overflow = 'hidden';
+        section.style.transition = 'none';
+        section.style.maxHeight = curH + 'px';
+        section.style.opacity = '1';
+        section.style.transform = 'translateY(0)';
+        void section.offsetHeight;
+
+        section.style.transition = 'max-height 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease, transform 0.28s ease';
+        section.style.maxHeight = '0px';
+        section.style.opacity = '0';
+        section.style.transform = 'translateY(-6px)';
+
+        section._accTimer = setTimeout(() => {
+          section.classList.add('hidden');
+          section.style.maxHeight = '';
+          section.style.overflow = '';
+          section.style.opacity = '';
+          section.style.transition = '';
+          section.style.transform = '';
+          section._accTimer = null;
+        }, 350);
       }
     }
 
@@ -1833,13 +1974,11 @@
       const txt = document.getElementById('kycToggleText');
 
       if (forceOpen === true || isHidden) {
-        sec.classList.remove('hidden');
-        if (arrow) arrow.style.transform = 'rotate(180deg)';
+        animateProfileAccordion(sec, arrow, true);
         if (txt) txt.textContent = 'Thu gọn';
-        sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        setTimeout(() => sec.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
       } else {
-        sec.classList.add('hidden');
-        if (arrow) arrow.style.transform = 'rotate(0deg)';
+        animateProfileAccordion(sec, arrow, false);
         if (txt) txt.textContent = 'Xem hồ sơ';
       }
     }
@@ -2755,17 +2894,16 @@ function openEditProfileModal() {
       const section = document.getElementById('savedListingsSection');
       const arrow = document.getElementById('savedArrowIcon');
       const text = document.getElementById('savedToggleText');
+      if (!section) return;
       if (section.classList.contains('hidden')) {
-        section.classList.remove('hidden');
-        if (arrow) arrow.textContent = 'expand_less';
+        animateProfileAccordion(section, arrow, true);
         if (text) text.textContent = 'Thu gọn';
         loadSavedListingsInProfile();
         setTimeout(() => {
           section.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }, 100);
+        }, 120);
       } else {
-        section.classList.add('hidden');
-        if (arrow) arrow.textContent = 'expand_more';
+        animateProfileAccordion(section, arrow, false);
         if (text) text.textContent = 'Xem danh sách';
       }
     }
@@ -2776,16 +2914,14 @@ function openEditProfileModal() {
       const text = document.getElementById('pkgHistoryToggleText');
       if (!section) return;
       if (forceOpen || section.classList.contains('hidden')) {
-        section.classList.remove('hidden');
-        if (arrow) arrow.textContent = 'expand_less';
+        animateProfileAccordion(section, arrow, true);
         if (text) text.textContent = 'Thu gọn';
         loadMyPackageHistory();
         setTimeout(() => {
           section.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }, 100);
+        }, 120);
       } else {
-        section.classList.add('hidden');
-        if (arrow) arrow.textContent = 'expand_more';
+        animateProfileAccordion(section, arrow, false);
         if (text) text.textContent = 'Xem lịch sử';
       }
     }
@@ -3126,13 +3262,6 @@ function openEditProfileModal() {
           const expiresHint = l.displayDays === 0 ? ' • ♾️ Vĩnh viễn' : (l.expiresAt ? ` • 📅 Tự xóa: ${new Date(l.expiresAt).toLocaleString('vi-VN')}` : '');
 
           const myTier = Number(l.vipTier ?? (l.isVip ? 2 : 0));
-          const myTierBadge = myTier >= 3
-            ? '<span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-red-600 text-white">💎 VIP Kim Cương</span>'
-            : myTier === 2
-              ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500 text-white">👑 VIP Vàng</span>'
-              : myTier === 1
-                ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-sky-600 text-white">⭐ VIP Bạc</span>'
-                : '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-gray-200 text-gray-600">Tin thường</span>';
           const autoPushBadge = l.autoPushEnabled
             ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">🤖 Tự đẩy: ${l.autoPushTimes || ''}</span>`
             : '';
@@ -3153,7 +3282,6 @@ function openEditProfileModal() {
                       <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${l.type === 'Sale' ? 'bg-indigo-100 text-indigo-700' : 'bg-blue-100 text-blue-700'}">
                         ${l.type === 'Sale' ? 'Bán' : 'Cho thuê'}
                       </span>
-                      ${myTierBadge}
                       ${statusBadge}
                       ${reportAlertBadge}
                       ${scheduleBadge}
@@ -3201,17 +3329,16 @@ function openEditProfileModal() {
       const section = document.getElementById('myListingsSection');
       const arrow = document.getElementById('myArrowIcon');
       const text = document.getElementById('myToggleText');
+      if (!section) return;
       if (section.classList.contains('hidden')) {
-        section.classList.remove('hidden');
-        if (arrow) arrow.textContent = 'expand_less';
+        animateProfileAccordion(section, arrow, true);
         if (text) text.textContent = 'Thu gọn';
         loadMyProfileListings();
         setTimeout(() => {
           section.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }, 100);
+        }, 120);
       } else {
-        section.classList.add('hidden');
-        if (arrow) arrow.textContent = 'expand_more';
+        animateProfileAccordion(section, arrow, false);
         if (text) text.textContent = 'Xem danh sách';
       }
     }
@@ -3381,6 +3508,7 @@ function openEditProfileModal() {
         });
         const data = await res.json().catch(() => ({}));
         if (res.ok) {
+          if (typeof window.fireCelebrationConfetti === 'function') window.fireCelebrationConfetti('vip');
           showUiToast('✅ ' + (data.message || 'Nâng cấp gói thành công!'), 'success');
           closePushUpgradeModal();
           loadMyProfileListings();
@@ -3764,7 +3892,14 @@ function openEditProfileModal() {
 
                 <!-- Phân loại trạng thái & Nút phản hồi -->
                 <div class="flex flex-col items-end gap-2 shrink-0">
-                  <div class="flex items-center gap-1.5">
+                  <div class="flex items-center gap-1.5 flex-wrap justify-end">
+                    <span id="leadNewPulse-${ld.id}" class="${ld.status === 'NEW' ? 'inline-flex' : 'hidden'} items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold">
+                      <span class="relative flex h-2 w-2">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
+                      </span>
+                      Mới tiếp nhận
+                    </span>
                     <span class="text-[11px] text-gray-400">Trạng thái:</span>
                     <select id="leadStatusSelect-${ld.id}" onchange="updateLeadStatus(${ld.id}, this.value)" 
                       class="px-2.5 py-1.5 bg-white border border-gray-300 rounded-lg text-xs font-bold outline-none cursor-pointer">
@@ -3777,30 +3912,34 @@ function openEditProfileModal() {
                     </select>
                   </div>
                   <button type="button" onclick="toggleSellerReplyBox(${ld.id})" 
-                    class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold shadow-sm transition flex items-center gap-1 cursor-pointer">
+                    class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white rounded-lg text-xs font-bold shadow-sm transition-all flex items-center gap-1 cursor-pointer">
                     <span class="material-symbols-outlined text-sm">reply</span>
                     ${ld.responseMessage ? 'Sửa phản hồi' : 'Gửi phản hồi'}
                   </button>
                 </div>
               </div>
-              <div id="sellerReplyBox-${ld.id}" class="hidden mt-3 p-3 bg-indigo-50/50 border border-indigo-200 rounded-xl">
-                <label for="sellerReplyInput-${ld.id}" class="block text-xs font-bold text-indigo-900 mb-1.5">
-                  Nhập tin nhắn phản hồi gửi tới ${escapeLeadHtml(ld.customerName)}:
-                </label>
-                <textarea id="sellerReplyInput-${ld.id}" rows="2" maxlength="500"
-                  placeholder="Ví dụ: Đã xác nhận lịch hẹn xem nhà 9h30 sáng thứ 7 này..."
-                  class="w-full p-2.5 text-xs bg-white border border-indigo-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-400 resize-none">${escapeLeadHtml(ld.responseMessage || '')}</textarea>
-                <div class="mt-2 flex items-center justify-between gap-2">
-                  <span id="sellerReplyStatus-${ld.id}" class="text-[11px] font-semibold text-gray-500">Tối đa 500 ký tự</span>
-                  <div class="flex items-center gap-1.5">
-                    <button type="button" onclick="toggleSellerReplyBox(${ld.id}, false)"
-                      class="px-3 py-1.5 bg-white hover:bg-gray-100 text-gray-600 border border-gray-200 rounded-lg text-xs font-bold cursor-pointer">
-                      Hủy
-                    </button>
-                    <button type="button" id="sellerReplySubmit-${ld.id}" onclick="submitSellerReply(${ld.id})"
-                      class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold inline-flex items-center gap-1 cursor-pointer">
-                      <span class="material-symbols-outlined text-sm">send</span> ${ld.responseMessage ? 'Lưu phản hồi' : 'Gửi phản hồi'}
-                    </button>
+              <div id="sellerReplyBox-${ld.id}" data-open="0" class="crm-reply-collapse">
+                <div class="overflow-hidden">
+                  <div class="mt-3 p-3 bg-indigo-50/60 border border-indigo-200 rounded-xl shadow-2xs">
+                    <label for="sellerReplyInput-${ld.id}" class="block text-xs font-bold text-indigo-900 mb-1.5">
+                      Nhập tin nhắn phản hồi gửi tới ${escapeLeadHtml(ld.customerName)}:
+                    </label>
+                    <textarea id="sellerReplyInput-${ld.id}" rows="2" maxlength="500"
+                      placeholder="Ví dụ: Đã xác nhận lịch hẹn xem nhà 9h30 sáng thứ 7 này..."
+                      class="w-full p-2.5 text-xs bg-white border border-indigo-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-400 resize-none">${escapeLeadHtml(ld.responseMessage || '')}</textarea>
+                    <div class="mt-2 flex items-center justify-between gap-2">
+                      <span id="sellerReplyStatus-${ld.id}" class="text-[11px] font-semibold text-gray-500">Tối đa 500 ký tự</span>
+                      <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="toggleSellerReplyBox(${ld.id}, false)"
+                          class="px-3 py-1.5 bg-white hover:bg-gray-100 text-gray-600 border border-gray-200 rounded-lg text-xs font-bold cursor-pointer">
+                          Hủy
+                        </button>
+                        <button type="button" id="sellerReplySubmit-${ld.id}" onclick="submitSellerReply(${ld.id})"
+                          class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white rounded-lg text-xs font-bold inline-flex items-center gap-1 transition-all cursor-pointer">
+                          <span class="material-symbols-outlined text-sm">send</span> ${ld.responseMessage ? 'Lưu phản hồi' : 'Gửi phản hồi'}
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -3823,23 +3962,37 @@ function openEditProfileModal() {
           body: JSON.stringify({ status: newStatus })
         });
         const data = await res.json();
-        alert(data.message || 'Đã cập nhật trạng thái khách hàng!');
+        const pulseBadge = document.getElementById('leadNewPulse-' + id);
+        if (pulseBadge) {
+          pulseBadge.classList.toggle('inline-flex', newStatus === 'NEW');
+          pulseBadge.classList.toggle('hidden', newStatus !== 'NEW');
+        }
+        if (typeof window.showUiToast === 'function') {
+          window.showUiToast(data.message || 'Đã cập nhật trạng thái khách hàng!', res.ok ? 'success' : 'error');
+        } else {
+          alert(data.message || 'Đã cập nhật trạng thái khách hàng!');
+        }
       } catch {
-        alert('Lỗi cập nhật trạng thái');
+        if (typeof window.showUiToast === 'function') window.showUiToast('Lỗi cập nhật trạng thái', 'error');
+        else alert('Lỗi cập nhật trạng thái');
       }
     }
 
     function toggleSellerReplyBox(leadId, forceState) {
       const box = document.getElementById('sellerReplyBox-' + leadId);
       if (!box) return;
-      const shouldOpen = typeof forceState === 'boolean' ? forceState : box.classList.contains('hidden');
-      box.classList.toggle('hidden', !shouldOpen);
+      const isOpen = box.classList.contains('crm-reply-open');
+      const shouldOpen = typeof forceState === 'boolean' ? forceState : !isOpen;
+      box.classList.toggle('crm-reply-open', shouldOpen);
+      box.dataset.open = shouldOpen ? '1' : '0';
       if (shouldOpen) {
-        const input = document.getElementById('sellerReplyInput-' + leadId);
-        if (input) {
-          input.focus();
-          input.setSelectionRange(input.value.length, input.value.length);
-        }
+        setTimeout(() => {
+          const input = document.getElementById('sellerReplyInput-' + leadId);
+          if (input) {
+            input.focus();
+            input.setSelectionRange(input.value.length, input.value.length);
+          }
+        }, 160);
       }
     }
 
@@ -3925,8 +4078,16 @@ function openEditProfileModal() {
         const rentPct = 100 - salePct;
         if (ratioSaleEl) ratioSaleEl.textContent = `Bán: ${data.totalSale} (${salePct}%)`;
         if (ratioRentEl) ratioRentEl.textContent = `Thuê: ${data.totalRent} (${rentPct}%)`;
-        if (ratioSaleBar) ratioSaleBar.style.width = salePct + '%';
-        if (ratioRentBar) ratioRentBar.style.width = rentPct + '%';
+        if (ratioSaleBar) {
+          ratioSaleBar.className = 'profile-market-bar bg-emerald-500 h-full transition-all duration-1000 ease-out';
+          ratioSaleBar.dataset.targetWidth = String(salePct);
+          ratioSaleBar.style.width = '0%';
+        }
+        if (ratioRentBar) {
+          ratioRentBar.className = 'profile-market-bar bg-blue-500 h-full transition-all duration-1000 ease-out';
+          ratioRentBar.dataset.targetWidth = String(rentPct);
+          ratioRentBar.style.width = '0%';
+        }
 
         // 3. Gợi ý chiến lược đăng tin cho người bán / môi giới
         const tipEl = document.getElementById('sellerStrategyTip');
@@ -3934,7 +4095,7 @@ function openEditProfileModal() {
           tipEl.innerHTML = `Phân khúc <strong>${data.topCategory}</strong> đang dẫn đầu thị trường (${data.topCategoryPercentage}%). Hãy dùng lượt Đẩy tin để đưa tin của bạn lên đầu tìm kiếm và thu hút khách nhanh nhất!`;
         }
 
-        // 4. Danh sách các thanh tỷ lệ theo từng loại hình BĐS
+        // 4. Danh sách các thanh tỷ lệ theo từng loại hình BĐS (bắt đầu 0%, tự chạy lấp đầy khi cuộn tới)
         const listEl = document.getElementById('sellerTrendBarsList');
         if (!listEl) return;
         if (!data.categories || data.categories.length === 0) {
@@ -3971,8 +4132,8 @@ function openEditProfileModal() {
                   ${c.percentage}% thị phần
                 </span>
               </div>
-              <div class="w-full bg-gray-200 rounded-full h-2 overflow-hidden mb-1.5">
-                <div class="bg-gradient-to-r ${grad} h-full rounded-full transition-all duration-500" style="width: ${Math.max(c.percentage, 4)}%"></div>
+              <div class="w-full bg-gray-200 rounded-full h-2.5 overflow-hidden mb-1.5 shadow-inner">
+                <div class="profile-market-bar bg-gradient-to-r ${grad} h-full rounded-full transition-all duration-1000 ease-out" data-target-width="${Math.max(c.percentage, 4)}" style="width: 0%; transition-delay: ${idx * 95}ms;"></div>
               </div>
               <div class="flex items-center justify-between text-[11px] text-gray-500 pt-1 border-t border-gray-100">
                 <span>Giá TB bán: <strong class="text-red-600 font-semibold">${formatSalePrice}</strong> • Giá TB thuê: <strong class="text-blue-600 font-semibold">${formatRentPrice}</strong></span>
@@ -3981,6 +4142,39 @@ function openEditProfileModal() {
             </div>
           `;
         }).join('');
+
+        // Theo dõi cuộn trang tới khu vực Biểu đồ Phân bổ thị phần để chạy progress bar 0% -> giá trị thật
+        const marketSection = document.getElementById('marketAnalyticsSection') || listEl;
+        const triggerMarketBarFill = () => {
+          const bars = marketSection.querySelectorAll('.profile-market-bar');
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              bars.forEach(bar => {
+                bar.style.width = (bar.dataset.targetWidth || '0') + '%';
+              });
+            });
+          });
+          if (typeof window.animateCountUp === 'function' && topCountEl) {
+            window.animateCountUp(topCountEl, data.topCategoryCount || 0, { duration: 750 });
+          }
+        };
+
+        if (window._profileMarketObserver) {
+          window._profileMarketObserver.disconnect();
+          window._profileMarketObserver = null;
+        }
+        if ('IntersectionObserver' in window) {
+          window._profileMarketObserver = new IntersectionObserver((entries, obs) => {
+            if (entries.some(e => e.isIntersecting)) {
+              obs.disconnect();
+              window._profileMarketObserver = null;
+              triggerMarketBarFill();
+            }
+          }, { threshold: 0.16 });
+          window._profileMarketObserver.observe(marketSection);
+        } else {
+          triggerMarketBarFill();
+        }
       } catch (err) {
         console.error('Error loading market analytics:', err);
       }
@@ -4595,11 +4789,24 @@ function openEditProfileModal() {
       else el.classList.add('hidden');
     }
 
-    function copyVirtualAccount() {
+    function copyVirtualAccount(btnEl) {
       const txt = document.getElementById('virtualBankAccountText')?.textContent?.trim() || '';
       if (!txt) return;
       navigator.clipboard?.writeText(txt).catch(() => {});
-      alert('Đã sao chép STK định danh: ' + txt);
+      const btn = btnEl || document.getElementById('btnCopyVirtualAccount');
+      if (btn) {
+        if (btn._copyTimer) clearTimeout(btn._copyTimer);
+        btn.textContent = '✓ Đã chép';
+        btn.className = 'px-2.5 py-1 bg-emerald-500 text-white rounded-lg text-[10px] font-extrabold border border-emerald-600 shadow-xs scale-105 transition-all duration-200 cursor-pointer shrink-0';
+        btn._copyTimer = setTimeout(() => {
+          btn.textContent = 'Copy';
+          btn.className = 'px-2.5 py-1 bg-gray-100 hover:bg-gray-200 active:scale-95 rounded-lg text-[10px] font-bold text-gray-700 border border-transparent transition-all duration-200 cursor-pointer shrink-0';
+          btn._copyTimer = null;
+        }, 2000);
+      }
+      if (typeof window.showUiToast === 'function') {
+        window.showUiToast('✓ Đã sao chép STK: ' + txt, 'success');
+      }
     }
 
     function openTopupModal() {
@@ -4786,6 +4993,9 @@ function openEditProfileModal() {
     }
 
     (function checkTopupActionQuery() {
+      if (typeof window.initBottomNavBar === 'function') {
+        window.initBottomNavBar('profile');
+      }
       const params = new URLSearchParams(window.location.search);
       if (params.get('action') === 'topup') {
         setTimeout(() => openTopupModal(), 400);

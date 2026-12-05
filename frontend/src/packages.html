@@ -16,7 +16,33 @@
     .bg-gradient-header {
       background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
     }
+    @keyframes pkgBestShimmer {
+      0%, 50% { left: -125%; }
+      100% { left: 165%; }
+    }
+    @keyframes pkgTabFadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .pkg-shimmer-badge {
+      overflow: hidden;
+    }
+    .pkg-shimmer-badge::after {
+      content: "";
+      position: absolute;
+      top: 0; left: -125%;
+      width: 58%; height: 100%;
+      background: linear-gradient(120deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.58) 50%, rgba(255,255,255,0) 100%);
+      transform: skewX(-24deg);
+      animation: pkgBestShimmer 3.2s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .pkg-tab-enter {
+      animation: pkgTabFadeUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
   </style>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" defer></script>
+  <script src="js/ui_helpers.js?v=20261205e"></script>
 </head>
 <body class="bg-[#fafafa] min-h-screen text-gray-800 pb-20">
   <!-- Header -->
@@ -89,7 +115,7 @@
 
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
         <!-- 1. Gói Cơ bản -->
-        <div class="bg-white rounded-3xl p-6 sm:p-7 border border-gray-200 shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow relative">
+        <div class="bg-white rounded-3xl p-6 sm:p-7 border border-gray-200 shadow-sm flex flex-col justify-between transition-all duration-300 ease-out hover:-translate-y-2 hover:shadow-[0_24px_48px_-14px_rgba(15,23,42,0.20)] hover:border-indigo-300 relative">
           <div>
             <div class="flex items-start justify-between">
               <div>
@@ -133,8 +159,8 @@
         </div>
 
         <!-- 2. Gói Tiêu chuẩn (Bán chạy nhất) -->
-        <div class="bg-white rounded-3xl p-6 sm:p-7 border-2 border-red-500 shadow-xl flex flex-col justify-between relative transform md:-translate-y-2">
-          <div class="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-red-600 to-purple-600 text-white text-[11px] font-black px-4 py-1 rounded-full shadow-md uppercase tracking-wider flex items-center gap-1">
+        <div class="bg-white rounded-3xl p-6 sm:p-7 border-2 border-red-500 shadow-xl flex flex-col justify-between relative transition-all duration-300 ease-out hover:-translate-y-2 hover:shadow-[0_28px_54px_-14px_rgba(220,38,38,0.28)]">
+          <div class="pkg-shimmer-badge absolute -top-3.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-red-600 via-rose-600 to-purple-600 text-white text-[11px] font-black px-4 py-1 rounded-full shadow-md uppercase tracking-wider flex items-center gap-1 whitespace-nowrap">
             👑 Bán chạy nhất
           </div>
 
@@ -192,7 +218,7 @@
         </div>
 
         <!-- 3. Gói Cao cấp -->
-        <div class="bg-white rounded-3xl p-6 sm:p-7 border border-gray-200 shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow relative">
+        <div class="bg-white rounded-3xl p-6 sm:p-7 border border-gray-200 shadow-sm flex flex-col justify-between transition-all duration-300 ease-out hover:-translate-y-2 hover:shadow-[0_24px_48px_-14px_rgba(15,23,42,0.20)] hover:border-purple-300 relative">
           <div>
             <div class="flex items-start justify-between">
               <div>
@@ -834,16 +860,24 @@
       const btnRetail = document.getElementById('tabBtnRetail');
       const btnHistory = document.getElementById('tabBtnHistory');
 
-      const activeAll = 'px-5 sm:px-6 py-3 rounded-2xl font-black text-xs sm:text-sm bg-gray-900 text-white shadow-md flex items-center gap-2 transition-all cursor-pointer';
-      const activeMonthly = 'px-5 sm:px-6 py-3 rounded-2xl font-black text-xs sm:text-sm bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-md shadow-indigo-500/25 flex items-center gap-2 transition-all cursor-pointer';
-      const activeRetail = 'px-5 sm:px-6 py-3 rounded-2xl font-black text-xs sm:text-sm bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-md shadow-teal-500/25 flex items-center gap-2 transition-all cursor-pointer';
-      const activeHistory = 'px-5 sm:px-6 py-3 rounded-2xl font-black text-xs sm:text-sm bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md shadow-indigo-500/25 flex items-center gap-2 transition-all cursor-pointer';
-      const inactive = 'px-5 sm:px-6 py-3 rounded-2xl font-bold text-xs sm:text-sm bg-white text-gray-600 hover:bg-gray-50 border border-gray-200 flex items-center gap-2 transition-all cursor-pointer shadow-xs';
+      const activeAll = 'px-5 sm:px-6 py-3 rounded-2xl font-black text-xs sm:text-sm bg-gray-900 text-white shadow-md flex items-center gap-2 transition-all duration-200 hover:-translate-y-0.5 active:scale-95 cursor-pointer';
+      const activeMonthly = 'px-5 sm:px-6 py-3 rounded-2xl font-black text-xs sm:text-sm bg-gradient-to-r from-indigo-600 to-blue-600 text-white shadow-md shadow-indigo-500/25 flex items-center gap-2 transition-all duration-200 hover:-translate-y-0.5 active:scale-95 cursor-pointer';
+      const activeRetail = 'px-5 sm:px-6 py-3 rounded-2xl font-black text-xs sm:text-sm bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-md shadow-teal-500/25 flex items-center gap-2 transition-all duration-200 hover:-translate-y-0.5 active:scale-95 cursor-pointer';
+      const activeHistory = 'px-5 sm:px-6 py-3 rounded-2xl font-black text-xs sm:text-sm bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md shadow-indigo-500/25 flex items-center gap-2 transition-all duration-200 hover:-translate-y-0.5 active:scale-95 cursor-pointer';
+      const inactive = 'px-5 sm:px-6 py-3 rounded-2xl font-bold text-xs sm:text-sm bg-white text-gray-600 hover:bg-gray-50 hover:text-gray-900 hover:-translate-y-0.5 active:scale-95 border border-gray-200 flex items-center gap-2 transition-all duration-200 cursor-pointer shadow-xs';
+
+      const replayTabAnim = (el) => {
+        if (!el) return;
+        el.classList.remove('pkg-tab-enter');
+        void el.offsetWidth;
+        el.classList.add('pkg-tab-enter');
+      };
 
       if (tab === 'history') {
         secMonthly?.classList.add('hidden');
         secRetail?.classList.add('hidden');
         secHistory?.classList.remove('hidden');
+        replayTabAnim(secHistory);
         if (btnAll) btnAll.className = inactive;
         if (btnMonthly) btnMonthly.className = inactive;
         if (btnRetail) btnRetail.className = inactive;
@@ -853,6 +887,7 @@
         secMonthly?.classList.remove('hidden');
         secRetail?.classList.add('hidden');
         secHistory?.classList.add('hidden');
+        replayTabAnim(secMonthly);
         if (btnAll) btnAll.className = inactive;
         if (btnMonthly) btnMonthly.className = activeMonthly;
         if (btnRetail) btnRetail.className = inactive;
@@ -861,6 +896,7 @@
         secMonthly?.classList.add('hidden');
         secRetail?.classList.remove('hidden');
         secHistory?.classList.add('hidden');
+        replayTabAnim(secRetail);
         if (btnAll) btnAll.className = inactive;
         if (btnMonthly) btnMonthly.className = inactive;
         if (btnRetail) btnRetail.className = activeRetail;
@@ -870,6 +906,8 @@
         secMonthly?.classList.remove('hidden');
         secRetail?.classList.remove('hidden');
         secHistory?.classList.add('hidden');
+        replayTabAnim(secMonthly);
+        replayTabAnim(secRetail);
         if (btnAll) btnAll.className = activeAll;
         if (btnMonthly) btnMonthly.className = inactive;
         if (btnRetail) btnRetail.className = inactive;
@@ -1123,6 +1161,7 @@
           document.getElementById('successMethod').textContent = data.transaction?.paymentMethod || method;
           document.getElementById('successAmount').textContent = ((data.transaction?.amount ?? selectedPackagePrice) || 0).toLocaleString('vi-VN') + ' đ';
           document.getElementById('paymentSuccessModal').classList.remove('hidden');
+          if (typeof window.fireCelebrationConfetti === 'function') window.fireCelebrationConfetti('vip');
         } else {
           alert('Lỗi: ' + (data.message || 'Không thể thanh toán'));
         }

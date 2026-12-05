@@ -15,8 +15,29 @@
     html{scroll-behavior:smooth;}
     body{font-family:'Be Vietnam Pro','Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;}
     .listing-card-opt{content-visibility:auto;contain-intrinsic-size:220px;}
+    .no-scrollbar{-ms-overflow-style:none;scrollbar-width:none;}
+    .no-scrollbar::-webkit-scrollbar{display:none;}
+    .adv-filter-collapse{
+      display:grid;
+      grid-template-rows:0fr;
+      opacity:0;
+      transition:grid-template-rows 0.36s cubic-bezier(0.22,1,0.36,1), opacity 0.28s ease;
+      pointer-events:none;
+    }
+    .adv-filter-collapse.adv-filter-open{
+      grid-template-rows:1fr;
+      opacity:1;
+      pointer-events:auto;
+    }
+    .bds-dropzone-active{
+      border-color:#4f46e5 !important;
+      background-color:rgba(238,242,255,0.92) !important;
+      transform:scale(1.015);
+      box-shadow:0 0 0 4px rgba(99,102,241,0.18), 0 14px 28px -12px rgba(79,70,229,0.28);
+    }
   </style>
-  <script src="js/ui_helpers.js?v=20261205"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" defer></script>
+  <script src="js/ui_helpers.js?v=20261205e"></script>
 </head>
 <body class="bg-gray-100 min-h-screen pb-24 text-gray-800">
   <!-- Header -->
@@ -73,10 +94,11 @@
           </button>
         </div>
         <button onclick="toggleAdvancedFilter()" id="btnToggleFilter" 
-          class="px-2.5 sm:px-4 py-2.5 sm:py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold text-xs rounded-xl transition-colors flex items-center gap-1 sm:gap-1.5 shrink-0 border border-gray-200">
+          class="px-2.5 sm:px-4 py-2.5 sm:py-3 bg-gray-100 hover:bg-gray-200 active:scale-95 text-gray-700 font-semibold text-xs rounded-xl transition-all flex items-center gap-1 sm:gap-1.5 shrink-0 border border-gray-200 cursor-pointer">
           <span class="material-symbols-outlined text-base">tune</span>
           <span class="hidden sm:inline">Bộ lọc</span>
-          <span id="filterCountBadge" class="hidden px-1.5 py-0.2 bg-indigo-600 text-white rounded-full text-[10px] font-bold"></span>
+          <span id="filterCountBadge" class="hidden min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center bg-indigo-600 text-white rounded-full text-[10px] font-black shadow-xs"></span>
+          <span id="filterToggleArrow" class="material-symbols-outlined text-sm text-gray-400 transition-transform duration-300">expand_more</span>
         </button>
         <button onclick="executeSearch()" class="px-3.5 sm:px-6 py-2.5 sm:py-3 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 font-semibold text-xs sm:text-sm transition-colors flex items-center gap-1 sm:gap-1.5 shrink-0 shadow-sm">
           <span class="hidden sm:inline">Tìm kiếm</span>
@@ -163,8 +185,10 @@
         <button onclick="resetFilters()" class="text-indigo-600 hover:underline font-bold text-[11px] ml-1">Xóa tất cả</button>
       </div>
 
-      <!-- BẢNG BỘ LỌC NÂNG CAO -->
-      <div id="advancedFilterBox" class="mt-4 pt-4 border-t border-gray-100 hidden">
+      <!-- BẢNG BỘ LỌC NÂNG CAO (Trượt mở/đóng chiều cao mượt mà) -->
+      <div id="advancedFilterBox" class="adv-filter-collapse">
+        <div class="overflow-hidden">
+          <div class="mt-4 pt-4 border-t border-gray-100">
         <!-- Hàng 1: Khu vực, Loại BĐS, Mức giá, Diện tích -->
         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
           <!-- 1. Tỉnh thành -->
@@ -316,6 +340,8 @@
             </button>
           </div>
         </div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -423,17 +449,22 @@
             class="w-full px-4 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white text-sm font-semibold"/>
         </div>
 
-        <!-- Ảnh bất động sản (Bắt buộc ít nhất 1 ảnh) -->
-        <div class="bg-indigo-50/50 p-4 rounded-xl border border-indigo-100">
+        <!-- Ảnh bất động sản (Bắt buộc ít nhất 1 ảnh — hỗ trợ kéo thả Drag & Drop mượt mà) -->
+        <div id="imageDropZone" class="bg-indigo-50/45 p-4 rounded-2xl border-2 border-dashed border-indigo-200 hover:border-indigo-400 transition-all duration-200">
           <div class="flex items-center justify-between mb-2">
             <label class="block text-xs font-bold text-indigo-900 uppercase">
               Hình ảnh bất động sản <span class="text-red-500">* (Bắt buộc tối thiểu 1 ảnh)</span>
             </label>
-            <span id="imageCountBadge" class="text-xs font-bold text-indigo-600 bg-white px-2 py-0.5 rounded-full border border-indigo-200">0 ảnh</span>
+            <span id="imageCountBadge" class="text-xs font-bold text-indigo-600 bg-white px-2.5 py-0.5 rounded-full border border-indigo-200">0 ảnh</span>
+          </div>
+
+          <div id="imageDropHintBanner" class="mb-2.5 py-2.5 px-3 rounded-xl bg-white/80 border border-dashed border-indigo-200/90 text-center text-xs text-indigo-700/80 font-medium flex items-center justify-center gap-2 transition-all">
+            <span class="material-symbols-outlined text-base text-indigo-500">add_photo_alternate</span>
+            <span id="imageDropHintText">Kéo &amp; thả ảnh bất động sản vào khung này, chọn từ máy tính hoặc dán link bên dưới</span>
           </div>
 
           <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
-            <label class="cursor-pointer px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 transition-colors shadow-sm shrink-0">
+            <label class="cursor-pointer px-4 py-2 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 transition-all shadow-sm shrink-0">
               <span class="material-symbols-outlined text-base">cloud_upload</span> Chọn nhiều ảnh từ máy tính
               <input type="file" id="imageFileInput" accept="image/*" multiple class="hidden" onchange="handleMultipleFileUpload(event)"/>
             </label>
@@ -441,7 +472,7 @@
             <div class="flex gap-2 flex-1 w-full">
               <input type="url" id="c_image_input" placeholder="https://domain.com/hinh-anh.jpg"
                 class="flex-1 px-3 py-2 bg-white border border-gray-300 rounded-xl text-xs outline-none focus:ring-2 focus:ring-indigo-500"/>
-              <button type="button" onclick="addUrlImage()" class="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-bold shrink-0">
+              <button type="button" onclick="addUrlImage()" class="px-3 py-2 bg-gray-100 hover:bg-gray-200 active:scale-95 text-gray-700 rounded-xl text-xs font-bold shrink-0 transition-all cursor-pointer">
                 + Thêm
               </button>
             </div>
@@ -603,34 +634,34 @@
               <span>Thanh toán bằng Số dư Ví</span>
             </label>
           </div>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <label class="cursor-pointer">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <label class="cursor-pointer block">
               <input type="radio" name="c_vipTier" value="0" checked class="peer sr-only"/>
-              <div class="p-2.5 rounded-xl border border-gray-200 bg-white peer-checked:border-gray-900 peer-checked:ring-1 peer-checked:ring-gray-900 transition-all h-full">
+              <div class="p-3 rounded-xl border-2 border-gray-200 bg-white hover:-translate-y-0.5 peer-checked:-translate-y-1 peer-checked:scale-[1.015] peer-checked:border-slate-700 peer-checked:bg-slate-50/70 peer-checked:ring-4 peer-checked:ring-slate-300/65 peer-checked:shadow-md transition-all duration-200 h-full">
                 <div class="text-xs font-bold text-gray-800">Tin Thường</div>
                 <div class="text-[11px] font-extrabold text-emerald-700 mt-0.5">Miễn phí (0đ)</div>
                 <div class="text-[10px] text-gray-400 mt-0.5">Hiển thị mặc định bên dưới</div>
               </div>
             </label>
-            <label class="cursor-pointer">
+            <label class="cursor-pointer block">
               <input type="radio" name="c_vipTier" value="1" class="peer sr-only"/>
-              <div class="p-2.5 rounded-xl border border-sky-200 bg-white peer-checked:border-sky-600 peer-checked:bg-sky-50/60 peer-checked:ring-1 peer-checked:ring-sky-600 transition-all h-full">
+              <div class="p-3 rounded-xl border-2 border-sky-200 bg-white hover:-translate-y-0.5 peer-checked:-translate-y-1 peer-checked:scale-[1.015] peer-checked:border-sky-500 peer-checked:bg-sky-50/75 peer-checked:ring-4 peer-checked:ring-sky-200/90 peer-checked:shadow-[0_10px_24px_-8px_rgba(14,165,233,0.42)] transition-all duration-200 h-full">
                 <div class="text-xs font-bold text-sky-700">⭐ VIP Bạc</div>
                 <div class="text-[11px] font-extrabold text-sky-600 mt-0.5">1 lượt / 15.000đ</div>
                 <div class="text-[10px] text-gray-500 mt-0.5">Tiêu đề xanh, trên tin thường</div>
               </div>
             </label>
-            <label class="cursor-pointer">
+            <label class="cursor-pointer block">
               <input type="radio" name="c_vipTier" value="2" class="peer sr-only"/>
-              <div class="p-2.5 rounded-xl border border-amber-300 bg-white peer-checked:border-amber-600 peer-checked:bg-amber-50/70 peer-checked:ring-1 peer-checked:ring-amber-600 transition-all h-full">
+              <div class="p-3 rounded-xl border-2 border-amber-200 bg-white hover:-translate-y-0.5 peer-checked:-translate-y-1 peer-checked:scale-[1.015] peer-checked:border-amber-500 peer-checked:bg-amber-50/80 peer-checked:ring-4 peer-checked:ring-amber-200/90 peer-checked:shadow-[0_10px_24px_-8px_rgba(245,158,11,0.45)] transition-all duration-200 h-full">
                 <div class="text-xs font-extrabold text-amber-700">👑 VIP Vàng</div>
                 <div class="text-[11px] font-extrabold text-amber-600 mt-0.5">2 lượt / 30.000đ</div>
                 <div class="text-[10px] text-gray-500 mt-0.5">Tiêu đề cam, nhóm trên VIP Bạc</div>
               </div>
             </label>
-            <label class="cursor-pointer">
+            <label class="cursor-pointer block">
               <input type="radio" name="c_vipTier" value="3" class="peer sr-only"/>
-              <div class="p-2.5 rounded-xl border border-red-300 bg-white peer-checked:border-red-600 peer-checked:bg-rose-50/70 peer-checked:ring-1 peer-checked:ring-red-600 transition-all h-full">
+              <div class="p-3 rounded-xl border-2 border-rose-200 bg-white hover:-translate-y-0.5 peer-checked:-translate-y-1 peer-checked:scale-[1.015] peer-checked:border-rose-500 peer-checked:bg-rose-50/80 peer-checked:ring-4 peer-checked:ring-rose-200/90 peer-checked:shadow-[0_10px_24px_-8px_rgba(244,63,94,0.45)] transition-all duration-200 h-full">
                 <div class="text-xs font-black text-red-700">💎 VIP Kim Cương</div>
                 <div class="text-[11px] font-extrabold text-red-600 mt-0.5">3 lượt / 50.000đ</div>
                 <div class="text-[10px] text-gray-500 mt-0.5">Ảnh lớn, IN HOA ĐỎ, Top đầu</div>
@@ -812,23 +843,49 @@
     </div>
   </main>
 
-  <!-- Bottom Nav -->
-  <nav class="fixed bottom-0 w-full bg-white border-t border-gray-200 z-50 shadow-lg">
-    <div class="flex justify-around items-center h-16 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-      <a href="home_property_search.html" class="flex flex-col items-center text-indigo-600">
-        <span class="material-symbols-outlined text-2xl">travel_explore</span>
-        <span class="text-[11px] mt-0.5 font-bold">Khám phá</span>
+  <!-- Thanh So sánh trượt từ đáy màn hình (nằm ngay trên thanh điều hướng dưới cùng) -->
+  <div id="floatingCompareBar" class="fixed bottom-16 left-0 right-0 z-40 px-3 sm:px-6 pointer-events-none transition-all duration-300 translate-y-full opacity-0">
+    <div class="max-w-5xl mx-auto pointer-events-auto bg-white/95 backdrop-blur-md border-2 border-purple-200 rounded-t-2xl sm:rounded-2xl shadow-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 mb-1.5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+      <div id="floatingCompareItems" class="flex items-center gap-2 overflow-x-auto flex-1 min-w-0"></div>
+      <div class="flex items-center justify-end gap-2 shrink-0">
+        <button type="button" onclick="clearCompare()" class="px-2.5 py-2 text-xs font-bold text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors cursor-pointer">
+          Xóa hết
+        </button>
+        <button type="button" id="floatingCompareGoBtn" onclick="openCompareModal()"
+          class="px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white rounded-xl text-xs font-extrabold shadow-md transition-all flex items-center gap-1.5 cursor-pointer">
+          <span class="material-symbols-outlined text-sm">balance</span>
+          <span id="floatingCompareGoLabel">So sánh ngay (0/3)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Nav (Kính mờ + Nút tròn Tin đã lưu nổi giữa phát sáng nhẹ & badge + Chấm tròn trượt active) -->
+  <nav id="bdsBottomNav" class="fixed bottom-0 w-full backdrop-blur-md bg-white/90 border-t border-gray-200/80 z-50 shadow-[0_-6px_24px_rgba(15,23,42,0.06)]">
+    <div id="bdsBottomNavInner" class="relative flex justify-around items-center h-16 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <a href="home_property_search.html" data-nav-tab="explore" onclick="return handleBottomNavExplore(event)"
+        class="group relative flex flex-col items-center justify-center min-w-[78px] py-1 text-indigo-600 transition-colors duration-200">
+        <span class="bds-nav-icon material-symbols-outlined text-[24px] transition-transform duration-200 group-hover:-translate-y-0.5">travel_explore</span>
+        <span class="bds-nav-label text-[11px] mt-0.5 font-extrabold transition-colors">Khám phá</span>
       </a>
-      <a id="navSavedBtn" href="#" onclick="loadSavedListingsTab(); window.scrollTo({top: 0, behavior: 'smooth'}); return false;" class="flex flex-col items-center text-gray-500 hover:text-red-500 transition-colors">
-        <div class="w-9 h-9 bg-red-50 text-red-600 rounded-full flex items-center justify-center -mt-3 shadow-md border border-red-200 hover:bg-red-100">
-          <span class="material-symbols-outlined text-xl">favorite</span>
+
+      <a id="navSavedBtn" href="#" data-nav-tab="saved" onclick="handleBottomNavSaved(event); return false;"
+        class="group relative flex flex-col items-center justify-center min-w-[84px] py-1 text-gray-500 hover:text-red-500 transition-colors duration-200">
+        <div id="bdsNavSavedCircle" class="bds-saved-nav-circle relative w-11 h-11 bg-red-50 text-red-500 rounded-full flex items-center justify-center -mt-4 shadow-md border border-red-200/90 hover:bg-red-100/90 hover:border-red-300">
+          <span id="bdsNavSavedIcon" class="material-symbols-outlined text-[22px]">favorite</span>
+          <span id="bdsNavSavedBadge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-black flex items-center justify-center ring-2 ring-white shadow-sm">0</span>
         </div>
-        <span class="text-[11px] mt-1 font-semibold">Tin đã lưu</span>
+        <span class="bds-nav-label text-[11px] mt-0.5 font-semibold transition-colors">Tin đã lưu</span>
       </a>
-      <a href="user_profile.html" id="mobileProfileLink" class="flex flex-col items-center text-gray-500 hover:text-indigo-600 transition-colors">
-        <span class="material-symbols-outlined text-2xl">account_circle</span>
-        <span class="text-[11px] mt-0.5 font-semibold">Hồ sơ</span>
+
+      <a href="user_profile.html" id="mobileProfileLink" data-nav-tab="profile" onclick="if(typeof updateBottomNavActive==='function') updateBottomNavActive('profile', true);"
+        class="group relative flex flex-col items-center justify-center min-w-[78px] py-1 text-gray-500 hover:text-indigo-600 transition-colors duration-200">
+        <span class="bds-nav-icon material-symbols-outlined text-[24px] transition-transform duration-200 group-hover:-translate-y-0.5">account_circle</span>
+        <span class="bds-nav-label text-[11px] mt-0.5 font-semibold transition-colors">Hồ sơ</span>
       </a>
+
+      <!-- Dấu chấm tròn nhỏ dưới chữ trượt theo tab active -->
+      <span id="bdsBottomNavDot" class="bds-nav-active-dot opacity-0"></span>
     </div>
   </nav>
 
@@ -1018,10 +1075,10 @@
 
     let uploadedImagesList = [];
 
-    // Xử lý upload nhiều ảnh cùng lúc từ máy tính
-    async function handleMultipleFileUpload(event) {
-      const files = event.target.files;
-      if (!files || files.length === 0) return;
+    // Xử lý upload danh sách file ảnh (dùng chung cho Chọn ảnh & Kéo thả Drag & Drop)
+    async function uploadListingImageFiles(fileList) {
+      const files = Array.from(fileList || []).filter(f => f && (!f.type || f.type.startsWith('image/')));
+      if (files.length === 0) return;
 
       const formData = new FormData();
       for (let i = 0; i < files.length; i++) {
@@ -1029,7 +1086,7 @@
       }
 
       const badge = document.getElementById('imageCountBadge');
-      badge.textContent = 'Đang tải lên...';
+      if (badge) badge.textContent = 'Đang tải lên...';
 
       try {
         const res = await fetch('/api/listings/upload', {
@@ -1042,15 +1099,84 @@
         if (res.ok && data.urls && data.urls.length > 0) {
           uploadedImagesList.push(...data.urls);
           updateImageGalleryPreview();
+          if (typeof window.showUiToast === 'function') {
+            window.showUiToast(`✓ Đã tải lên ${data.urls.length} ảnh thành công`, 'success');
+          }
         } else {
           alert('Lỗi tải ảnh: ' + (data.message || 'Không thể tải ảnh'));
+          updateImageGalleryPreview();
         }
       } catch (err) {
         alert('Lỗi khi tải ảnh lên máy chủ');
+        updateImageGalleryPreview();
+      }
+    }
+
+    // Xử lý upload nhiều ảnh cùng lúc từ máy tính
+    async function handleMultipleFileUpload(event) {
+      const files = event.target.files;
+      if (!files || files.length === 0) return;
+      try {
+        await uploadListingImageFiles(files);
       } finally {
         event.target.value = '';
       }
     }
+
+    // Kích hoạt Drag & Drop khu vực tải ảnh + Cuộn ngang mượt bằng con lăn chuột cho thanh gợi ý
+    (function initSearchAndUploadUX() {
+      const bind = () => {
+        const dropZone = document.getElementById('imageDropZone');
+        const hintText = document.getElementById('imageDropHintText');
+        if (dropZone && !dropZone.__bdsDropBound) {
+          dropZone.__bdsDropBound = true;
+          let dragDepth = 0;
+          const setActive = (on) => {
+            dropZone.classList.toggle('bds-dropzone-active', on);
+            if (hintText) {
+              hintText.textContent = on
+                ? '✨ Thả ảnh vào đây để tải lên ngay!'
+                : 'Kéo & thả ảnh bất động sản vào khung này, chọn từ máy tính hoặc dán link bên dưới';
+            }
+          };
+          dropZone.addEventListener('dragenter', (e) => {
+            e.preventDefault(); e.stopPropagation();
+            dragDepth++;
+            setActive(true);
+          });
+          dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault(); e.stopPropagation();
+            if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+          });
+          dropZone.addEventListener('dragleave', (e) => {
+            e.preventDefault(); e.stopPropagation();
+            dragDepth = Math.max(0, dragDepth - 1);
+            if (dragDepth === 0) setActive(false);
+          });
+          dropZone.addEventListener('drop', (e) => {
+            e.preventDefault(); e.stopPropagation();
+            dragDepth = 0;
+            setActive(false);
+            if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+              uploadListingImageFiles(e.dataTransfer.files);
+            }
+          });
+        }
+
+        const chipStrip = document.getElementById('quickFilterChipsList');
+        if (chipStrip && !chipStrip.__bdsWheelBound) {
+          chipStrip.__bdsWheelBound = true;
+          chipStrip.addEventListener('wheel', (e) => {
+            if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && chipStrip.scrollWidth > chipStrip.clientWidth) {
+              e.preventDefault();
+              chipStrip.scrollLeft += e.deltaY;
+            }
+          }, { passive: false });
+        }
+      };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
+      else bind();
+    })();
 
     // Thêm link ảnh thủ công
     function addUrlImage() {
@@ -1115,30 +1241,77 @@
       return trimmed;
     }
 
-    function renderListingsSkeleton() {
+    function renderListingsSkeleton(count = 4) {
       const container = document.getElementById('listings');
+      const emptyState = document.getElementById('empty-state');
       const pagEl = document.getElementById('paginationControls');
+      if (emptyState) emptyState.classList.add('hidden');
       if (pagEl) pagEl.classList.add('hidden');
       if (!container) return;
-      container.innerHTML = [1, 2, 3].map(() => `
-        <div class="bg-white rounded-2xl border border-gray-200 p-4 flex flex-col md:flex-row gap-4 animate-pulse">
-          <div class="w-full md:w-72 lg:w-80 h-44 bg-gray-200 rounded-xl shrink-0"></div>
-          <div class="flex-1 space-y-3 py-1">
-            <div class="h-5 bg-gray-200 rounded w-3/4"></div>
-            <div class="h-4 bg-gray-100 rounded w-1/2"></div>
-            <div class="h-4 bg-gray-100 rounded w-1/3"></div>
-            <div class="h-8 bg-gray-100 rounded w-full mt-4"></div>
+      container.innerHTML = Array.from({ length: count }).map(() => `
+        <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden flex flex-col md:flex-row shadow-sm">
+          <div class="w-full md:w-72 lg:w-80 h-52 sm:h-56 bds-skel-shimmer shrink-0"></div>
+          <div class="flex-1 p-5 flex flex-col justify-between gap-3">
+            <div class="space-y-3">
+              <div class="flex items-center gap-2">
+                <div class="h-5 w-20 rounded-full bds-skel-shimmer"></div>
+                <div class="h-5 w-24 rounded-full bds-skel-shimmer"></div>
+              </div>
+              <div class="flex items-start justify-between gap-4">
+                <div class="h-5 rounded-lg bds-skel-shimmer w-3/4"></div>
+                <div class="h-6 rounded-lg bds-skel-shimmer w-20 shrink-0"></div>
+              </div>
+              <div class="h-3.5 rounded-lg bds-skel-shimmer w-2/3"></div>
+              <div class="flex gap-3 pt-2 border-t border-gray-100">
+                <div class="h-4 w-16 rounded bds-skel-shimmer"></div>
+                <div class="h-4 w-14 rounded bds-skel-shimmer"></div>
+                <div class="h-4 w-14 rounded bds-skel-shimmer"></div>
+                <div class="h-4 w-24 rounded bds-skel-shimmer"></div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between pt-3 border-t border-gray-100">
+              <div class="flex gap-2">
+                <div class="h-6 w-28 rounded-full bds-skel-shimmer"></div>
+                <div class="h-6 w-20 rounded-lg bds-skel-shimmer"></div>
+              </div>
+              <div class="h-5 w-16 rounded bds-skel-shimmer"></div>
+            </div>
           </div>
         </div>
       `).join('');
     }
 
+    let lastPaginationPillState = null;
+
+    function handleBottomNavExplore(e) {
+      if (e) e.preventDefault();
+      if (typeof window.updateBottomNavActive === 'function') window.updateBottomNavActive('explore', true);
+      if (currentActiveTab === 'saved' || currentActiveTab === 'my') {
+        resetFilters();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return false;
+    }
+
+    function handleBottomNavSaved(e) {
+      if (e) e.preventDefault();
+      if (typeof window.updateBottomNavActive === 'function') window.updateBottomNavActive('saved', true);
+      loadSavedListingsTab();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return false;
+    }
+
     function goToPage(page) {
       const totalPages = Math.max(1, Math.ceil((allCurrentListings || []).length / PAGE_SIZE));
-      currentPage = Math.min(Math.max(1, page), totalPages);
-      renderListings(allCurrentListings, currentPage);
-      const sec = document.getElementById('section-title');
-      if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const nextPage = Math.min(Math.max(1, page), totalPages);
+      if (nextPage === currentPage) return;
+      currentPage = nextPage;
+      renderListings(allCurrentListings, currentPage, { fromPagination: true });
+      const sec = document.getElementById('section-title') || document.getElementById('listings');
+      if (sec) {
+        const y = sec.getBoundingClientRect().top + window.scrollY - 88;
+        window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+      }
     }
 
     function renderPagination(totalItems) {
@@ -1150,7 +1323,15 @@
       const totalPages = Math.ceil(totalItems / PAGE_SIZE);
       if (totalItems <= PAGE_SIZE) {
         pagEl.classList.add('hidden');
+        lastPaginationPillState = null;
         return;
+      }
+
+      // Lưu tọa độ nút đang active trước khi render lại để tạo hiệu ứng trượt nền (sliding pill) mượt mà
+      const prevTrack = document.getElementById('paginationPagesTrack');
+      const prevActiveBtn = prevTrack ? prevTrack.querySelector('button[data-active-page="1"]') : null;
+      if (prevActiveBtn && prevActiveBtn.offsetWidth > 0) {
+        lastPaginationPillState = { left: prevActiveBtn.offsetLeft, width: prevActiveBtn.offsetWidth };
       }
 
       pagEl.classList.remove('hidden');
@@ -1158,33 +1339,68 @@
       const endIdx = Math.min(currentPage * PAGE_SIZE, totalItems);
       infoEl.textContent = `Hiển thị ${startIdx}–${endIdx} trong ${totalItems} tin (Trang ${currentPage}/${totalPages})`;
 
-      let html = `
-        <button type="button" onclick="goToPage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}
-          class="px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${currentPage === 1 ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed' : 'bg-white text-gray-700 border-gray-300 hover:bg-indigo-50 hover:text-indigo-700 cursor-pointer'}">
-          ‹ Trước
-        </button>
-      `;
+      const prevDisabled = currentPage === 1;
+      const nextDisabled = currentPage === totalPages;
 
+      let pageBtnsHtml = '';
       for (let p = 1; p <= totalPages; p++) {
         const isActive = p === currentPage;
-        html += `
-          <button type="button" onclick="goToPage(${p})"
-            class="w-8 h-8 rounded-xl text-xs font-bold border transition-all cursor-pointer ${isActive ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'}">
+        pageBtnsHtml += `
+          <button type="button" data-page="${p}" data-active-page="${isActive ? '1' : '0'}" onclick="goToPage(${p})"
+            class="relative z-10 min-w-[34px] h-8 px-2.5 rounded-xl text-xs font-extrabold transition-all duration-200 hover:-translate-y-0.5 active:scale-95 cursor-pointer ${isActive ? 'text-white' : 'text-slate-600 hover:text-indigo-700 hover:bg-white/75'}">
             ${p}
           </button>
         `;
       }
 
-      html += `
-        <button type="button" onclick="goToPage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}
-          class="px-3 py-1.5 rounded-xl text-xs font-bold border transition-colors ${currentPage === totalPages ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed' : 'bg-white text-gray-700 border-gray-300 hover:bg-indigo-50 hover:text-indigo-700 cursor-pointer'}">
-          Sau ›
+      btnsEl.innerHTML = `
+        <button type="button" onclick="goToPage(${currentPage - 1})" ${prevDisabled ? 'disabled' : ''}
+          class="group inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-xs font-bold border transition-all duration-200 ${prevDisabled ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed' : 'bg-white text-gray-700 border-gray-200 hover:border-indigo-300 hover:bg-indigo-50/70 hover:text-indigo-700 hover:-translate-y-0.5 hover:shadow-sm active:scale-95 cursor-pointer'}">
+          <span class="inline-block text-sm leading-none transition-transform duration-200 ${prevDisabled ? '' : 'group-hover:-translate-x-1'}">‹</span>
+          <span>Trước</span>
+        </button>
+
+        <div id="paginationPagesTrack" class="relative inline-flex items-center gap-1 p-1 rounded-2xl bg-slate-100/90 border border-slate-200/80 shadow-inner">
+          <span id="paginationSlidingPill" class="bds-pag-pill pointer-events-none absolute top-1 bottom-1 left-0 rounded-xl z-0"></span>
+          ${pageBtnsHtml}
+        </div>
+
+        <button type="button" onclick="goToPage(${currentPage + 1})" ${nextDisabled ? 'disabled' : ''}
+          class="group inline-flex items-center gap-1 px-3.5 py-2 rounded-xl text-xs font-bold border transition-all duration-200 ${nextDisabled ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed' : 'bg-white text-gray-700 border-gray-200 hover:border-indigo-300 hover:bg-indigo-50/70 hover:text-indigo-700 hover:-translate-y-0.5 hover:shadow-sm active:scale-95 cursor-pointer'}">
+          <span>Sau</span>
+          <span class="inline-block text-sm leading-none transition-transform duration-200 ${nextDisabled ? '' : 'group-hover:translate-x-1'}">›</span>
         </button>
       `;
-      btnsEl.innerHTML = html;
+
+      // Trượt nền xanh tím mượt từ vị trí trang cũ sang trang mới
+      const newTrack = document.getElementById('paginationPagesTrack');
+      const pill = document.getElementById('paginationSlidingPill');
+      const newActiveBtn = newTrack ? newTrack.querySelector('button[data-active-page="1"]') : null;
+      if (pill && newActiveBtn) {
+        const targetLeft = newActiveBtn.offsetLeft;
+        const targetWidth = newActiveBtn.offsetWidth;
+        if (lastPaginationPillState) {
+          pill.style.transition = 'none';
+          pill.style.width = lastPaginationPillState.width + 'px';
+          pill.style.transform = `translateX(${lastPaginationPillState.left}px)`;
+          void pill.offsetWidth;
+          pill.style.transition = '';
+          requestAnimationFrame(() => {
+            pill.style.width = targetWidth + 'px';
+            pill.style.transform = `translateX(${targetLeft}px)`;
+          });
+        } else {
+          pill.style.transition = 'none';
+          pill.style.width = targetWidth + 'px';
+          pill.style.transform = `translateX(${targetLeft}px)`;
+          void pill.offsetWidth;
+          pill.style.transition = '';
+        }
+        lastPaginationPillState = { left: targetLeft, width: targetWidth };
+      }
     }
 
-    function renderListings(data, page = 1) {
+    function renderListings(data, page = 1, opts = {}) {
       allCurrentListings = data || [];
       currentPage = page;
       const container = document.getElementById('listings');
@@ -1192,6 +1408,7 @@
       const countEl = document.getElementById('listings-count');
       const pagEl = document.getElementById('paginationControls');
       const savedIds = JSON.parse(localStorage.getItem(getFavStorageKey()) || '[]').map(Number);
+      if (typeof window.syncBottomNavSavedBadge === 'function') window.syncBottomNavSavedBadge(savedIds.length);
 
       if (!data || data.length === 0) {
         container.innerHTML = '';
@@ -1202,7 +1419,11 @@
       }
 
       emptyState.classList.add('hidden');
-      countEl.textContent = `${data.length} tin đăng`;
+      if (typeof window.animateCountUp === 'function') {
+        window.animateCountUp(countEl, data.length, { suffix: ' tin đăng', duration: 600 });
+      } else {
+        countEl.textContent = `${data.length} tin đăng`;
+      }
 
       const totalPages = Math.max(1, Math.ceil(data.length / PAGE_SIZE));
       if (currentPage > totalPages) currentPage = totalPages;
@@ -1212,20 +1433,20 @@
         const isFav = savedIds.includes(Number(l.id));
         const isCompared = compareList.includes(l.id);
 
-        const imgList = (l.imageUrls && l.imageUrls.trim().length > 0) ? l.imageUrls.split(',').filter(x => x.trim().length > 0) : [];
+        const imgList = (l.imageUrls && l.imageUrls.trim().length > 0) ? l.imageUrls.split(',').map(x => x.trim()).filter(x => x.length > 0) : [];
         const imgCount = imgList.length;
 
-        // Ảnh đại diện tối ưu kích thước + lazy load cho thẻ dưới
+        // Ảnh đại diện tối ưu kích thước + hiệu ứng zoom mượt khi hover thẻ
         const thumbUrl = imgCount > 0 ? optimizeThumbUrl(imgList[0], 520) : '';
         const loadAttr = idx < 2 ? 'fetchpriority="high" decoding="async"' : 'loading="lazy" decoding="async"';
         const imgHtml = imgCount > 0
-          ? `<img src="${thumbUrl}" alt="${l.title}" ${loadAttr} class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" onerror="this.onerror=null;this.parentElement.innerHTML='<div class=\\'flex items-center justify-center w-full h-full bg-gradient-to-br from-indigo-100 to-blue-50 text-4xl\\'>🏡</div>'"/>`
+          ? `<img src="${thumbUrl}" alt="${l.title}" ${loadAttr} class="bds-card-img w-full h-full object-cover" onerror="this.onerror=null;this.parentElement.innerHTML='<div class=\\'flex items-center justify-center w-full h-full bg-gradient-to-br from-indigo-100 to-blue-50 text-4xl\\'>🏡</div>'"/>`
           : `<div class="flex items-center justify-center w-full h-full bg-gradient-to-br from-indigo-100 to-blue-50 text-4xl">${l.type === 'Sale' ? '🏠' : '🏢'}</div>`;
 
         // Biểu tượng trái tim: Đã lưu = Tim tô màu đỏ đặc (Filled); Chưa lưu = Tim rỗng (Outline)
         const heartIconHtml = isFav
-          ? `<svg class="w-5 h-5 fill-red-500 text-red-500 drop-shadow transition-transform active:scale-125" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`
-          : `<svg class="w-5 h-5 fill-none stroke-current text-gray-500 hover:text-red-500 stroke-2 transition-transform active:scale-125" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>`;
+          ? `<svg class="w-5 h-5 fill-red-500 text-red-500 drop-shadow transition-transform" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`
+          : `<svg class="w-5 h-5 fill-none stroke-current text-gray-500 hover:text-red-500 stroke-2 transition-transform" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>`;
 
         // Xử lý thông tin gom nhóm trùng lặp BĐS (PropertyFingerprint)
         const totalProviders = l.totalProviders || 1;
@@ -1251,19 +1472,19 @@
 
         const vipTier = Number(l.vipTier ?? (l.isVip ? 2 : 0));
         const pushedTs = l.pushedAt || l.priorityTime;
-        const isRecentlyPushed = Boolean(pushedTs && (Date.now() - new Date(pushedTs).getTime()) <= 24 * 60 * 60 * 1000);
+        const pushedMs = pushedTs ? new Date(pushedTs).getTime() : 0;
+        const createdMs = l.createdAt ? new Date(l.createdAt).getTime() : 0;
+        const isRecentlyPushed = Boolean(pushedMs && ((Date.now() - pushedMs) <= 48 * 60 * 60 * 1000 || (pushedMs - createdMs) > 60 * 1000));
 
-        let cardWrapCls = 'border border-gray-200 bg-white hover:border-indigo-200 shadow-sm';
+        let cardWrapCls = 'border border-gray-200 bg-white hover:border-indigo-300 shadow-sm';
         let imgColCls = 'w-full md:w-72 lg:w-80 h-52 sm:h-60 md:h-auto';
         let titleCls = 'text-base font-bold text-gray-900 group-hover:text-indigo-600';
-        let vipRibbonHtml = '';
         let cardMediaHtml = imgHtml;
 
         if (vipTier >= 3) {
-          cardWrapCls = 'border-2 border-[#DC2626] bg-[#FEF2F2] shadow-xl hover:border-red-700';
+          cardWrapCls = 'bds-vip-card-shine border border-rose-300/85 bg-rose-50/30 shadow-sm hover:border-rose-400';
           imgColCls = 'w-full md:w-[340px] lg:w-[400px] h-56 sm:h-64 md:min-h-[230px] md:h-auto';
-          titleCls = 'text-lg sm:text-xl font-black text-[#B91C1C] uppercase tracking-tight group-hover:text-red-800';
-          vipRibbonHtml = '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-[#DC2626] text-white shadow-sm mb-1.5 tracking-wide">NỔI BẬT</span>';
+          titleCls = 'text-lg sm:text-xl font-black text-rose-700 uppercase tracking-tight group-hover:text-rose-800';
           if (imgCount > 0) {
             const m0 = optimizeThumbUrl(imgList[0], 600);
             const m1 = imgList[1] ? optimizeThumbUrl(imgList[1], 360) : m0;
@@ -1271,28 +1492,34 @@
             cardMediaHtml = `
               <div class="grid grid-cols-3 grid-rows-2 gap-0.5 w-full h-full">
                 <div class="col-span-2 row-span-2 overflow-hidden bg-gray-200">
-                  <img src="${m0}" alt="${l.title}" ${loadAttr} class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"/>
+                  <img src="${m0}" alt="${l.title}" ${loadAttr} class="bds-card-img w-full h-full object-cover"/>
                 </div>
                 <div class="col-span-1 row-span-1 overflow-hidden bg-gray-200">
-                  <img src="${m1}" alt="${l.title} - ảnh 2" loading="lazy" decoding="async" class="w-full h-full object-cover"/>
+                  <img src="${m1}" alt="${l.title} - ảnh 2" loading="lazy" decoding="async" class="bds-card-img w-full h-full object-cover"/>
                 </div>
                 <div class="col-span-1 row-span-1 overflow-hidden bg-gray-200 relative">
-                  <img src="${m2}" alt="${l.title} - ảnh 3" loading="lazy" decoding="async" class="w-full h-full object-cover"/>
+                  <img src="${m2}" alt="${l.title} - ảnh 3" loading="lazy" decoding="async" class="bds-card-img w-full h-full object-cover"/>
                   ${imgCount > 3 ? `<div class="absolute inset-0 bg-black/45 flex items-center justify-center text-white text-xs font-black">+${imgCount - 3} ảnh</div>` : ''}
                 </div>
               </div>`;
           }
         } else if (vipTier === 2) {
-          cardWrapCls = 'border-2 border-amber-400 shadow-md bg-amber-50/15 hover:border-amber-500';
+          cardWrapCls = 'bds-vip-card-shine border border-amber-300/80 shadow-sm bg-amber-50/15 hover:border-amber-400';
           titleCls = 'text-base font-extrabold text-amber-700 group-hover:text-amber-800';
-          vipRibbonHtml = '<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-500 text-white shadow-xs mb-1.5">👑 VIP VÀNG</span>';
         } else if (vipTier === 1) {
-          cardWrapCls = 'border-2 border-[#3B82F6] bg-white shadow-sm hover:border-blue-600';
-          titleCls = 'text-base font-bold text-[#1D4ED8] group-hover:text-blue-800';
+          cardWrapCls = 'border border-sky-300/85 bg-sky-50/10 shadow-sm hover:border-sky-400';
+          titleCls = 'text-base font-bold text-sky-700 group-hover:text-sky-800';
         }
 
-        const newlyPushedBadge = (vipTier === 0 && isRecentlyPushed)
-          ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200">Mới đẩy</span>'
+        // Nhãn "Vừa đẩy" kèm chấm xanh nhấp nháy (Pulse dot) để phân biệt rõ với huy hiệu VIP
+        const newlyPushedBadge = isRecentlyPushed
+          ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-2xs" title="Tin vừa được đẩy ưu tiên hiển thị">
+              <span class="relative flex h-2 w-2">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+              </span>
+              Vừa đẩy • Vừa cập nhật
+            </span>`
           : '';
         const callNowBtnHtml = vipTier >= 3
           ? (l.ownerPhone
@@ -1301,48 +1528,53 @@
           : '';
 
         return `
-          <article class="listing-card-opt ${cardWrapCls} rounded-2xl overflow-hidden hover:shadow-md transition-all cursor-pointer group flex flex-col md:flex-row relative" onclick="viewDetail(${l.id})">
-            <!-- Cột ảnh (Bên trái trên PC/iPad, trên cùng trên Mobile) -->
-            <div class="relative ${imgColCls} shrink-0 overflow-hidden bg-gray-100">
+          <article class="listing-card-opt bds-listing-card bds-scroll-reveal ${cardWrapCls} rounded-2xl overflow-hidden cursor-pointer group flex flex-col md:flex-row relative" onclick="viewDetail(${l.id})">
+            <!-- Cột ảnh (Bên trái trên PC/iPad, trên cùng trên Mobile) — Bấm ảnh hoặc huy hiệu số ảnh mở Lightbox xem nhanh -->
+            <div class="relative ${imgColCls} shrink-0 overflow-hidden bg-gray-100" onclick="event.stopPropagation(); openCardQuickGallery(${l.id})">
               ${cardMediaHtml}
               ${l.status === 'Sold' ? `
-              <span class="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-bold shadow-md bg-purple-700 text-white flex items-center gap-1">
+              <span class="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-bold shadow-md bg-purple-700 text-white flex items-center gap-1 pointer-events-none">
                 🟣 Đã bán
               </span>
               ` : l.status === 'Rented' ? `
-              <span class="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-bold shadow-md bg-blue-700 text-white flex items-center gap-1">
+              <span class="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-bold shadow-md bg-blue-700 text-white flex items-center gap-1 pointer-events-none">
                 🔵 Đã cho thuê
               </span>
               ` : l.status === 'Closed' ? `
-              <span class="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-bold shadow-md bg-gray-700 text-white flex items-center gap-1">
+              <span class="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-bold shadow-md bg-gray-700 text-white flex items-center gap-1 pointer-events-none">
                 🔒 Đã đóng GD
               </span>
               ` : `
-              <span class="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-bold shadow-md ${l.type === 'Sale' ? 'bg-emerald-600 text-white' : 'bg-blue-600 text-white'}">
+              <span class="absolute top-3 left-3 px-3 py-1 rounded-full text-xs font-bold shadow-md pointer-events-none ${l.type === 'Sale' ? 'bg-emerald-600 text-white' : 'bg-blue-600 text-white'}">
                 ${l.type === 'Sale' ? 'Cần bán' : 'Cho thuê'}
               </span>
               `}
               ${totalProviders > 1 ? `
-              <span class="absolute top-3 left-24 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500 text-white shadow-md flex items-center gap-1">
+              <span class="absolute top-3 left-24 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500 text-white shadow-md flex items-center gap-1 pointer-events-none">
                 <span class="material-symbols-outlined text-xs">groups</span> ${totalProviders} người đăng
               </span>
               ` : ''}
-              ${imgCount > 1 ? `
-              <span class="absolute bottom-3 right-3 bg-black/60 backdrop-blur-md text-white text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 shadow">
+              ${imgCount > 0 ? `
+              <button type="button" onclick="event.stopPropagation(); openCardQuickGallery(${l.id})"
+                class="absolute bottom-3 left-3 bg-slate-900/70 hover:bg-indigo-600/90 backdrop-blur-md text-white text-[10px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1 shadow z-20 cursor-pointer transition-colors" title="Xem ảnh toàn màn hình & phóng to/thu nhỏ">
+                <span class="material-symbols-outlined text-xs">zoom_in</span> Xem ảnh ngay
+              </button>
+              <button type="button" onclick="event.stopPropagation(); openCardQuickGallery(${l.id})"
+                class="absolute bottom-3 right-3 bg-black/65 hover:bg-black/85 backdrop-blur-md text-white text-[10px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1 shadow z-20 cursor-pointer transition-colors" title="Xem nhanh toàn bộ ảnh">
                 <span class="material-symbols-outlined text-xs">photo_camera</span> ${imgCount} ảnh
-              </span>
+              </button>
               ` : ''}
-              <!-- Nút Lưu yêu thích nhanh: Đổi giữa tim đỏ đặc và tim rỗng -->
-              <button type="button" onclick="event.stopPropagation(); toggleCardFavorite(${l.id})" 
-                class="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/95 hover:bg-white flex items-center justify-center shadow-md transition-all active:scale-90 z-20" title="${isFav ? 'Bỏ lưu tin' : 'Lưu tin yêu thích'}">
+              <!-- Nút Lưu yêu thích nhanh: Hiệu ứng tim nảy + Toast thông báo -->
+              <button type="button" id="favBtn-${l.id}" onclick="event.stopPropagation(); toggleCardFavorite(${l.id}, this)" 
+                class="absolute top-3 right-3 w-9 h-9 rounded-full bg-white/95 hover:bg-white flex items-center justify-center shadow-md transition-all active:scale-90 z-20 cursor-pointer" title="${isFav ? 'Bỏ lưu tin' : 'Lưu tin yêu thích'}">
                 ${heartIconHtml}
               </button>
             </div>
 
             <!-- Cột thông tin chi tiết (Bên phải) -->
-            <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between">
+            <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between relative z-10">
               <div>
-                ${vipRibbonHtml}
+                ${newlyPushedBadge ? `<div class="flex items-center gap-2 flex-wrap mb-1.5">${newlyPushedBadge}</div>` : ''}
                 <div class="flex items-start justify-between gap-2">
                   <h3 class="${titleCls} transition-colors line-clamp-2">
                     ${l.title}
@@ -1352,11 +1584,23 @@
                   </span>
                 </div>
 
-                <!-- Địa chỉ -->
-                <p class="text-xs text-gray-500 mt-2 flex items-center gap-1">
-                  <span class="material-symbols-outlined text-sm text-gray-400">location_on</span>
-                  <span>${l.address ? l.address + ', ' : ''}${l.district ? l.district + ', ' : ''}${l.city || 'Toàn quốc'}</span>
-                </p>
+                <!-- Địa chỉ + Nút Xem trên bản đồ tương tác -->
+                <div class="text-xs text-gray-500 mt-2 flex items-center gap-1.5 flex-wrap">
+                  <span class="inline-flex items-center gap-1">
+                    <span class="material-symbols-outlined text-sm text-gray-400">location_on</span>
+                    <span>${l.address ? l.address + ', ' : ''}${l.district ? l.district + ', ' : ''}${l.city || 'Toàn quốc'}</span>
+                  </span>
+                  <button type="button" onclick="event.stopPropagation(); openCardMap(${l.id})"
+                    class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/80 text-[10px] font-bold transition-colors shrink-0 cursor-pointer" title="Mở bản đồ vị trí căn nhà">
+                    <span class="material-symbols-outlined text-[12px]">map</span> Xem trên bản đồ
+                  </button>
+                  ${imgCount > 0 ? `
+                  <button type="button" onclick="event.stopPropagation(); openCardQuickGallery(${l.id})"
+                    class="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 text-[10px] font-bold transition-colors shrink-0 cursor-pointer" title="Xem ảnh ngay có nút phóng to / thu nhỏ">
+                    <span class="material-symbols-outlined text-[12px]">photo_library</span> Xem ảnh ngay
+                  </button>
+                  ` : ''}
+                </div>
 
                 ${providersBadgeHtml}
 
@@ -1384,11 +1628,10 @@
                     <span class="material-symbols-outlined text-xs">schedule</span>
                     ${new Date(l.createdAt).toLocaleDateString('vi-VN')}
                   </span>
-                  ${newlyPushedBadge}
                   <!-- Nút thêm vào so sánh -->
                   <button onclick="event.stopPropagation(); toggleCompare(${l.id})" 
-                    class="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded border transition-colors ${isCompared ? 'bg-purple-100 text-purple-700 border-purple-300' : 'bg-gray-50 text-gray-500 hover:text-purple-600 border-gray-200'}">
-                    <span class="material-symbols-outlined text-xs">balance</span> ${isCompared ? 'Đã chọn so sánh' : '+ So sánh'}
+                    class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-0.5 rounded-lg border transition-colors cursor-pointer ${isCompared ? 'bg-purple-100 text-purple-700 border-purple-300 shadow-2xs' : 'bg-gray-50 text-gray-600 hover:text-purple-600 hover:border-purple-200 border-gray-200'}">
+                    <span class="material-symbols-outlined text-xs">balance</span> ${isCompared ? '✓ Đã chọn so sánh' : '+ So sánh'}
                   </button>
                 </div>
                 <div class="flex items-center gap-2">
@@ -1404,29 +1647,93 @@
       }).join('');
 
       renderPagination(data.length);
+      renderFloatingCompareBar();
+      if (typeof window.initScrollRevealCards === 'function') {
+        window.initScrollRevealCards('#listings', { forceStagger: Boolean(opts && opts.fromPagination) });
+      }
     }
 
-    // Toggle Favorite từ danh sách thẻ
-    function toggleCardFavorite(id) {
+    function findListingById(id) {
+      const numId = Number(id);
+      return (allCurrentListings || []).find(x => Number(x.id) === numId)
+          || (cachedAllListings || []).find(x => Number(x.id) === numId)
+          || null;
+    }
+
+    function openCardMap(id) {
+      const l = findListingById(id);
+      if (!l || typeof window.openInteractiveMapModal !== 'function') return;
+      const addr = [l.address, l.district, l.city].filter(Boolean).join(', ') || 'Việt Nam';
+      window.openInteractiveMapModal({
+        title: l.title,
+        address: addr,
+        priceText: formatPrice(l.price) + (l.type === 'Rent' ? '/tháng' : ''),
+        listingId: l.id
+      });
+    }
+
+    function openCardQuickGallery(id, startIndex = 0) {
+      const l = findListingById(id);
+      if (!l || typeof window.openQuickGalleryLightbox !== 'function') return;
+      const imgs = (l.imageUrls || '').split(',').map(s => s.trim()).filter(Boolean);
+      if (imgs.length === 0) { viewDetail(id); return; }
+      const addr = [l.address, l.district, l.city].filter(Boolean).join(', ');
+      window.openQuickGalleryLightbox({
+        title: l.title,
+        images: imgs,
+        startIndex,
+        priceText: formatPrice(l.price) + (l.type === 'Rent' ? '/tháng' : ''),
+        address: addr,
+        listingId: l.id
+      });
+    }
+
+    // Toggle Favorite từ danh sách thẻ (Hiệu ứng tim nảy + Toast thông báo)
+    function toggleCardFavorite(id, btnEl) {
       const numId = Number(id);
       const storageKey = getFavStorageKey();
       let favs = JSON.parse(localStorage.getItem(storageKey) || '[]').map(Number);
+      let savedNow = false;
       if (favs.includes(numId)) {
         favs = favs.filter(x => x !== numId);
       } else {
         favs.push(numId);
+        savedNow = true;
       }
       localStorage.setItem(storageKey, JSON.stringify(favs));
+
+      // Cập nhật badge Tin đã lưu ở Bottom Nav + hiệu ứng tim nảy lên khi bấm lưu tin mới
+      if (savedNow && typeof window.triggerBottomNavHeartPop === 'function') {
+        window.triggerBottomNavHeartPop(favs.length);
+      } else if (typeof window.syncBottomNavSavedBadge === 'function') {
+        window.syncBottomNavSavedBadge(favs.length);
+      }
+
+      if (typeof window.showUiToast === 'function') {
+        window.showUiToast(
+          savedNow ? '❤️ Đã lưu tin vào danh sách yêu thích' : 'Đã bỏ lưu tin khỏi danh sách yêu thích',
+          savedNow ? 'success' : 'info'
+        );
+      }
+
       if (currentActiveTab === 'saved') {
         loadSavedListingsTab();
-      } else {
-        renderListings(allCurrentListings, currentPage);
+        return;
+      }
+
+      const targetBtn = btnEl || document.getElementById('favBtn-' + numId);
+      if (targetBtn) {
+        targetBtn.title = savedNow ? 'Bỏ lưu tin' : 'Lưu tin yêu thích';
+        targetBtn.innerHTML = savedNow
+          ? `<svg class="w-5 h-5 fill-red-500 text-red-500 drop-shadow bds-heart-pop" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`
+          : `<svg class="w-5 h-5 fill-none stroke-current text-gray-500 hover:text-red-500 stroke-2 bds-heart-pop" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>`;
       }
     }
 
     // Tab xem các tin đã lưu yêu thích
     async function loadSavedListingsTab() {
       currentActiveTab = 'saved';
+      if (typeof window.updateBottomNavActive === 'function') window.updateBottomNavActive('saved', true);
       const storageKey = getFavStorageKey();
       const favs = JSON.parse(localStorage.getItem(storageKey) || '[]').map(Number);
       const titleEl = document.getElementById('section-title');
@@ -1456,47 +1763,122 @@
       }
 
       try {
+        renderListingsSkeleton(3);
         let data = cachedAllListings;
         if (!data) {
-          const res = await fetch('/api/listings');
+          const [res] = await Promise.all([
+            fetch('/api/listings'),
+            new Promise(r => setTimeout(r, 150))
+          ]);
           data = await res.json();
           cachedAllListings = data;
+        } else {
+          await new Promise(r => setTimeout(r, 140));
         }
         const savedData = data.filter(l => favs.includes(Number(l.id)));
         renderListings(savedData, 1);
-        countEl.textContent = `${savedData.length} tin đã lưu`;
+        if (typeof window.animateCountUp === 'function') {
+          window.animateCountUp(countEl, savedData.length, { suffix: ' tin đã lưu', duration: 550 });
+        } else {
+          countEl.textContent = `${savedData.length} tin đã lưu`;
+        }
       } catch {
         container.innerHTML = '<p class="text-red-500 text-center py-6">Lỗi tải tin đã lưu</p>';
       }
     }
 
-    // So sánh BĐS
+    // So sánh BĐS + Thanh bar trượt từ đáy màn hình (ngay trên bottom nav)
+    function renderFloatingCompareBar() {
+      const bar = document.getElementById('floatingCompareBar');
+      const itemsWrap = document.getElementById('floatingCompareItems');
+      const goBtn = document.getElementById('floatingCompareGoBtn');
+      const goLabel = document.getElementById('floatingCompareGoLabel');
+      const badge = document.getElementById('btnCompareBadge');
+      const countEl = document.getElementById('compareCount');
+
+      if (badge && countEl) {
+        if (compareList.length > 0) {
+          badge.classList.remove('hidden');
+          countEl.textContent = compareList.length;
+        } else {
+          badge.classList.add('hidden');
+        }
+      }
+
+      if (!bar || !itemsWrap) return;
+      if (compareList.length === 0) {
+        bar.classList.add('translate-y-full', 'opacity-0');
+        bar.classList.remove('translate-y-0', 'opacity-100');
+        return;
+      }
+
+      bar.classList.remove('translate-y-full', 'opacity-0');
+      bar.classList.add('translate-y-0', 'opacity-100');
+
+      const pool = cachedAllListings || allCurrentListings || [];
+      let slotsHtml = '';
+      for (let i = 0; i < 3; i++) {
+        const cid = compareList[i];
+        if (cid !== undefined) {
+          const item = pool.find(x => Number(x.id) === Number(cid)) || (allCurrentListings || []).find(x => Number(x.id) === Number(cid));
+          const thumb = item && item.imageUrls ? optimizeThumbUrl(item.imageUrls.split(',')[0], 160) : '';
+          const shortTitle = item ? (item.title || ('BĐS #' + cid)) : ('BĐS #' + cid);
+          const priceStr = item ? formatPrice(item.price) : '';
+          slotsHtml += `
+            <div class="flex items-center gap-2 bg-purple-50/90 border border-purple-200 rounded-xl p-1.5 pr-2 shrink-0 max-w-[205px]">
+              ${thumb
+                ? `<img src="${thumb}" class="w-11 h-9 rounded-lg object-cover shrink-0 bg-gray-200"/>`
+                : `<div class="w-11 h-9 rounded-lg bg-indigo-100 flex items-center justify-center text-sm shrink-0">🏠</div>`}
+              <div class="min-w-0 flex-1">
+                <div class="text-[11px] font-bold text-gray-900 truncate">${shortTitle}</div>
+                <div class="text-[10px] font-black text-red-600">${priceStr}</div>
+              </div>
+              <button type="button" onclick="toggleCompare(${cid})" class="w-5 h-5 rounded-full bg-white hover:bg-red-100 text-gray-500 hover:text-red-600 border border-gray-200 flex items-center justify-center text-[11px] font-bold shrink-0 cursor-pointer" title="Bỏ chọn">✕</button>
+            </div>
+          `;
+        } else {
+          slotsHtml += `
+            <div class="hidden md:flex items-center justify-center gap-1 border border-dashed border-gray-300 bg-gray-50/80 rounded-xl px-3 h-12 text-[11px] text-gray-400 font-semibold shrink-0">
+              <span>+ Chọn thêm căn (${i + 1}/3)</span>
+            </div>
+          `;
+        }
+      }
+      itemsWrap.innerHTML = slotsHtml;
+
+      if (goLabel) {
+        goLabel.textContent = `So sánh ngay (${compareList.length}/3)`;
+      }
+      if (goBtn) {
+        if (compareList.length < 2) {
+          goBtn.className = 'px-4 py-2 bg-gray-300 text-gray-600 rounded-xl text-xs font-extrabold transition-all flex items-center gap-1.5 cursor-pointer';
+          goBtn.title = 'Chọn ít nhất 2 tin để so sánh';
+        } else {
+          goBtn.className = 'px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white rounded-xl text-xs font-extrabold shadow-md transition-all flex items-center gap-1.5 cursor-pointer';
+          goBtn.title = 'Mở bảng so sánh chi tiết';
+        }
+      }
+    }
+
     function toggleCompare(id) {
       if (compareList.includes(id)) {
         compareList = compareList.filter(x => x !== id);
       } else {
         if (compareList.length >= 3) {
-          alert('Chỉ có thể so sánh tối đa 3 bất động sản cùng lúc!');
+          showUiToast('Chỉ có thể so sánh tối đa 3 bất động sản cùng lúc!', 'warning');
           return;
         }
         compareList.push(id);
-      }
-
-      const badge = document.getElementById('btnCompareBadge');
-      const countEl = document.getElementById('compareCount');
-      if (compareList.length > 0) {
-        badge.classList.remove('hidden');
-        countEl.textContent = compareList.length;
-      } else {
-        badge.classList.add('hidden');
+        showUiToast(`Đã thêm vào khay so sánh (${compareList.length}/3)`, 'info');
       }
 
       renderListings(allCurrentListings, currentPage);
+      renderFloatingCompareBar();
     }
 
     async function openCompareModal() {
       if (compareList.length < 2) {
-        alert('Vui lòng chọn ít nhất 2 bất động sản để so sánh!');
+        showUiToast('Vui lòng chọn ít nhất 2 bất động sản để so sánh!', 'warning');
         return;
       }
 
@@ -1575,9 +1957,10 @@
 
     function clearCompare() {
       compareList = [];
-      document.getElementById('btnCompareBadge').classList.add('hidden');
+      document.getElementById('btnCompareBadge')?.classList.add('hidden');
       closeCompareModal();
-      renderListings(allCurrentListings);
+      renderFloatingCompareBar();
+      renderListings(allCurrentListings, currentPage);
     }
 
     // Xem danh sách tin của chính mình
@@ -1592,11 +1975,16 @@
       renderListingsSkeleton();
 
       try {
-        const res = await fetch('/api/listings/my-listings', {
-          headers: { 'Authorization': 'Bearer ' + token }
-        });
+        const [res] = await Promise.all([
+          fetch('/api/listings/my-listings', { headers: { 'Authorization': 'Bearer ' + token } }),
+          new Promise(r => setTimeout(r, 150))
+        ]);
         const data = await res.json();
-        countEl.textContent = `${data.length} tin của bạn`;
+        if (typeof window.animateCountUp === 'function') {
+          window.animateCountUp(countEl, data.length, { suffix: ' tin của bạn', duration: 550 });
+        } else {
+          countEl.textContent = `${data.length} tin của bạn`;
+        }
 
         if (!data || data.length === 0) {
           container.innerHTML = `
@@ -1746,13 +2134,6 @@
           }
 
           const homeVipTier = Number(l.vipTier ?? (l.isVip ? 2 : 0));
-          const homeVipBadge = homeVipTier >= 3
-            ? '<span class="px-2 py-0.5 bg-red-600 text-white rounded-full text-[10px] font-black">💎 VIP Kim Cương</span>'
-            : homeVipTier === 2
-              ? '<span class="px-2 py-0.5 bg-amber-500 text-white rounded-full text-[10px] font-bold">👑 VIP Vàng</span>'
-              : homeVipTier === 1
-                ? '<span class="px-2 py-0.5 bg-sky-600 text-white rounded-full text-[10px] font-bold">⭐ VIP Bạc</span>'
-                : '<span class="px-2 py-0.5 bg-gray-100 text-gray-600 rounded-full text-[10px] font-semibold">Tin thường</span>';
           const homeAutoBadge = l.autoPushEnabled
             ? `<span class="px-2 py-0.5 bg-amber-50 text-amber-800 border border-amber-200 rounded-full text-[10px] font-bold">🤖 Tự đẩy: ${l.autoPushTimes || ''}</span>`
             : '';
@@ -1770,7 +2151,6 @@
               </div>
               <div class="flex-1 min-w-0">
                 <div class="flex flex-wrap items-center gap-2 mb-1">
-                  ${homeVipBadge}
                   ${statusBadge}
                   ${homeReportBadge}
                   ${homeAutoBadge}
@@ -1990,16 +2370,22 @@
     function toggleAdvancedFilter() {
       const box = document.getElementById('advancedFilterBox');
       const btn = document.getElementById('btnToggleFilter');
-      box.classList.toggle('hidden');
-      if (!box.classList.contains('hidden')) {
-        btn.classList.add('bg-indigo-50', 'text-indigo-600', 'border-indigo-300');
-      } else {
-        btn.classList.remove('bg-indigo-50', 'text-indigo-600', 'border-indigo-300');
+      const arrow = document.getElementById('filterToggleArrow');
+      if (!box) return;
+      const isOpen = box.classList.toggle('adv-filter-open');
+      if (btn) {
+        btn.classList.toggle('bg-indigo-50', isOpen);
+        btn.classList.toggle('text-indigo-700', isOpen);
+        btn.classList.toggle('border-indigo-300', isOpen);
+      }
+      if (arrow) {
+        arrow.style.transform = isOpen ? 'rotate(180deg)' : 'rotate(0deg)';
       }
     }
 
     function quickFilterType(type, evt) {
       currentActiveTab = type || 'all';
+      if (typeof window.updateBottomNavActive === 'function') window.updateBottomNavActive('explore', true);
       currentFilter = type;
       document.querySelectorAll('.filter-type-chip').forEach(c => {
         c.className = 'filter-type-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200';
@@ -2114,6 +2500,9 @@
 
         badge.textContent = tags.length;
         badge.classList.remove('hidden');
+        badge.classList.remove('bds-badge-pop');
+        void badge.offsetWidth;
+        badge.classList.add('bds-badge-pop');
       } else {
         tagsContainer.classList.add('hidden');
         tagsList.innerHTML = '';
@@ -2158,6 +2547,8 @@
     }
 
     function resetFilters() {
+      currentActiveTab = 'all';
+      if (typeof window.updateBottomNavActive === 'function') window.updateBottomNavActive('explore', true);
       currentQuickChip = null;
       updateQuickFilterChipsUI();
       document.getElementById('searchInput').value = '';
@@ -2306,10 +2697,13 @@
       };
 
       try {
-        renderListingsSkeleton();
+        renderListingsSkeleton(4);
         const queryString = params.toString();
         const url = queryString ? ('/api/listings/search?' + queryString) : '/api/listings';
-        const res = await fetch(url);
+        const [res] = await Promise.all([
+          fetch(url),
+          new Promise(r => setTimeout(r, 150))
+        ]);
         if (!res.ok) throw new Error('API search error');
         const data = await res.json();
         if (!queryString) cachedAllListings = data;
@@ -2743,6 +3137,8 @@ function showCreateForm() {
 
           hideCreateForm(); 
           msgEl.textContent = '';
+          if (typeof window.fireCelebrationConfetti === 'function') window.fireCelebrationConfetti('listing');
+          showUiToast('🎉 Đăng tin bất động sản thành công!', 'success');
           loadListings(); 
         } else if (res.status === 403) {
           alert('🚫 ' + (data.message || 'Tài khoản Người mua không có quyền đăng tin!'));
@@ -2772,8 +3168,11 @@ function showCreateForm() {
       if (e.key === 'Enter') searchListings();
     });
 
-    // Tự động mở tab Tin đã lưu, Tin của tôi hoặc Form đăng tin (?tab=saved, ?tab=my, ?action=create)
+    // Khởi tạo thanh điều hướng dưới cùng (Kính mờ + Badge tin đã lưu + Chấm trượt active)
     const searchParams = new URLSearchParams(window.location.search);
+    if (typeof window.initBottomNavBar === 'function') {
+      window.initBottomNavBar(searchParams.get('tab') === 'saved' ? 'saved' : 'explore');
+    }
     if (searchParams.get('tab') === 'saved') {
       setTimeout(() => loadSavedListingsTab(), 200);
     } else if (searchParams.get('tab') === 'my') {
@@ -2988,9 +3387,9 @@ function showCreateForm() {
     </div>
   </div>
 
-  <!-- MODAL XEM TRƯỚC TIN ĐĂNG TRƯỚC KHI GỬI -->
-  <div id="previewListingModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-    <div class="bg-white rounded-3xl max-w-xl w-full p-5 sm:p-6 shadow-2xl relative border border-gray-100 max-h-[92vh] overflow-y-auto">
+  <!-- MODAL XEM TRƯỚC TIN ĐĂNG TRƯỚC KHI GỬI (TRƯỢT MƯỢT) -->
+  <div id="previewListingModal" onclick="if(event.target === this) closeCreatePreviewModal()" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden opacity-0 transition-opacity duration-300">
+    <div id="previewListingDialog" class="bg-white rounded-3xl max-w-xl w-full p-5 sm:p-6 shadow-2xl relative border border-gray-100 max-h-[92vh] overflow-y-auto transform translate-y-6 scale-95 opacity-0 transition-all duration-300 ease-out">
       <div class="flex items-center justify-between pb-3 border-b border-gray-100 mb-4">
         <div class="flex items-center gap-2">
           <span class="material-symbols-outlined text-indigo-600">visibility</span>
@@ -3197,11 +3596,28 @@ function showCreateForm() {
             </div>
           </div>
         </div>`;
-      document.getElementById('previewListingModal').classList.remove('hidden');
+      const modal = document.getElementById('previewListingModal');
+      const dialog = document.getElementById('previewListingDialog');
+      if (modal) {
+        modal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        requestAnimationFrame(() => {
+          modal.classList.remove('opacity-0');
+          if (dialog) dialog.classList.remove('translate-y-6', 'scale-95', 'opacity-0');
+        });
+      }
     }
 
     function closeCreatePreviewModal() {
-      document.getElementById('previewListingModal').classList.add('hidden');
+      const modal = document.getElementById('previewListingModal');
+      const dialog = document.getElementById('previewListingDialog');
+      if (!modal || modal.classList.contains('hidden')) return;
+      modal.classList.add('opacity-0');
+      if (dialog) dialog.classList.add('translate-y-6', 'scale-95', 'opacity-0');
+      setTimeout(() => {
+        modal.classList.add('hidden');
+        document.body.style.overflow = '';
+      }, 280);
     }
 
     let puTargetId = null;
@@ -3297,6 +3713,7 @@ function showCreateForm() {
         });
         const data = await res.json().catch(() => ({}));
         if (res.ok) {
+          if (typeof window.fireCelebrationConfetti === 'function') window.fireCelebrationConfetti('vip');
           showUiToast('✅ ' + (data.message || 'Nâng cấp gói thành công!'), 'success');
           closePushUpgradeModal();
           loadMyListingsTab();

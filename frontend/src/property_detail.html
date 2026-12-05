@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@400,0" rel="stylesheet"/>
   <style>html{scroll-behavior:smooth;}body{font-family:'Be Vietnam Pro','Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;}</style>
-  <script src="js/ui_helpers.js?v=20261205"></script>
+  <script src="js/ui_helpers.js?v=20261205e"></script>
 </head>
 <body class="bg-gray-100 min-h-screen pb-24 text-gray-800">
   <!-- Header -->
@@ -44,17 +44,31 @@
     </div>
   </div>
 
-  <!-- Bottom Nav -->
-  <nav class="fixed bottom-0 w-full bg-white border-t border-gray-200 z-50 shadow-lg">
-    <div class="flex justify-around items-center h-16 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-      <a href="home_property_search.html" class="flex flex-col items-center text-indigo-600">
-        <span class="material-symbols-outlined text-2xl">travel_explore</span>
-        <span class="text-[11px] mt-0.5 font-bold">Khám phá</span>
+  <!-- Bottom Nav (Kính mờ + Nút tròn Tin đã lưu nổi giữa phát sáng nhẹ & badge + Chấm tròn trượt active) -->
+  <nav id="bdsBottomNav" class="fixed bottom-0 w-full backdrop-blur-md bg-white/90 border-t border-gray-200/80 z-50 shadow-[0_-6px_24px_rgba(15,23,42,0.06)]">
+    <div id="bdsBottomNavInner" class="relative flex justify-around items-center h-16 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+      <a href="home_property_search.html" data-nav-tab="explore" onclick="if(typeof updateBottomNavActive==='function') updateBottomNavActive('explore', true);"
+        class="group relative flex flex-col items-center justify-center min-w-[78px] py-1 text-indigo-600 transition-colors duration-200">
+        <span class="bds-nav-icon material-symbols-outlined text-[24px] transition-transform duration-200 group-hover:-translate-y-0.5">travel_explore</span>
+        <span class="bds-nav-label text-[11px] mt-0.5 font-extrabold transition-colors">Khám phá</span>
       </a>
-      <a id="bottomProfileLinkDetail" href="user_profile.html" class="flex flex-col items-center text-gray-500 hover:text-indigo-600">
-        <span class="material-symbols-outlined text-2xl">account_circle</span>
-        <span class="text-[11px] mt-0.5 font-semibold">Hồ sơ</span>
+
+      <a href="home_property_search.html?tab=saved" id="navSavedBtn" data-nav-tab="saved" onclick="if(typeof updateBottomNavActive==='function') updateBottomNavActive('saved', true);"
+        class="group relative flex flex-col items-center justify-center min-w-[84px] py-1 text-gray-500 hover:text-red-500 transition-colors duration-200">
+        <div id="bdsNavSavedCircle" class="bds-saved-nav-circle relative w-11 h-11 bg-red-50 text-red-500 rounded-full flex items-center justify-center -mt-4 shadow-md border border-red-200/90 hover:bg-red-100/90 hover:border-red-300">
+          <span id="bdsNavSavedIcon" class="material-symbols-outlined text-[22px]">favorite</span>
+          <span id="bdsNavSavedBadge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-black flex items-center justify-center ring-2 ring-white shadow-sm">0</span>
+        </div>
+        <span class="bds-nav-label text-[11px] mt-0.5 font-semibold transition-colors">Tin đã lưu</span>
       </a>
+
+      <a id="bottomProfileLinkDetail" href="user_profile.html" data-nav-tab="profile" onclick="if(typeof updateBottomNavActive==='function') updateBottomNavActive('profile', true);"
+        class="group relative flex flex-col items-center justify-center min-w-[78px] py-1 text-gray-500 hover:text-indigo-600 transition-colors duration-200">
+        <span class="bds-nav-icon material-symbols-outlined text-[24px] transition-transform duration-200 group-hover:-translate-y-0.5">account_circle</span>
+        <span class="bds-nav-label text-[11px] mt-0.5 font-semibold transition-colors">Hồ sơ</span>
+      </a>
+
+      <span id="bdsBottomNavDot" class="bds-nav-active-dot opacity-0"></span>
     </div>
   </nav>
 
@@ -261,9 +275,6 @@
                     const verifiedIcon = (o.isOwnerVerified || o.isVerified) 
                       ? `<span class="material-symbols-outlined text-xs text-blue-500 font-bold ml-1" title="Đã xác thực KYC">verified</span>` 
                       : '';
-                    const vipBadge = o.isVip 
-                      ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-xs">VIP</span>` 
-                      : '';
 
                     return `
                       <div class="bg-white rounded-xl p-4 border border-amber-200 hover:border-amber-400 hover:shadow-md transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -280,7 +291,6 @@
                               <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${roleBg}">
                                 ${isAgent ? '💼 ' : '🏡 '}${roleLabel}
                               </span>
-                              ${vipBadge}
                             </div>
                             <div class="text-xs text-gray-500 mt-0.5 flex items-center gap-2">
                               ${o.ownerPhone ? `<a href="tel:${o.ownerPhone}" data-call-name="${(o.ownerName || 'Người đăng tin').replace(/"/g, '&quot;')}" class="text-indigo-600 font-semibold hover:underline">📞 ${o.ownerPhone}</a> • ` : ''}
@@ -434,11 +444,18 @@
                 </span>
                 `}
 
-                <!-- Đếm số lượng ảnh -->
-                <span id="galleryCounter" class="absolute bottom-4 right-4 bg-black/70 backdrop-blur-md text-white text-xs font-bold px-3 py-1 rounded-full shadow flex items-center gap-1.5">
+                <!-- Nút Xem ảnh ngay có phóng to / thu nhỏ & Đếm số lượng ảnh -->
+                <div class="absolute bottom-4 left-4 flex items-center gap-2 z-10 flex-wrap">
+                  <button type="button" onclick="openLightbox(window.currentImageIdx)"
+                    class="bg-slate-900/75 hover:bg-indigo-600/90 backdrop-blur-md text-white text-xs font-bold px-3.5 py-1.5 rounded-full shadow-lg flex items-center gap-1.5 cursor-pointer transition-colors" title="Xem ảnh toàn màn hình kèm nút phóng to / thu nhỏ">
+                    <span class="material-symbols-outlined text-sm">zoom_in</span> Xem ảnh ngay
+                  </button>
+                </div>
+                <button type="button" id="galleryCounter" onclick="openLightbox(window.currentImageIdx)"
+                  class="absolute bottom-4 right-4 bg-black/70 hover:bg-black/90 backdrop-blur-md text-white text-xs font-bold px-3 py-1.5 rounded-full shadow flex items-center gap-1.5 cursor-pointer z-10 transition-colors" title="Xem toàn bộ ảnh toàn màn hình">
                   <span class="material-symbols-outlined text-sm">photo_library</span>
                   <span id="counterText">1 / ${window.propertyImages.length} ảnh</span>
-                </span>
+                </button>
 
                 <!-- Nút trượt ảnh Trước / Sau nếu có nhiều ảnh -->
                 ${window.propertyImages.length > 1 ? `
@@ -465,10 +482,20 @@
               <!-- Nội dung chi tiết BĐS -->
               <div class="p-4 sm:p-6 md:p-8">
                 <h1 class="text-xl sm:text-2xl md:text-3xl font-black text-gray-900 leading-snug">${l.title}</h1>
-                <p class="text-xs sm:text-sm text-gray-500 mt-2 flex items-center gap-1.5">
-                  <span class="material-symbols-outlined text-base text-gray-400">location_on</span>
-                  ${l.address ? l.address + ', ' : ''}${l.district ? l.district + ', ' : ''}${l.city}
-                </p>
+                <div class="text-xs sm:text-sm text-gray-500 mt-2 flex items-center gap-2 flex-wrap">
+                  <span class="inline-flex items-center gap-1.5">
+                    <span class="material-symbols-outlined text-base text-gray-400">location_on</span>
+                    ${l.address ? l.address + ', ' : ''}${l.district ? l.district + ', ' : ''}${l.city}
+                  </span>
+                  <button type="button" onclick="openDetailInteractiveMap()"
+                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200/80 text-xs font-bold transition-colors cursor-pointer">
+                    <span class="material-symbols-outlined text-sm">map</span> Xem trên bản đồ
+                  </button>
+                  <button type="button" onclick="openLightbox(window.currentImageIdx)"
+                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 text-xs font-bold transition-colors cursor-pointer">
+                    <span class="material-symbols-outlined text-sm">photo_library</span> Xem ảnh ngay
+                  </button>
+                </div>
 
                 <!-- Mức giá -->
                 <div class="mt-4 p-4 bg-indigo-50/50 rounded-xl border border-indigo-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -742,17 +769,14 @@
           const priceText = formatPrice(item.price) + suffix;
 
           return `
-            <a href="property_detail.html?id=${item.id}" class="group bg-white rounded-2xl border border-gray-200 overflow-hidden hover:shadow-lg hover:border-indigo-300 transition-all flex flex-col justify-between">
+            <a href="property_detail.html?id=${item.id}" class="bds-listing-card bds-scroll-reveal group bg-white rounded-2xl border border-gray-200 overflow-hidden hover:border-indigo-300 flex flex-col justify-between">
               <div>
                 <div class="relative h-44 w-full overflow-hidden bg-gray-100">
-                  <img src="${thumb}" alt="${item.title}" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  <img src="${thumb}" alt="${item.title}" loading="lazy" decoding="async" class="bds-card-img w-full h-full object-cover"
                     onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=600&q=80';"/>
                   <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full text-[10px] font-bold text-white shadow-sm ${isSale ? 'bg-emerald-600' : 'bg-blue-600'}">
                     ${isSale ? 'Cần bán' : 'Cho thuê'}
                   </span>
-                  ${item.isVip ? `
-                  <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded text-[10px] font-black bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-xs">VIP</span>
-                  ` : ''}
                 </div>
                 <div class="p-4">
                   <h4 class="text-sm font-bold text-gray-900 group-hover:text-indigo-600 transition-colors line-clamp-2 leading-snug">
@@ -770,6 +794,7 @@
             </a>
           `;
         }).join('');
+        if (typeof window.initScrollRevealCards === 'function') window.initScrollRevealCards('#similarGrid');
       } catch (err) {
         container.classList.add('hidden');
       }
@@ -825,9 +850,21 @@
       }
     });
 
-    // FULLSCREEN LIGHTBOX XEM ẢNH GỐC ĐẦY ĐỦ (UNCROPPED)
+    // FULLSCREEN LIGHTBOX XEM ẢNH NGAY CÓ PHÓNG TO / THU NHỎ / KÉO XEM
     function openLightbox(idx = 0) {
       if (!window.propertyImages || window.propertyImages.length === 0) return;
+      if (typeof window.openQuickGalleryLightbox === 'function') {
+        const l = window.currentListing || {};
+        const addr = [l.address, l.district, l.city].filter(Boolean).join(', ');
+        window.openQuickGalleryLightbox({
+          title: l.title || 'Hình ảnh bất động sản',
+          images: window.propertyImages,
+          startIndex: idx,
+          priceText: l.price ? (formatPrice(l.price) + (l.type === 'Rent' ? '/tháng' : '')) : '',
+          address: addr
+        });
+        return;
+      }
       window.currentLightboxIdx = idx;
       updateLightboxImage();
       const modal = document.getElementById('imageLightboxModal');
@@ -1118,16 +1155,46 @@
       }
     }
 
+    function openDetailInteractiveMap() {
+      const l = window.currentListing;
+      if (!l || typeof window.openInteractiveMapModal !== 'function') return;
+      const addr = [l.address, l.district, l.city].filter(Boolean).join(', ') || 'Việt Nam';
+      window.openInteractiveMapModal({
+        title: l.title,
+        address: addr,
+        priceText: formatPrice(l.price) + (l.type === 'Rent' ? '/tháng' : '')
+      });
+    }
+
     function toggleFavorite(listingId) {
       const numId = Number(listingId);
       let favs = getFavorites();
+      let savedNow = false;
       if (favs.includes(numId)) {
         favs = favs.filter(x => x !== numId);
       } else {
         favs.push(numId);
+        savedNow = true;
       }
       localStorage.setItem(getFavStorageKey(), JSON.stringify(favs));
       checkIfFavorited(numId);
+      if (savedNow && typeof window.triggerBottomNavHeartPop === 'function') {
+        window.triggerBottomNavHeartPop(favs.length);
+      } else if (typeof window.syncBottomNavSavedBadge === 'function') {
+        window.syncBottomNavSavedBadge(favs.length);
+      }
+      const favIconSvg = document.querySelector('#favIcon svg');
+      if (favIconSvg) {
+        favIconSvg.classList.remove('animate-pulse', 'bds-heart-pop');
+        void favIconSvg.offsetWidth;
+        favIconSvg.classList.add('bds-heart-pop');
+      }
+      if (typeof window.showUiToast === 'function') {
+        window.showUiToast(
+          savedNow ? '❤️ Đã lưu tin vào danh sách yêu thích' : 'Đã bỏ lưu tin khỏi danh sách yêu thích',
+          savedNow ? 'success' : 'info'
+        );
+      }
     }
 
     // Biến lưu ID tin đăng khi người dùng bấm "Liên hệ" từ danh sách người bán/cho thuê khác
@@ -1310,6 +1377,10 @@
       } catch (err) {
         alert('Lỗi khi gửi báo cáo');
       }
+    }
+
+    if (typeof window.initBottomNavBar === 'function') {
+      window.initBottomNavBar('explore');
     }
   </script>
 

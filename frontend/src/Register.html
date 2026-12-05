@@ -5,25 +5,73 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Đăng ký - Hệ Thống Bất Động Sản</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@400,0" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" defer></script>
   <style>
     body {
       font-family: 'Be Vietnam Pro','Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+    }
+    /* Ảnh nền phóng to nhẹ + chuyển động zoom chậm (Ken Burns) neo đáy để che sạch phần chữ mép trên */
+    @keyframes authKenBurns {
+      0% { transform: scale(1.20) translate3d(0%, 0%, 0); }
+      50% { transform: scale(1.28) translate3d(-0.8%, 0%, 0); }
+      100% { transform: scale(1.20) translate3d(0%, 0%, 0); }
+    }
+    .auth-bg-layer {
       background-image: url('images/login-bg.jpg');
       background-size: cover;
-      background-position: center;
+      background-position: center 92%;
       background-repeat: no-repeat;
-      background-attachment: fixed;
+      transform-origin: center 95%;
+      animation: authKenBurns 22s ease-in-out infinite;
+      will-change: transform;
+    }
+    @keyframes authCardFadeIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .auth-card-enter {
+      animation: authCardFadeIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes authCardShake {
+      0%, 100% { transform: translateX(0); }
+      15% { transform: translateX(-9px); }
+      30% { transform: translateX(8px); }
+      45% { transform: translateX(-6px); }
+      60% { transform: translateX(5px); }
+      75% { transform: translateX(-3px); }
+    }
+    .auth-card-shake {
+      animation: authCardShake 0.44s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+    @keyframes authRolePop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.035); }
+      100% { transform: scale(1.02); }
+    }
+    .auth-role-pop {
+      animation: authRolePop 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes authCheckPop {
+      0% { transform: scale(0.3) rotate(-18deg); opacity: 0; }
+      60% { transform: scale(1.18) rotate(4deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    .auth-check-pop {
+      animation: authCheckPop 0.48s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
     }
   </style>
 </head>
-<body class="min-h-screen flex items-center justify-center p-4 relative">
-  <!-- Lớp phủ làm mờ nhẹ -->
-  <div class="absolute inset-0 bg-gradient-to-tr from-black/60 via-black/40 to-indigo-950/40 backdrop-blur-[2px]"></div>
+<body class="min-h-screen flex items-center justify-center p-4 relative overflow-x-hidden">
+  <!-- Ảnh nền Ken Burns giữ nguyên che sạch phần chữ mép trên -->
+  <div class="fixed inset-0 overflow-hidden pointer-events-none z-0">
+    <div class="auth-bg-layer w-full h-full"></div>
+    <div class="absolute inset-0 bg-gradient-to-tr from-black/60 via-black/40 to-indigo-950/40 backdrop-blur-[2px]"></div>
+  </div>
 
-  <div class="relative z-10 w-full max-w-md my-4 sm:my-8">
-    <div class="bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl p-6 sm:p-10 border border-white/50">
+  <div class="auth-card-enter relative z-10 w-full max-w-md my-4 sm:my-8">
+    <div id="authCardFrame" class="bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl p-6 sm:p-10 border border-white/50">
       <div class="text-center mb-6">
         <div class="w-16 h-16 bg-gradient-to-tr from-indigo-600 to-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg shadow-indigo-500/30">
           <span class="material-symbols-outlined text-white text-3xl">person_add</span>
@@ -32,59 +80,93 @@
         <p class="text-xs text-gray-500 mt-1 font-medium">Tham gia sàn giao dịch bất động sản</p>
       </div>
 
-      <form id="registerForm" class="space-y-3.5">
+      <form id="registerForm" novalidate class="space-y-3.5">
         <div>
-          <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Họ và tên</label>
-          <input type="text" id="fullName" required placeholder="Nguyễn Văn A"
+          <label for="fullName" class="block text-xs font-bold text-gray-700 uppercase mb-1">Họ và tên</label>
+          <input type="text" id="fullName" placeholder="Nguyễn Văn A" oninput="clearFieldHint('fullName')"
             class="w-full px-4 py-2.5 bg-gray-50/80 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-indigo-500 focus:bg-white focus:border-transparent outline-none text-sm font-medium"/>
+          <p id="fullName-hint" class="hidden mt-1 pl-1 text-[11px] font-medium text-rose-600"></p>
         </div>
         <div>
-          <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Email</label>
-          <input type="email" id="email" required placeholder="nhapemail@batdongsan.vn"
+          <label for="email" class="block text-xs font-bold text-gray-700 uppercase mb-1">Email</label>
+          <input type="email" id="email" placeholder="nhapemail@batdongsan.vn" oninput="clearFieldHint('email')"
             class="w-full px-4 py-2.5 bg-gray-50/80 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-indigo-500 focus:bg-white focus:border-transparent outline-none text-sm font-medium"/>
+          <p id="email-hint" class="hidden mt-1 pl-1 text-[11px] font-medium text-rose-600"></p>
         </div>
         <div>
-          <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Mật khẩu</label>
-          <input type="password" id="password" required placeholder="Tối thiểu 6 ký tự"
-            class="w-full px-4 py-2.5 bg-gray-50/80 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-indigo-500 focus:bg-white focus:border-transparent outline-none text-sm font-medium"/>
+          <label for="password" class="block text-xs font-bold text-gray-700 uppercase mb-1">Mật khẩu</label>
+          <div class="relative">
+            <input type="password" id="password" placeholder="Tối thiểu 6 ký tự" oninput="clearFieldHint('password'); updatePasswordStrength(this.value)"
+              class="w-full px-4 pr-11 py-2.5 bg-gray-50/80 border border-gray-300 rounded-2xl focus:ring-2 focus:ring-indigo-500 focus:bg-white focus:border-transparent outline-none text-sm font-medium"/>
+            <button type="button" onclick="toggleInputPassword('password', this)" class="absolute right-3 top-2 w-7 h-7 rounded-lg text-gray-400 hover:text-indigo-600 flex items-center justify-center cursor-pointer" title="Hiện / Ẩn mật khẩu">
+              <span class="material-symbols-outlined text-[18px]">visibility</span>
+            </button>
+          </div>
+          <p id="password-hint" class="hidden mt-1 pl-1 text-[11px] font-medium text-rose-600"></p>
+          <!-- Thanh đo độ mạnh mật khẩu đổi màu động (Đỏ / Vàng / Xanh) -->
+          <div id="pwdStrengthBox" class="mt-2 hidden">
+            <div class="flex items-center gap-1.5">
+              <div class="flex-1 h-1.5 bg-gray-200 rounded-full overflow-hidden">
+                <div id="pwdStrengthBar1" class="h-full w-0 rounded-full transition-all duration-300"></div>
+              </div>
+              <div class="flex-1 h-1.5 bg-gray-200 rounded-full overflow-hidden">
+                <div id="pwdStrengthBar2" class="h-full w-0 rounded-full transition-all duration-300"></div>
+              </div>
+              <div class="flex-1 h-1.5 bg-gray-200 rounded-full overflow-hidden">
+                <div id="pwdStrengthBar3" class="h-full w-0 rounded-full transition-all duration-300"></div>
+              </div>
+            </div>
+            <div class="flex items-center justify-between mt-1 text-[11px]">
+              <span id="pwdStrengthLabel" class="font-bold transition-colors">Độ mạnh mật khẩu</span>
+              <span id="pwdStrengthHint" class="text-gray-400 text-[10px]"></span>
+            </div>
+          </div>
         </div>
         <div>
           <div class="flex items-center justify-between mb-1">
-            <label class="block text-xs font-bold text-gray-700 uppercase">Nhu cầu & Vai trò</label>
+            <label class="block text-xs font-bold text-gray-700 uppercase">Nhu cầu &amp; Vai trò</label>
             <span class="text-[11px] text-indigo-600 font-semibold">(Có thể chọn nhiều mục)</span>
           </div>
           <p class="text-[11px] text-gray-500 mb-2">Bạn có thể vừa mua vừa bán hoặc vừa thuê vừa cho thuê:</p>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-            <label class="flex items-center gap-2 p-2.5 rounded-xl border border-gray-200 hover:border-indigo-300 bg-gray-50/70 cursor-pointer transition-all has-[:checked]:bg-indigo-50/80 has-[:checked]:border-indigo-500 has-[:checked]:text-indigo-950">
-              <input type="checkbox" name="roleCheckbox" value="Buyer" class="rounded text-indigo-600 focus:ring-indigo-500 w-4 h-4 cursor-pointer" checked>
+            <label class="role-option-card flex items-center gap-2 p-2.5 rounded-xl border-2 border-gray-200 hover:border-indigo-300 bg-gray-50/70 cursor-pointer transition-all duration-200 has-[:checked]:scale-[1.02] has-[:checked]:bg-indigo-50/85 has-[:checked]:border-indigo-500 has-[:checked]:text-indigo-950 has-[:checked]:shadow-sm has-[:checked]:ring-2 has-[:checked]:ring-indigo-200/70">
+              <input type="checkbox" name="roleCheckbox" value="Buyer" onchange="onRoleCardToggle(this)" class="rounded text-indigo-600 focus:ring-indigo-500 w-4 h-4 cursor-pointer" checked>
               <span class="font-semibold">🛒 Mua Bất động sản</span>
             </label>
-            <label class="flex items-center gap-2 p-2.5 rounded-xl border border-gray-200 hover:border-indigo-300 bg-gray-50/70 cursor-pointer transition-all has-[:checked]:bg-indigo-50/80 has-[:checked]:border-indigo-500 has-[:checked]:text-indigo-950">
-              <input type="checkbox" name="roleCheckbox" value="Seller" class="rounded text-indigo-600 focus:ring-indigo-500 w-4 h-4 cursor-pointer">
+            <label class="role-option-card flex items-center gap-2 p-2.5 rounded-xl border-2 border-gray-200 hover:border-emerald-300 bg-gray-50/70 cursor-pointer transition-all duration-200 has-[:checked]:scale-[1.02] has-[:checked]:bg-emerald-50/85 has-[:checked]:border-emerald-500 has-[:checked]:text-emerald-950 has-[:checked]:shadow-sm has-[:checked]:ring-2 has-[:checked]:ring-emerald-200/70">
+              <input type="checkbox" name="roleCheckbox" value="Seller" onchange="onRoleCardToggle(this)" class="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4 cursor-pointer">
               <span class="font-semibold">🏠 Bán BĐS (Đăng tin)</span>
             </label>
-            <label class="flex items-center gap-2 p-2.5 rounded-xl border border-gray-200 hover:border-indigo-300 bg-gray-50/70 cursor-pointer transition-all has-[:checked]:bg-indigo-50/80 has-[:checked]:border-indigo-500 has-[:checked]:text-indigo-950">
-              <input type="checkbox" name="roleCheckbox" value="Tenant" class="rounded text-indigo-600 focus:ring-indigo-500 w-4 h-4 cursor-pointer">
+            <label class="role-option-card flex items-center gap-2 p-2.5 rounded-xl border-2 border-gray-200 hover:border-sky-300 bg-gray-50/70 cursor-pointer transition-all duration-200 has-[:checked]:scale-[1.02] has-[:checked]:bg-sky-50/85 has-[:checked]:border-sky-500 has-[:checked]:text-sky-950 has-[:checked]:shadow-sm has-[:checked]:ring-2 has-[:checked]:ring-sky-200/70">
+              <input type="checkbox" name="roleCheckbox" value="Tenant" onchange="onRoleCardToggle(this)" class="rounded text-sky-600 focus:ring-sky-500 w-4 h-4 cursor-pointer">
               <span class="font-semibold">🔑 Thuê nhà / Căn hộ</span>
             </label>
-            <label class="flex items-center gap-2 p-2.5 rounded-xl border border-gray-200 hover:border-indigo-300 bg-gray-50/70 cursor-pointer transition-all has-[:checked]:bg-indigo-50/80 has-[:checked]:border-indigo-500 has-[:checked]:text-indigo-950">
-              <input type="checkbox" name="roleCheckbox" value="Landlord" class="rounded text-indigo-600 focus:ring-indigo-500 w-4 h-4 cursor-pointer">
+            <label class="role-option-card flex items-center gap-2 p-2.5 rounded-xl border-2 border-gray-200 hover:border-rose-300 bg-gray-50/70 cursor-pointer transition-all duration-200 has-[:checked]:scale-[1.02] has-[:checked]:bg-rose-50/85 has-[:checked]:border-rose-500 has-[:checked]:text-rose-950 has-[:checked]:shadow-sm has-[:checked]:ring-2 has-[:checked]:ring-rose-200/70">
+              <input type="checkbox" name="roleCheckbox" value="Landlord" onchange="onRoleCardToggle(this)" class="rounded text-rose-600 focus:ring-rose-500 w-4 h-4 cursor-pointer">
               <span class="font-semibold">🏢 Cho thuê BĐS</span>
             </label>
-            <label class="flex items-center gap-2 p-2.5 rounded-xl border border-gray-200 hover:border-indigo-300 bg-gray-50/70 cursor-pointer transition-all has-[:checked]:bg-indigo-50/80 has-[:checked]:border-indigo-500 has-[:checked]:text-indigo-950 sm:col-span-2">
-              <input type="checkbox" name="roleCheckbox" value="Agent" class="rounded text-indigo-600 focus:ring-indigo-500 w-4 h-4 cursor-pointer">
+            <label class="role-option-card flex items-center gap-2 p-2.5 rounded-xl border-2 border-gray-200 hover:border-purple-300 bg-gray-50/70 cursor-pointer transition-all duration-200 has-[:checked]:scale-[1.02] has-[:checked]:bg-purple-50/85 has-[:checked]:border-purple-500 has-[:checked]:text-purple-950 has-[:checked]:shadow-sm has-[:checked]:ring-2 has-[:checked]:ring-purple-200/70 sm:col-span-2">
+              <input type="checkbox" name="roleCheckbox" value="Agent" onchange="onRoleCardToggle(this)" class="rounded text-purple-600 focus:ring-purple-500 w-4 h-4 cursor-pointer">
               <span class="font-semibold">👔 Môi giới chuyên nghiệp (Agent / Broker)</span>
             </label>
           </div>
         </div>
 
         <div id="error-msg" class="text-red-500 text-xs font-semibold bg-red-50 p-2.5 rounded-xl border border-red-200 hidden"></div>
-        <div id="success-msg" class="text-emerald-700 text-xs font-bold bg-emerald-50 p-2.5 rounded-xl border border-emerald-200 hidden"></div>
+        <div id="success-msg" class="hidden p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center gap-3 shadow-xs">
+          <div id="regSuccessCheckIcon" class="w-10 h-10 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-emerald-500/30">
+            <span class="material-symbols-outlined text-2xl">check</span>
+          </div>
+          <div class="text-xs">
+            <div class="font-black text-emerald-900 text-sm">Đăng ký thành công!</div>
+            <div class="text-emerald-700 font-medium mt-0.5">Đang chuyển hướng sang trang đăng nhập...</div>
+          </div>
+        </div>
 
         <button type="submit" id="reg-btn"
-          class="w-full py-3.5 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white font-bold rounded-2xl shadow-lg shadow-indigo-500/25 transition-all text-sm flex items-center justify-center gap-1.5 mt-2">
+          class="group w-full py-3.5 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 active:scale-[0.98] text-white font-bold rounded-2xl shadow-lg shadow-indigo-500/25 transition-all text-sm flex items-center justify-center gap-1.5 mt-2 cursor-pointer">
           <span>Đăng ký tài khoản</span>
-          <span class="material-symbols-outlined text-sm">arrow_forward</span>
+          <span class="material-symbols-outlined text-sm transition-transform duration-200 group-hover:translate-x-1">arrow_forward</span>
         </button>
       </form>
 
@@ -95,23 +177,137 @@
   </div>
 
   <script>
+    function toggleInputPassword(inputId, btn) {
+      const input = document.getElementById(inputId);
+      const icon = btn?.querySelector('.material-symbols-outlined');
+      if (!input) return;
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      if (icon) icon.textContent = show ? 'visibility_off' : 'visibility';
+    }
+
+    function triggerCardShake() {
+      const card = document.getElementById('authCardFrame');
+      if (!card) return;
+      card.classList.remove('auth-card-shake');
+      void card.offsetWidth;
+      card.classList.add('auth-card-shake');
+    }
+
+    function onRoleCardToggle(checkbox) {
+      const label = checkbox?.closest('.role-option-card');
+      if (!label) return;
+      label.classList.remove('auth-role-pop');
+      if (checkbox.checked) {
+        void label.offsetWidth;
+        label.classList.add('auth-role-pop');
+      }
+    }
+
+    function updatePasswordStrength(val) {
+      const box = document.getElementById('pwdStrengthBox');
+      const b1 = document.getElementById('pwdStrengthBar1');
+      const b2 = document.getElementById('pwdStrengthBar2');
+      const b3 = document.getElementById('pwdStrengthBar3');
+      const label = document.getElementById('pwdStrengthLabel');
+      const hint = document.getElementById('pwdStrengthHint');
+      if (!box || !b1 || !b2 || !b3 || !label) return;
+
+      if (!val || val.length === 0) {
+        box.classList.add('hidden');
+        return;
+      }
+      box.classList.remove('hidden');
+
+      let score = 0;
+      if (val.length >= 6) score++;
+      if (val.length >= 8 && (/[A-Z]/.test(val) || /[0-9]/.test(val))) score++;
+      if (val.length >= 8 && /[a-z]/.test(val) && /[A-Z]/.test(val) && /[0-9]/.test(val) && /[^A-Za-z0-9]/.test(val)) {
+        score = 3;
+      } else if (val.length >= 10 && /[A-Za-z]/.test(val) && /[0-9]/.test(val)) {
+        score = 3;
+      }
+
+      if (score <= 1) {
+        b1.className = 'h-full w-full rounded-full bg-rose-500 transition-all duration-300';
+        b2.className = 'h-full w-0 rounded-full bg-gray-200 transition-all duration-300';
+        b3.className = 'h-full w-0 rounded-full bg-gray-200 transition-all duration-300';
+        label.className = 'font-bold text-rose-600 transition-colors';
+        label.textContent = 'Mật khẩu yếu';
+        if (hint) hint.textContent = val.length < 6 ? 'Cần tối thiểu 6 ký tự' : 'Thêm số & chữ hoa để mạnh hơn';
+      } else if (score === 2) {
+        b1.className = 'h-full w-full rounded-full bg-amber-400 transition-all duration-300';
+        b2.className = 'h-full w-full rounded-full bg-amber-500 transition-all duration-300';
+        b3.className = 'h-full w-0 rounded-full bg-gray-200 transition-all duration-300';
+        label.className = 'font-bold text-amber-600 transition-colors';
+        label.textContent = 'Độ mạnh trung bình';
+        if (hint) hint.textContent = 'Thêm ký tự đặc biệt để đạt mức Mạnh';
+      } else {
+        b1.className = 'h-full w-full rounded-full bg-emerald-400 transition-all duration-300';
+        b2.className = 'h-full w-full rounded-full bg-emerald-500 transition-all duration-300';
+        b3.className = 'h-full w-full rounded-full bg-emerald-600 transition-all duration-300';
+        label.className = 'font-bold text-emerald-600 transition-colors';
+        label.textContent = 'Mật khẩu mạnh';
+        if (hint) hint.textContent = '✓ Rất an toàn';
+      }
+    }
+
+    function showFieldHint(fieldId, msg) {
+      const input = document.getElementById(fieldId);
+      const hint = document.getElementById(fieldId + '-hint');
+      if (hint) {
+        hint.textContent = msg;
+        hint.classList.remove('hidden');
+      }
+      if (input) input.classList.add('border-rose-400');
+    }
+
+    function clearFieldHint(fieldId) {
+      const input = document.getElementById(fieldId);
+      const hint = document.getElementById(fieldId + '-hint');
+      if (hint) {
+        hint.textContent = '';
+        hint.classList.add('hidden');
+      }
+      if (input) input.classList.remove('border-rose-400');
+    }
+
     document.getElementById('registerForm').addEventListener('submit', async e => {
       e.preventDefault();
       const btn = document.getElementById('reg-btn');
       const errDiv = document.getElementById('error-msg');
       const succDiv = document.getElementById('success-msg');
+      const checkIcon = document.getElementById('regSuccessCheckIcon');
+
+      clearFieldHint('fullName');
+      clearFieldHint('email');
+      clearFieldHint('password');
+      errDiv.classList.add('hidden');
+      succDiv.classList.add('hidden');
+
+      const fullNameVal = document.getElementById('fullName').value.trim();
+      const emailVal = document.getElementById('email').value.trim();
+      const passVal = document.getElementById('password').value;
+
+      let hasErr = false;
+      if (!fullNameVal) { showFieldHint('fullName', 'Vui lòng nhập họ và tên'); hasErr = true; }
+      if (!emailVal) { showFieldHint('email', 'Vui lòng nhập email'); hasErr = true; }
+      else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) { showFieldHint('email', 'Email chưa đúng định dạng (VD: ten@batdongsan.vn)'); hasErr = true; }
+      if (!passVal || passVal.length < 6) { showFieldHint('password', 'Mật khẩu tối thiểu 6 ký tự'); hasErr = true; }
 
       const checkedRoles = Array.from(document.querySelectorAll('input[name="roleCheckbox"]:checked')).map(cb => cb.value);
       if (checkedRoles.length === 0) {
         errDiv.textContent = 'Vui lòng chọn ít nhất 1 nhu cầu / vai trò của bạn.';
         errDiv.classList.remove('hidden');
+        hasErr = true;
+      }
+      if (hasErr) {
+        triggerCardShake();
         return;
       }
 
-      btn.innerHTML = '<span class="material-symbols-outlined text-sm animate-spin">sync</span> Đang tạo tài khoản...';
+      btn.innerHTML = '<span class="w-4 h-4 border-2 border-white/35 border-t-white rounded-full animate-spin"></span><span>Đang tạo tài khoản...</span>';
       btn.disabled = true;
-      errDiv.classList.add('hidden');
-      succDiv.classList.add('hidden');
 
       try {
         const res = await fetch('/api/auth/register', {
@@ -129,16 +325,27 @@
         if (!res.ok) {
           errDiv.textContent = data.message || 'Đăng ký thất bại';
           errDiv.classList.remove('hidden');
+          triggerCardShake();
           return;
         }
-        succDiv.textContent = '🎉 Đăng ký thành công! Đang chuyển hướng sang đăng nhập...';
         succDiv.classList.remove('hidden');
-        setTimeout(() => window.location.href = 'signin.html', 1200);
+        if (checkIcon) {
+          checkIcon.classList.remove('auth-check-pop');
+          void checkIcon.offsetWidth;
+          checkIcon.classList.add('auth-check-pop');
+        }
+        if (typeof window.confetti === 'function') {
+          try {
+            window.confetti({ particleCount: 65, spread: 70, origin: { y: 0.62 }, colors: ['#10b981', '#6366f1', '#3b82f6', '#f59e0b'] });
+          } catch {}
+        }
+        setTimeout(() => window.location.href = 'signin.html', 1450);
       } catch (err) {
         errDiv.textContent = 'Lỗi kết nối server';
         errDiv.classList.remove('hidden');
+        triggerCardShake();
       } finally {
-        btn.innerHTML = '<span>Đăng ký tài khoản</span><span class="material-symbols-outlined text-sm">arrow_forward</span>';
+        btn.innerHTML = '<span>Đăng ký tài khoản</span><span class="material-symbols-outlined text-sm transition-transform duration-200 group-hover:translate-x-1">arrow_forward</span>';
         btn.disabled = false;
       }
     });
