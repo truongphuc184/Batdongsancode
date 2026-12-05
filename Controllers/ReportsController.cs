@@ -33,6 +33,7 @@ public class ReportsController : ControllerBase
     public class ResolveReportDto
     {
         public string? Action { get; set; } // "HideListing" hoặc "Dismiss"
+        public string? AdminNote { get; set; }
     }
 
     // 1. Gửi báo cáo tin đăng vi phạm
@@ -95,6 +96,39 @@ public class ReportsController : ControllerBase
         return Ok(reports);
     }
 
+    // 2.1 Người đăng tin xem các báo cáo vi phạm liên quan tới tin đăng của chính mình (ẩn danh tính người báo cáo)
+    [Authorize]
+    [HttpGet("my-listing-reports")]
+    public async Task<IActionResult> GetMyListingReports()
+    {
+        var userIdStr = User.FindFirst("sub")?.Value
+                     ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userIdStr) || !int.TryParse(userIdStr, out var userId))
+            return Unauthorized(new { message = "Không xác định được danh tính người dùng" });
+
+        var myReports = await _context.Reports
+            .Include(r => r.Listing)
+            .Where(r => r.Listing != null
+                     && r.Listing.OwnerId == userId
+                     && (r.Status == "Pending" || r.Status == "Resolved"))
+            .OrderByDescending(r => r.CreatedAt)
+            .Select(r => new
+            {
+                r.Id,
+                r.ListingId,
+                ListingTitle = r.Listing != null ? r.Listing.Title : "BĐS #" + r.ListingId,
+                ListingStatus = r.Listing != null ? r.Listing.Status.ToString() : "Unknown",
+                ListingRejectReason = r.Listing != null ? r.Listing.RejectReason : null,
+                r.Reason,
+                r.Details,
+                r.Status,
+                r.CreatedAt
+            })
+            .ToListAsync();
+
+        return Ok(myReports);
+    }
+
     // 3. Admin xử lý báo cáo (Gỡ tin hoặc Bác bỏ báo cáo)
     [Authorize]
     [HttpPut("{id}/resolve")]
@@ -117,7 +151,8 @@ public class ReportsController : ControllerBase
             if (report.Listing != null)
             {
                 report.Listing.Status = ListingStatus.Rejected; // Gỡ tin vi phạm (chuyển sang Rejected để ẩn khỏi trang chủ)
-                report.Listing.RejectReason = "Tin bị gỡ do vi phạm: " + report.Reason;
+                var extraNote = string.IsNullOrWhiteSpace(dto.AdminNote) ? "" : $" — Ghi chú QTV: {dto.AdminNote.Trim()}";
+                report.Listing.RejectReason = $"Tin bị gỡ do báo cáo vi phạm ({report.Reason}){extraNote}";
                 report.Listing.UpdatedAt = DateTime.UtcNow;
 
                 // Đồng thời giải quyết tất cả các báo cáo Pending khác của cùng listing này
@@ -136,7 +171,10 @@ public class ReportsController : ControllerBase
         }
 
         await _context.SaveChangesAsync();
-        return Ok(new { message = "Đã xử lý báo cáo vi phạm thành công!", status = report.Status });
+        var msg = (dto.Action == "HideListing" || dto.Action == "RejectListing")
+            ? "Đã xác nhận vi phạm, gỡ tin khỏi trang chủ và gửi thông báo lý do tới người đăng tin!"
+            : "Đã bỏ qua báo cáo vi phạm này.";
+        return Ok(new { message = msg, status = report.Status });
     }
 }
 

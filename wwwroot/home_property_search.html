@@ -16,6 +16,7 @@
     body{font-family:'Be Vietnam Pro','Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;}
     .listing-card-opt{content-visibility:auto;contain-intrinsic-size:220px;}
   </style>
+  <script src="js/ui_helpers.js?v=20261205"></script>
 </head>
 <body class="bg-gray-100 min-h-screen pb-24 text-gray-800">
   <!-- Header -->
@@ -1295,7 +1296,7 @@
           : '';
         const callNowBtnHtml = vipTier >= 3
           ? (l.ownerPhone
-              ? `<a href="tel:${l.ownerPhone}" onclick="event.stopPropagation()" class="px-3 py-1.5 rounded-xl bg-[#DC2626] hover:bg-red-700 text-white font-bold text-xs shadow-sm flex items-center gap-1 transition-colors">📞 Gọi ngay</a>`
+              ? `<a href="tel:${l.ownerPhone}" data-call-name="${(l.ownerName || 'Người đăng tin').replace(/"/g, '&quot;')}" onclick="event.stopPropagation()" class="px-3 py-1.5 rounded-xl bg-[#DC2626] hover:bg-red-700 text-white font-bold text-xs shadow-sm flex items-center gap-1 transition-colors">📞 Gọi ngay</a>`
               : `<button type="button" onclick="event.stopPropagation(); viewDetail(${l.id})" class="px-3 py-1.5 rounded-xl bg-[#DC2626] hover:bg-red-700 text-white font-bold text-xs shadow-sm flex items-center gap-1 transition-colors">📞 Gọi ngay</button>`)
           : '';
 
@@ -1725,18 +1726,19 @@
           }
 
           let actionButtonsHtml = '';
-          if (l.status === 'Rejected' || l.status === 'Sold' || l.status === 'Closed') {
+          const encodedTitleMark = encodeURIComponent(l.title || ('Tin #BDS-' + l.id));
+          if (l.status === 'Rejected' || l.status === 'Sold' || l.status === 'Rented' || l.status === 'Closed') {
             actionButtonsHtml = '';
-          } else {
+          } else if (l.status === 'Approved') {
             if (l.type === 'Sale' || l.type === 0) {
               actionButtonsHtml = `
-                <button onclick="markStatus(${l.id}, 'Sold')" class="flex-1 md:flex-none px-3.5 py-1.5 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1" title="Đánh dấu đã bán (Tự động đóng tin cho thuê cùng căn)">
+                <button onclick="markStatus(${l.id}, 'Sold', decodeURIComponent('${encodedTitleMark}'))" class="flex-1 md:flex-none px-3.5 py-1.5 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1 cursor-pointer" title="Đánh dấu đã bán (Tự động đóng tin cho thuê cùng căn)">
                   <span class="material-symbols-outlined text-xs">verified</span> Đánh dấu đã bán
                 </button>
               `;
             } else {
               actionButtonsHtml = `
-                <button onclick="markStatus(${l.id}, 'Rented')" class="flex-1 md:flex-none px-3.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1" title="Đánh dấu đã cho thuê">
+                <button onclick="markStatus(${l.id}, 'Rented', decodeURIComponent('${encodedTitleMark}'))" class="flex-1 md:flex-none px-3.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1 cursor-pointer" title="Đánh dấu đã cho thuê">
                   <span class="material-symbols-outlined text-xs">key</span> Đánh dấu đã cho thuê
                 </button>
               `;
@@ -1754,9 +1756,15 @@
           const homeAutoBadge = l.autoPushEnabled
             ? `<span class="px-2 py-0.5 bg-amber-50 text-amber-800 border border-amber-200 rounded-full text-[10px] font-bold">🤖 Tự đẩy: ${l.autoPushTimes || ''}</span>`
             : '';
+          const homeReportBadge = (l.pendingReportCount || 0) > 0
+            ? `<span class="px-2 py-0.5 bg-rose-600 text-white rounded-full text-[10px] font-black">🚨 Bị báo cáo (${l.pendingReportCount})</span>`
+            : '';
+          const homePushedStr = l.priorityTime
+            ? ` • 🚀 Đẩy gần nhất: <strong class="text-indigo-600">${new Date(l.priorityTime).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })}</strong>`
+            : '';
 
           return `
-            <div class="bg-white rounded-2xl shadow-sm border ${l.status === 'Rejected' ? 'border-red-300' : 'border-gray-200'} p-5 flex flex-col md:flex-row gap-4 items-start">
+            <div class="bg-white rounded-2xl shadow-sm border ${l.status === 'Rejected' ? 'border-red-300' : ((l.pendingReportCount || 0) > 0 ? 'border-amber-300' : 'border-gray-200')} p-5 flex flex-col md:flex-row gap-4 items-start">
               <div class="w-full md:w-44 h-32 bg-gray-100 rounded-xl overflow-hidden shrink-0">
                 ${l.imageUrls ? `<img src="${l.imageUrls.split(',')[0]}" class="w-full h-full object-cover"/>` : '<div class="w-full h-full flex items-center justify-center text-3xl">🏠</div>'}
               </div>
@@ -1764,6 +1772,7 @@
                 <div class="flex flex-wrap items-center gap-2 mb-1">
                   ${homeVipBadge}
                   ${statusBadge}
+                  ${homeReportBadge}
                   ${homeAutoBadge}
                   ${counterpartBadge}
                   <span class="text-xs text-gray-400">Lượt xem: <strong>${l.viewCount || 0}</strong></span>
@@ -1771,7 +1780,7 @@
                 <h3 class="font-bold text-gray-900 text-base mt-1">${l.title}</h3>
                 <div class="text-lg font-black text-red-600 mt-1">${formatPrice(l.price)}${l.type === 'Rent' ? '/tháng' : ''}</div>
                 <p class="text-xs text-gray-500 mt-1">📍 ${l.address ? l.address + ', ' : ''}${l.district ? l.district + ', ' : ''}${l.city}</p>
-                <div class="text-xs text-gray-400 mt-1">Ngày tạo: ${new Date(l.createdAt).toLocaleDateString('vi-VN')}</div>
+                <div class="text-xs text-gray-400 mt-1">Ngày tạo: ${new Date(l.createdAt).toLocaleDateString('vi-VN')}${homePushedStr}</div>
                 ${counterpartActionBtn}
                 ${rejectBoxHtml}
               </div>
@@ -1827,22 +1836,47 @@
         });
         const data = await res.json().catch(() => ({}));
         if (res.ok) {
-          alert('🚀 ' + (data.message || 'Đã đẩy tin lên đầu phân hạng thành công!'));
+          showUiToast('🚀 ' + (data.message || 'Đã đẩy tin lên đầu phân hạng thành công!'), 'success');
         } else if (data.code === 'OUT_OF_PUSHES' && data.canPayWithWallet) {
-          if (confirm('Bạn đã hết lượt đẩy trong gói! Dùng 15.000 đ từ Số dư Ví để đẩy tin này lên đầu phân hạng ngay không?')) {
+          const okWallet = await openCustomConfirmModal({
+            title: 'Đã hết lượt đẩy trong gói',
+            message: 'Bạn có muốn dùng 15.000 đ từ Số dư Ví để đẩy tin này lên đầu phân hạng ngay không?',
+            okText: 'OK - Đẩy bằng Ví',
+            cancelText: 'Hủy',
+            tone: 'indigo',
+            icon: 'account_balance_wallet'
+          });
+          if (okWallet) {
             return pushListing(id, true);
           }
         } else {
-          alert('⚠️ ' + (data.message || 'Không thể đẩy tin này'));
+          showUiToast('⚠️ ' + (data.message || 'Không thể đẩy tin này'), 'error');
         }
         loadMyListingsTab();
       } catch (err) {
-        alert('Lỗi kết nối khi đẩy tin');
+        showUiToast('Lỗi kết nối khi đẩy tin', 'error');
       }
     }
 
-    // Đổi trạng thái tin
-    async function markStatus(id, newStatus) {
+    // Đổi trạng thái tin (Hiện 1 khung xác nhận rồi bấm OK)
+    async function markStatus(id, newStatus, title = '') {
+      const isSale = newStatus === 'Sold';
+      const label = isSale ? 'ĐÃ BÁN' : 'ĐÃ CHO THUÊ';
+      const confirmed = await openCustomConfirmModal({
+        title: isSale ? 'Xác nhận Đánh dấu Đã bán' : 'Xác nhận Đánh dấu Đã cho thuê',
+        message: title
+          ? `Bạn muốn đánh dấu tin "${title}" là ${label}?`
+          : `Bạn muốn đánh dấu tin đăng #BDS-${id} là ${label}?`,
+        detail: isSale
+          ? 'Tin sẽ chuyển sang trạng thái Đã bán và tự động đóng tin Cho thuê liên kết (nếu có).'
+          : 'Tin sẽ chuyển sang trạng thái Đã cho thuê và ngừng tiếp nhận yêu cầu thuê mới.',
+        okText: 'OK',
+        cancelText: 'Hủy',
+        tone: isSale ? 'emerald' : 'blue',
+        icon: isSale ? 'verified' : 'key'
+      });
+      if (!confirmed) return;
+
       try {
         const res = await fetch('/api/listings/' + id + '/status', {
           method: 'PUT',
@@ -1850,10 +1884,10 @@
           body: JSON.stringify({ status: newStatus })
         });
         const data = await res.json();
-        alert(data.message || 'Đã cập nhật trạng thái tin!');
+        showUiToast(data.message || `Đã đánh dấu ${label} thành công!`, res.ok ? 'success' : 'error');
         loadMyListingsTab();
       } catch (err) {
-        alert('Lỗi cập nhật');
+        showUiToast('Lỗi cập nhật trạng thái tin', 'error');
       }
     }
 
@@ -3106,22 +3140,48 @@ function showCreateForm() {
       const durationText = val === '0' ? '♾️ Vĩnh viễn' : (val === 'custom' ? `Tới ${new Date(document.getElementById('c_customExpiresAt')?.value || Date.now()).toLocaleString('vi-VN')}` : `${val} ngày`);
       const mode = document.getElementById('c_scheduleMode')?.value || 'immediate';
       const schedVal = document.getElementById('c_scheduledAt')?.value;
-      const firstImg = (document.getElementById('c_image')?.value || '').split(',').map(s => s.trim()).filter(Boolean)[0]
-        || 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=800&q=80';
+      const rawImgStr = (typeof uploadedImagesList !== 'undefined' && uploadedImagesList.length > 0)
+        ? uploadedImagesList.join(',')
+        : (document.getElementById('c_image')?.value || '');
+      const previewImgs = rawImgStr.split(',').map(s => s.trim()).filter(Boolean);
       const priceText = price >= 1e9 ? (price / 1e9).toFixed(2).replace(/\.00$/, '') + ' tỷ' : (price > 0 ? (price / 1e6).toFixed(1).replace(/\.0$/, '') + ' triệu' : 'Thỏa thuận');
       const unitText = (price > 0 && area > 0 && type === 'Sale') ? `${((price / area) / 1e6).toFixed(1)} tr/m²` : '';
       const schedInfo = (mode === 'scheduled' && schedVal)
         ? `⏰ Hẹn giờ công khai: <strong>${new Date(schedVal).toLocaleString('vi-VN')}</strong>`
         : '⚡ Đăng ngay sau khi QTV duyệt';
+      const vipBadge = vipTierPrev === 3
+        ? '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-red-600 text-white">💎 VIP KIM CƯƠNG</span>'
+        : (vipTierPrev === 2
+          ? '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500 text-white">👑 VIP VÀNG</span>'
+          : (vipTierPrev === 1
+            ? '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-600 text-white">⭐ VIP BẠC</span>'
+            : ''));
+      const mediaHtml = previewImgs.length > 0
+        ? (vipTierPrev === 3 && previewImgs.length >= 3
+          ? `<div class="w-full h-full grid grid-cols-3 grid-rows-2 gap-0.5">
+               <img src="${previewImgs[0]}" class="col-span-2 row-span-2 w-full h-full object-cover"/>
+               <img src="${previewImgs[1]}" class="w-full h-full object-cover"/>
+               <img src="${previewImgs[2]}" class="w-full h-full object-cover"/>
+             </div>`
+          : `<img src="${previewImgs[0]}" class="w-full h-full object-cover"/>`)
+        : `<div class="w-full h-full flex flex-col items-center justify-center bg-gray-100 border-b border-dashed border-gray-300 px-4 text-center">
+             <span class="material-symbols-outlined text-4xl text-gray-300 mb-1">hide_image</span>
+             <span class="text-xs font-bold text-gray-500">Chưa có hình ảnh bất động sản</span>
+             <span class="text-[11px] text-gray-400 mt-0.5">Vui lòng tải lên ít nhất 1 ảnh thực tế trước khi đăng tin</span>
+           </div>`;
+      const imgCountBadge = previewImgs.length > 0
+        ? `<span class="absolute bottom-2.5 right-2.5 px-2 py-0.5 rounded-lg text-[11px] font-bold bg-black/65 text-white">📷 ${previewImgs.length} ảnh</span>`
+        : '';
 
       document.getElementById('previewListingCardBody').innerHTML = `
         <div class="rounded-2xl border border-gray-200 overflow-hidden bg-white shadow-sm">
           <div class="relative h-52 bg-gray-100">
-            <img src="${firstImg}" class="w-full h-full object-cover"/>
+            ${mediaHtml}
             <div class="absolute top-3 left-3 flex gap-1.5">
               <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${type === 'Sale' ? 'bg-emerald-600' : 'bg-blue-600'} text-white">${type === 'Sale' ? 'Nhà đất Bán' : 'Cho thuê'}</span>
-              ${isVip ? '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500 text-white">⭐ TIN VIP</span>' : ''}
+              ${vipBadge}
             </div>
+            ${imgCountBadge}
           </div>
           <div class="p-4 space-y-2">
             <h4 class="font-bold text-gray-900 text-sm leading-snug">${title}</h4>
@@ -3220,8 +3280,9 @@ function showCreateForm() {
     }
     async function submitQuickPushNow() {
       if (!puTargetId) return;
+      const useWallet = document.getElementById('pu_useWallet')?.checked || false;
       closePushUpgradeModal();
-      await pushListing(puTargetId, false);
+      await pushListing(puTargetId, useWallet);
     }
     async function submitUpgradeTier(forceWallet = null) {
       if (!puTargetId) return;
@@ -3236,18 +3297,26 @@ function showCreateForm() {
         });
         const data = await res.json().catch(() => ({}));
         if (res.ok) {
-          alert('✅ ' + (data.message || 'Nâng cấp gói thành công!'));
+          showUiToast('✅ ' + (data.message || 'Nâng cấp gói thành công!'), 'success');
           closePushUpgradeModal();
           loadMyListingsTab();
         } else if (data.code === 'OUT_OF_PUSHES' && data.canPayWithWallet) {
-          if (confirm(data.message + '\n\nBạn có muốn trừ trực tiếp từ Số dư Ví ngay không?')) {
+          const okWallet = await openCustomConfirmModal({
+            title: 'Không đủ lượt đẩy trong gói',
+            message: data.message + ' Bạn có muốn trừ trực tiếp từ Số dư Ví ngay không?',
+            okText: 'OK - Thanh toán Ví',
+            cancelText: 'Hủy',
+            tone: 'indigo',
+            icon: 'account_balance_wallet'
+          });
+          if (okWallet) {
             return submitUpgradeTier(true);
           }
         } else {
-          alert('⚠️ ' + (data.message || 'Không thể nâng cấp gói'));
+          showUiToast('⚠️ ' + (data.message || 'Không thể nâng cấp gói'), 'error');
         }
       } catch {
-        alert('Lỗi kết nối khi nâng cấp gói');
+        showUiToast('Lỗi kết nối khi nâng cấp gói', 'error');
       }
     }
 

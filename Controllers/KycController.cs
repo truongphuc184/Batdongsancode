@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Security.Claims;
+using System.Text.RegularExpressions;
 using Batdongsancode.Data;
 using Batdongsancode.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -33,6 +34,17 @@ public class KycController : ControllerBase
             ?? User.FindFirst(ClaimTypes.Role)?.Value;
         return role != null && role.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Any(r => r.Equals("Admin", StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static string NormalizeIdCard(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return string.Empty;
+        return Regex.Replace(raw.Trim(), @"[\s\-\.]", "");
+    }
+
+    private static bool IsValidIdCardFormat(string normalized)
+    {
+        return Regex.IsMatch(normalized, @"^(\d{9}|\d{12})$");
     }
 
     // 1. GỬI MÃ OTP XÁC THỰC SỐ ĐIỆN THOẠI
@@ -80,11 +92,58 @@ public class KycController : ControllerBase
         if (string.IsNullOrWhiteSpace(req.Phone))
             return BadRequest(new { message = "Vui lòng nhập số điện thoại" });
 
-        if (string.IsNullOrWhiteSpace(req.IdCardNumber) || req.IdCardNumber.Trim().Length < 9)
-            return BadRequest(new { message = "Số CCCD/CMND không hợp lệ (cần tối thiểu 9-12 chữ số)" });
+        var normalizedIdCard = NormalizeIdCard(req.IdCardNumber);
+        if (!IsValidIdCardFormat(normalizedIdCard))
+            return BadRequest(new { message = "Số CCCD/CMND không hợp lệ (bắt buộc đúng 12 chữ số CCCD hoặc 9 chữ số CMND cũ, chỉ gồm ký tự số)." });
 
         if (string.IsNullOrWhiteSpace(req.IdCardFront) || string.IsNullOrWhiteSpace(req.IdCardBack))
             return BadRequest(new { message = "Vui lòng tải lên cả 2 mặt trước và sau của CCCD" });
+
+        // QUY ĐỊNH 1 CCCD = 1 TÀI KHOẢN DUY NHẤT:
+        // (1) Nếu chính tài khoản này đã xác minh KYC bằng 1 số CCCD khác -> không cho đổi sang CCCD khác
+        var ownExistingIdCard = NormalizeIdCard(user.IdCardNumber);
+        if (user.IsVerified && !string.IsNullOrEmpty(ownExistingIdCard) && ownExistingIdCard != normalizedIdCard)
+        {
+            return BadRequest(new
+            {
+                code = "ID_CARD_LOCKED",
+                message = $"Tài khoản của bạn đã được định danh cố định bằng CCCD/CMND {ownExistingIdCard}, không thể đổi sang số CCCD khác!"
+            });
+        }
+
+        // (2) Lọc trùng CCCD với mọi tài khoản khác đã xác minh hoặc đang chờ duyệt KYC
+        var otherUsersWithIdCard = await _context.Users
+            .AsNoTracking()
+            .Where(u => u.Id != user.Id
+                     && u.IdCardNumber != null
+                     && (u.IsVerified || u.KycStatus == "Approved" || u.KycStatus == "Pending"))
+            .Select(u => new { u.Id, u.Email, u.IdCardNumber })
+            .ToListAsync();
+
+        var duplicateUser = otherUsersWithIdCard.FirstOrDefault(u => NormalizeIdCard(u.IdCardNumber) == normalizedIdCard);
+        if (duplicateUser != null)
+        {
+            return Conflict(new
+            {
+                code = "DUPLICATE_ID_CARD",
+                message = $"Số CCCD/CMND '{normalizedIdCard}' đã được sử dụng để xác minh hoặc đang chờ duyệt trên một tài khoản khác. Mỗi số CCCD chỉ được dùng cho duy nhất 1 tài khoản!"
+            });
+        }
+
+        var otherActiveRequests = await _context.KycRequests
+            .AsNoTracking()
+            .Where(k => k.UserId != user.Id && (k.Status == "APPROVED" || k.Status == "PENDING"))
+            .Select(k => new { k.Id, k.UserId, k.IdCardNumber })
+            .ToListAsync();
+
+        if (otherActiveRequests.Any(k => NormalizeIdCard(k.IdCardNumber) == normalizedIdCard))
+        {
+            return Conflict(new
+            {
+                code = "DUPLICATE_ID_CARD",
+                message = $"Số CCCD/CMND '{normalizedIdCard}' hiện đang nằm trong hồ sơ KYC đã duyệt hoặc chờ duyệt của tài khoản khác. Mỗi số CCCD chỉ được dùng cho duy nhất 1 tài khoản!"
+            });
+        }
 
         // Xác thực mã OTP (cho phép mã OTP thực hoặc mã mặc định 888999/123456 để test mượt mà)
         var phone = req.Phone.Trim();
@@ -116,13 +175,24 @@ public class KycController : ControllerBase
 
         var requestedRoleStr = string.Join(",", requestedRolesList);
 
+        // Nếu chính tài khoản này có hồ sơ PENDING cũ chưa duyệt -> đóng hồ sơ cũ để tránh rác
+        var oldOwnPending = await _context.KycRequests
+            .Where(k => k.UserId == user.Id && k.Status == "PENDING")
+            .ToListAsync();
+        foreach (var oldReq in oldOwnPending)
+        {
+            oldReq.Status = "REJECTED";
+            oldReq.RejectReason = "Đã thay thế bởi hồ sơ KYC nộp lại mới hơn";
+            oldReq.ReviewedAt = DateTime.UtcNow;
+        }
+
         // Tạo yêu cầu KYC mới
         var kyc = new KycRequest
         {
             UserId = user.Id,
             FullName = req.FullName.Trim(),
             Phone = phone,
-            IdCardNumber = req.IdCardNumber.Trim(),
+            IdCardNumber = normalizedIdCard,
             IdCardFront = req.IdCardFront.Trim(),
             IdCardBack = req.IdCardBack.Trim(),
             TaxCode = string.IsNullOrWhiteSpace(req.TaxCode) ? null : req.TaxCode.Trim(),
@@ -140,7 +210,7 @@ public class KycController : ControllerBase
         user.FullName = req.FullName.Trim();
         user.Phone = phone;
         user.PhoneVerified = true;
-        user.IdCardNumber = req.IdCardNumber.Trim();
+        user.IdCardNumber = normalizedIdCard;
         user.IdCardFront = req.IdCardFront.Trim();
         user.IdCardBack = req.IdCardBack.Trim();
         user.TaxCode = kyc.TaxCode;
@@ -151,7 +221,18 @@ public class KycController : ControllerBase
         user.PendingRoles = requestedRoleStr;
         user.KycRejectReason = null;
 
-        await _context.SaveChangesAsync();
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            return Conflict(new
+            {
+                code = "DUPLICATE_ID_CARD",
+                message = $"Số CCCD/CMND '{normalizedIdCard}' đã tồn tại trên hệ thống. Mỗi số CCCD chỉ được dùng cho duy nhất 1 tài khoản!"
+            });
+        }
 
         return Ok(new
         {
@@ -198,6 +279,30 @@ public class KycController : ControllerBase
         });
     }
 
+    private async Task<Dictionary<string, List<(int UserId, string Email)>>> BuildActiveIdCardOwnersMapAsync()
+    {
+        var activeUsers = await _context.Users
+            .AsNoTracking()
+            .Where(u => u.IdCardNumber != null && (u.IsVerified || u.KycStatus == "Approved" || u.KycStatus == "Pending"))
+            .Select(u => new { u.Id, u.Email, u.IdCardNumber })
+            .ToListAsync();
+
+        var map = new Dictionary<string, List<(int UserId, string Email)>>();
+        foreach (var u in activeUsers)
+        {
+            var norm = NormalizeIdCard(u.IdCardNumber);
+            if (string.IsNullOrEmpty(norm)) continue;
+            if (!map.TryGetValue(norm, out var list))
+            {
+                list = new List<(int, string)>();
+                map[norm] = list;
+            }
+            if (!list.Any(x => x.UserId == u.Id))
+                list.Add((u.Id, u.Email));
+        }
+        return map;
+    }
+
     // 4. [ADMIN] DANH SÁCH HỒ SƠ KYC CHỜ DUYỆT (PENDING)
     [HttpGet("pending")]
     [Authorize]
@@ -212,7 +317,8 @@ public class KycController : ControllerBase
             .OrderByDescending(k => k.CreatedAt)
             .ToListAsync();
 
-        return Ok(pendingList.Select(k => FormatKycDto(k)));
+        var ownerMap = await BuildActiveIdCardOwnersMapAsync();
+        return Ok(pendingList.Select(k => FormatKycDto(k, ownerMap)));
     }
 
     // 5. [ADMIN] TẤT CẢ HỒ SƠ KYC
@@ -228,7 +334,8 @@ public class KycController : ControllerBase
             .OrderByDescending(k => k.CreatedAt)
             .ToListAsync();
 
-        return Ok(allList.Select(k => FormatKycDto(k)));
+        var ownerMap = await BuildActiveIdCardOwnersMapAsync();
+        return Ok(allList.Select(k => FormatKycDto(k, ownerMap)));
     }
 
     // 6. [ADMIN] PHÊ DUYỆT HỒ SƠ KYC (APPROVE)
@@ -242,8 +349,30 @@ public class KycController : ControllerBase
         var kyc = await _context.KycRequests.Include(k => k.User).FirstOrDefaultAsync(k => k.Id == id);
         if (kyc == null) return NotFound(new { message = "Không tìm thấy hồ sơ KYC" });
 
+        // KIỂM TRA TRÙNG CCCD LẦN 2 TRƯỚC KHI DUYỆT (Chặn trường hợp 2 tài khoản dùng chung 1 CCCD)
+        var normIdCard = NormalizeIdCard(kyc.IdCardNumber);
+        if (!IsValidIdCardFormat(normIdCard))
+            return BadRequest(new { message = "Số CCCD/CMND trong hồ sơ không đúng định dạng 9 hoặc 12 chữ số!" });
+
+        var otherVerifiedUsers = await _context.Users
+            .AsNoTracking()
+            .Where(u => u.Id != kyc.UserId && u.IdCardNumber != null && (u.IsVerified || u.KycStatus == "Approved"))
+            .Select(u => new { u.Id, u.Email, u.IdCardNumber })
+            .ToListAsync();
+
+        var conflictOwner = otherVerifiedUsers.FirstOrDefault(u => NormalizeIdCard(u.IdCardNumber) == normIdCard);
+        if (conflictOwner != null)
+        {
+            return Conflict(new
+            {
+                code = "DUPLICATE_ID_CARD",
+                message = $"Không thể phê duyệt! Số CCCD '{normIdCard}' đã được dùng để xác minh cho tài khoản '{conflictOwner.Email}' (ID #{conflictOwner.Id}). Vui lòng từ chối hồ sơ trùng lặp này!"
+            });
+        }
+
         var adminUserId = GetCurrentUserId();
 
+        kyc.IdCardNumber = normIdCard;
         kyc.Status = "APPROVED";
         kyc.ReviewedAt = DateTime.UtcNow;
         kyc.ReviewedBy = adminUserId;
@@ -255,6 +384,7 @@ public class KycController : ControllerBase
             user.IsVerified = true;
             user.KycStatus = "Approved";
             user.KycRejectReason = null;
+            user.IdCardNumber = normIdCard;
 
             // Kích hoạt vai trò đã yêu cầu: Thêm quyền Seller, Landlord hoặc Agent vào user.Role
             var rolesToActivate = kyc.RequestedRole.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -281,7 +411,18 @@ public class KycController : ControllerBase
             user.PendingRoles = null;
         }
 
-        await _context.SaveChangesAsync();
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            return Conflict(new
+            {
+                code = "DUPLICATE_ID_CARD",
+                message = $"Không thể phê duyệt! Số CCCD '{normIdCard}' đã bị trùng với một tài khoản khác trong hệ thống."
+            });
+        }
 
         return Ok(new
         {
@@ -337,8 +478,13 @@ public class KycController : ControllerBase
         });
     }
 
-    private static object FormatKycDto(KycRequest k)
+    private static object FormatKycDto(KycRequest k, Dictionary<string, List<(int UserId, string Email)>>? ownerMap = null)
     {
+        var norm = NormalizeIdCard(k.IdCardNumber);
+        var otherOwners = (ownerMap != null && !string.IsNullOrEmpty(norm) && ownerMap.TryGetValue(norm, out var owners))
+            ? owners.Where(o => o.UserId != k.UserId).ToList()
+            : new List<(int UserId, string Email)>();
+
         return new
         {
             k.Id,
@@ -360,7 +506,9 @@ public class KycController : ControllerBase
             k.ReviewedAt,
             k.ReviewedBy,
             CurrentRole = k.User?.Role.ToString(),
-            IsVerified = k.User?.IsVerified ?? false
+            IsVerified = k.User?.IsVerified ?? false,
+            IsDuplicateIdCard = otherOwners.Count > 0,
+            DuplicateUserEmail = otherOwners.FirstOrDefault().Email
         };
     }
 }

@@ -12,6 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@400,0" rel="stylesheet"/>
   <style>html{scroll-behavior:smooth;}body{font-family:'Be Vietnam Pro','Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;}</style>
+  <script src="js/ui_helpers.js?v=20261205"></script>
 </head>
 <body class="bg-gray-50 min-h-screen pb-20">
   <!-- Header -->
@@ -191,7 +192,7 @@
       </div>
     </div>
 
-    <!-- Danh sách tin BĐS công khai (Chỉ hiện khi đang xem trang cá nhân của người khác) -->
+    <!-- Danh sách tin BĐS công khai (Chỉ hiện cho tài khoản có quyền đăng tin) -->
     <div id="publicUserListingsSection" class="bg-white rounded-2xl shadow-sm mt-4 p-5 border border-gray-200 hidden">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
         <h3 class="text-sm sm:text-base font-black text-gray-900 flex items-center gap-2">
@@ -1593,16 +1594,23 @@
           const phoneDisplay = document.getElementById('userPhoneDisplay');
           if (phoneWrapper && phoneDisplay && u.phone) {
             phoneWrapper.classList.remove('hidden');
-            phoneDisplay.innerHTML = `<a href="tel:${u.phone}" class="text-indigo-700 hover:underline font-bold">${u.phone}</a>`;
+            phoneDisplay.innerHTML = `<a href="tel:${u.phone}" data-call-name="${escapeLeadHtml(u.fullName || 'Thành viên BĐS')}" class="text-indigo-700 hover:underline font-bold">${u.phone}</a>`;
           }
           if (u.isVerified) {
             document.getElementById('kycStatusBadge')?.classList.remove('hidden');
             document.getElementById('kycStatusBadge')?.removeAttribute('onclick');
           }
-          window._publicProfileListings = u.listings || [];
-          renderPublicProfileListings('all');
+          const pubRole = u.role || '';
+          const pubCanPost = !pubRole.includes('Admin') && (pubRole.includes('Seller') || pubRole.includes('Landlord') || pubRole.includes('Agent') || pubRole.includes('Broker'));
+          if (!pubCanPost) {
+            document.getElementById('publicUserListingsSection')?.remove();
+          } else {
+            window._publicProfileListings = u.listings || [];
+            renderPublicProfileListings('all');
+          }
         })
         .catch(() => {
+          document.getElementById('publicUserListingsSection')?.remove();
           document.getElementById('fullName').textContent = 'Hồ sơ không khả dụng hoặc là tài khoản Quản trị';
           document.getElementById('role').textContent = 'Không hiển thị công khai';
         });
@@ -2145,8 +2153,13 @@
       const brokerLicenseImage = document.getElementById('tabKycBrokerUrl')?.value?.trim();
       const otpCode = document.getElementById('tabKycOtpInput')?.value?.trim() || '888999';
 
-      if (!fullName || !phone || !idCardNumber) {
+      const normalizedTabIdCard = (idCardNumber || '').replace(/[\s\-\.]/g, '');
+      if (!fullName || !phone || !normalizedTabIdCard) {
         alert('Vui lòng điền đầy đủ Họ tên, Số điện thoại và Số CCCD!');
+        return;
+      }
+      if (!/^(\d{9}|\d{12})$/.test(normalizedTabIdCard)) {
+        alert('Số CCCD/CMND không hợp lệ! Vui lòng nhập đúng 12 chữ số CCCD (hoặc 9 chữ số CMND cũ). Mỗi số CCCD chỉ được dùng cho duy nhất 1 tài khoản.');
         return;
       }
 
@@ -2301,7 +2314,8 @@
 
     function useSampleKycPhotos() {
       document.getElementById('kycFullName').value = document.getElementById('fullName')?.textContent || 'NGUYỄN VĂN AN';
-      document.getElementById('kycIdCardNumber').value = '001201008899';
+      const uidSeed = String(100000 + ((Number(mySelfId) || Math.floor(Math.random() * 800000)) * 7919 % 899999)).padStart(6, '0');
+      document.getElementById('kycIdCardNumber').value = '001202' + uidSeed;
       document.getElementById('kycIdCardFront').value = 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=600&q=80';
       document.getElementById('kycIdCardBack').value = 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=600&q=80';
       document.getElementById('kycTaxCode').value = '8401928374';
@@ -2352,6 +2366,17 @@
       const brokerLicenseNumber = document.getElementById('kycBrokerLicenseNumber').value.trim();
       const brokerLicenseImage = document.getElementById('kycBrokerLicenseImage').value.trim();
 
+      const normalizedModalIdCard = (idCardNumber || '').replace(/[\s\-\.]/g, '');
+      if (!/^(\d{9}|\d{12})$/.test(normalizedModalIdCard)) {
+        if (errEl) {
+          errEl.textContent = 'Số CCCD/CMND phải gồm đúng 12 chữ số (hoặc 9 chữ số CMND cũ). Mỗi số CCCD chỉ được dùng cho duy nhất 1 tài khoản!';
+          errEl.className = 'text-xs font-semibold text-red-600 bg-red-50 p-2.5 rounded-xl border border-red-200';
+          errEl.classList.remove('hidden');
+        } else {
+          alert('Số CCCD/CMND phải gồm đúng 12 chữ số (hoặc 9 chữ số CMND cũ).');
+        }
+        return;
+      }
       if (!idCardFront || !idCardBack) {
         alert('Vui lòng tải lên hoặc điền link ảnh CCCD cả 2 mặt');
         return;
@@ -2867,10 +2892,12 @@ function openEditProfileModal() {
       const sectionBadge = document.getElementById('mySectionCount');
 
       try {
-        const res = await fetch('/api/listings/my-listings', {
-          headers: { 'Authorization': 'Bearer ' + token }
-        });
+        const [res, repRes] = await Promise.all([
+          fetch('/api/listings/my-listings', { headers: { 'Authorization': 'Bearer ' + token } }),
+          fetch('/api/reports/my-listing-reports', { headers: { 'Authorization': 'Bearer ' + token } }).catch(() => null)
+        ]);
         const data = await res.json();
+        const myReports = (repRes && repRes.ok) ? await repRes.json().catch(() => []) : [];
         const count = Array.isArray(data) ? data.length : 0;
         if (badge) badge.textContent = count;
         if (sectionBadge) sectionBadge.textContent = count;
@@ -2891,6 +2918,51 @@ function openEditProfileModal() {
           return;
         }
 
+        // Khối thông báo Báo cáo vi phạm gửi về cho Người đăng tin
+        let violationReportsBannerHtml = '';
+        if (Array.isArray(myReports) && myReports.length > 0) {
+          const pendingReps = myReports.filter(r => r.status === 'Pending');
+          const resolvedReps = myReports.filter(r => r.status === 'Resolved');
+          violationReportsBannerHtml = `
+            <div class="mb-3.5 p-4 bg-amber-50/95 border border-amber-300 rounded-2xl shadow-sm">
+              <div class="flex items-start justify-between gap-2 mb-2.5">
+                <div class="flex items-start gap-2">
+                  <span class="material-symbols-outlined text-amber-600 text-xl shrink-0 mt-0.5">report_problem</span>
+                  <div>
+                    <div class="text-xs font-black text-amber-950">
+                      Cảnh báo Báo cáo vi phạm liên quan tới tin đăng của bạn (${myReports.length})
+                    </div>
+                    <p class="text-[11px] text-amber-800 mt-0.5">
+                      ${pendingReps.length > 0 ? `${pendingReps.length} báo cáo đang chờ Ban quản trị kiểm tra` : ''}${pendingReps.length > 0 && resolvedReps.length > 0 ? ' • ' : ''}${resolvedReps.length > 0 ? `${resolvedReps.length} tin đã bị gỡ do vi phạm` : ''}. Hãy kiểm tra và chỉnh sửa lại thông tin chính xác.
+                    </p>
+                  </div>
+                </div>
+              </div>
+              <div class="space-y-2 max-h-56 overflow-y-auto pr-1">
+                ${myReports.map(rp => `
+                  <div class="p-2.5 bg-white rounded-xl border ${rp.status === 'Resolved' ? 'border-red-200' : 'border-amber-200'} text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="px-2 py-0.5 rounded font-bold text-[10px] ${rp.status === 'Resolved' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800'}">
+                          ${rp.status === 'Resolved' ? '🚫 Đã xác nhận vi phạm & Gỡ tin' : '⏳ Đang chờ QTV xác minh'}
+                        </span>
+                        <span class="font-bold text-red-700">🚨 ${escapeLeadHtml(rp.reason)}</span>
+                      </div>
+                      <div class="font-bold text-gray-900 mt-1 truncate">Tin: ${escapeLeadHtml(rp.listingTitle)} (#BDS-${rp.listingId})</div>
+                      ${rp.details ? `<p class="text-[11px] text-gray-600 mt-0.5">Phản ánh: "${escapeLeadHtml(rp.details)}"</p>` : ''}
+                      ${rp.status === 'Resolved' && rp.listingRejectReason ? `<p class="text-[11px] text-red-700 font-semibold mt-0.5">${escapeLeadHtml(rp.listingRejectReason)}</p>` : ''}
+                      <div class="text-[10px] text-gray-400 mt-0.5">Ghi nhận lúc: ${new Date(rp.createdAt).toLocaleString('vi-VN')}</div>
+                    </div>
+                    <button type="button" onclick="openEditListingModal(${rp.listingId})" class="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg text-[11px] font-bold shrink-0 cursor-pointer">
+                      Chỉnh sửa tin
+                    </button>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }
+
         const rejectedListings = data.filter(l => l.status === 'Rejected');
         let rejectedBannerHtml = '';
         if (rejectedListings.length > 0) {
@@ -2899,8 +2971,8 @@ function openEditProfileModal() {
               <div class="flex items-start gap-2.5">
                 <span class="material-symbols-outlined text-red-600 text-xl shrink-0 mt-0.5">error</span>
                 <div>
-                  <div class="text-xs font-black text-red-700">Thông báo từ Quản trị viên: Bạn có ${rejectedListings.length} tin không được phê duyệt!</div>
-                  <p class="text-[11px] text-red-600 mt-0.5">Tin đăng chưa đạt tiêu chuẩn kiểm duyệt. Bấm bên dưới để xem lý do từ chối cụ thể của Admin.</p>
+                  <div class="text-xs font-black text-red-700">Thông báo từ Quản trị viên: Bạn có ${rejectedListings.length} tin không được phê duyệt / bị gỡ!</div>
+                  <p class="text-[11px] text-red-600 mt-0.5">Tin đăng chưa đạt tiêu chuẩn kiểm duyệt hoặc vi phạm quy định. Bấm bên dưới để xem lý do cụ thể.</p>
                 </div>
               </div>
               <button onclick="openFirstRejectedNotice()" class="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold shrink-0 transition-all shadow">
@@ -2920,7 +2992,7 @@ function openEditProfileModal() {
           }, 400);
         }
 
-        container.innerHTML = rejectedBannerHtml + data.map(l => {
+        container.innerHTML = violationReportsBannerHtml + rejectedBannerHtml + data.map(l => {
           const imgs = (l.imageUrls && l.imageUrls.trim().length > 0) ? l.imageUrls.split(',').filter(x => x.trim().length > 0) : [];
           const thumb = imgs.length > 0 ? imgs[0].trim() : 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=400&q=80';
 
@@ -3064,9 +3136,15 @@ function openEditProfileModal() {
           const autoPushBadge = l.autoPushEnabled
             ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">🤖 Tự đẩy: ${l.autoPushTimes || ''}</span>`
             : '';
+          const reportAlertBadge = (l.pendingReportCount || 0) > 0
+            ? `<span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-rose-600 text-white" title="${escapeLeadHtml(l.latestReportReason || 'Có báo cáo vi phạm')}">🚨 Bị báo cáo (${l.pendingReportCount})</span>`
+            : '';
+          const pushedHint = l.priorityTime
+            ? ` • 🚀 Đẩy gần nhất: <strong class="text-indigo-600">${new Date(l.priorityTime).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })}</strong>`
+            : '';
 
           return `
-            <div class="flex flex-col gap-2 p-3.5 bg-gray-50 rounded-2xl border ${l.status === 'Rejected' ? 'border-red-300 bg-red-50/20' : 'border-gray-200'} hover:border-indigo-300 transition-all">
+            <div class="flex flex-col gap-2 p-3.5 bg-gray-50 rounded-2xl border ${l.status === 'Rejected' ? 'border-red-300 bg-red-50/20' : ((l.pendingReportCount || 0) > 0 ? 'border-amber-300 bg-amber-50/20' : 'border-gray-200')} hover:border-indigo-300 transition-all">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0 flex-1">
                   <img src="${thumb.includes('images.unsplash.com') ? thumb.replace(/([?&])w=\d+/g, '$1w=400').replace(/([?&])q=\d+/g, '$1q=75') : thumb}" loading="lazy" decoding="async" class="w-20 h-16 rounded-lg object-cover shrink-0 bg-gray-200" onerror="this.src='https://placehold.co/120x80?text=BDS'"/>
@@ -3077,6 +3155,7 @@ function openEditProfileModal() {
                       </span>
                       ${myTierBadge}
                       ${statusBadge}
+                      ${reportAlertBadge}
                       ${scheduleBadge}
                       ${autoPushBadge}
                       ${counterpartBadge}
@@ -3089,7 +3168,7 @@ function openEditProfileModal() {
                       <span class="text-[11px] font-normal text-gray-400 ml-1">(${l.area ? l.area + ' m²' : ''})</span>
                     </div>
                     <p class="text-[11px] text-gray-400 truncate">
-                      📍 ${l.district ? l.district + ', ' : ''}${l.city || ''} • Lượt xem: <strong>${l.viewCount || 0}</strong>${expiresHint}
+                      📍 ${l.district ? l.district + ', ' : ''}${l.city || ''} • Lượt xem: <strong>${l.viewCount || 0}</strong>${pushedHint}${expiresHint}
                     </p>
                     ${counterpartActionBtn}
                   </div>
@@ -3174,13 +3253,21 @@ function openEditProfileModal() {
         });
         const data = await res.json();
         if (res.ok) {
-          alert('🚀 ' + (data.message || 'Đã đẩy tin thành công!'));
+          showUiToast('🚀 ' + (data.message || 'Đã đẩy tin thành công!'), 'success');
         } else if (data.code === 'OUT_OF_PUSHES' && data.canPayWithWallet) {
-          if (confirm('Bạn đã hết lượt đẩy tin trong gói! Bạn có muốn dùng 15.000 đ từ Số dư Ví để đẩy tin này lên đầu phân hạng ngay không?')) {
+          const okWallet = await openCustomConfirmModal({
+            title: 'Đã hết lượt đẩy trong gói',
+            message: 'Bạn có muốn dùng 15.000 đ từ Số dư Ví để đẩy tin này lên đầu phân hạng ngay bây giờ không?',
+            okText: 'OK - Đẩy bằng Ví',
+            cancelText: 'Hủy',
+            tone: 'indigo',
+            icon: 'account_balance_wallet'
+          });
+          if (okWallet) {
             return pushListingInProfile(id, true);
           }
         } else {
-          alert('⚠️ ' + (data.message || 'Không thể đẩy tin này'));
+          showUiToast('⚠️ ' + (data.message || 'Không thể đẩy tin này'), 'error');
         }
         loadMyProfileListings();
         loadSubscriptionStatus();
@@ -3277,8 +3364,9 @@ function openEditProfileModal() {
     }
     async function submitQuickPushNowProfile() {
       if (!puProfileTargetId) return;
+      const useWallet = document.getElementById('pu_useWallet')?.checked || false;
       closePushUpgradeModal();
-      await pushListingInProfile(puProfileTargetId, false);
+      await pushListingInProfile(puProfileTargetId, useWallet);
     }
     async function submitUpgradeTierProfile(forceWallet = null) {
       if (!puProfileTargetId) return;
@@ -3293,34 +3381,59 @@ function openEditProfileModal() {
         });
         const data = await res.json().catch(() => ({}));
         if (res.ok) {
-          alert('✅ ' + (data.message || 'Nâng cấp gói thành công!'));
+          showUiToast('✅ ' + (data.message || 'Nâng cấp gói thành công!'), 'success');
           closePushUpgradeModal();
           loadMyProfileListings();
           loadSubscriptionStatus();
         } else if (data.code === 'OUT_OF_PUSHES' && data.canPayWithWallet) {
-          if (confirm(data.message + '\n\nBạn có muốn trừ trực tiếp từ Số dư Ví ngay không?')) {
+          const okWallet = await openCustomConfirmModal({
+            title: 'Không đủ lượt đẩy trong gói',
+            message: data.message + ' Bạn có muốn trừ trực tiếp từ Số dư Ví ngay không?',
+            okText: 'OK - Thanh toán Ví',
+            cancelText: 'Hủy',
+            tone: 'indigo',
+            icon: 'account_balance_wallet'
+          });
+          if (okWallet) {
             return submitUpgradeTierProfile(true);
           }
         } else {
-          alert('⚠️ ' + (data.message || 'Không thể nâng cấp gói'));
+          showUiToast('⚠️ ' + (data.message || 'Không thể nâng cấp gói'), 'error');
         }
       } catch {
-        alert('Lỗi kết nối khi nâng cấp gói');
+        showUiToast('Lỗi kết nối khi nâng cấp gói', 'error');
       }
     }
 
     async function deleteListingInProfile(id) {
-      if (!confirm('Bạn có chắc chắn muốn xóa tin đăng này không? Thao tác không thể hoàn tác!')) return;
+      const reason = await openReasonActionModal({
+        title: `Xóa tin đăng #BDS-${id}`,
+        subtitle: 'Thao tác này không thể hoàn tác. Vui lòng chọn hoặc nhập lý do xóa tin.',
+        label: 'Lý do xóa tin đăng',
+        placeholder: 'VD: Đã giao dịch xong, không còn nhu cầu đăng bán/thuê...',
+        presets: [
+          'Đã bán / cho thuê xong',
+          'Không còn nhu cầu giao dịch',
+          'Muốn cập nhật đăng lại tin mới',
+          'Đăng nhầm thông tin bất động sản'
+        ],
+        required: true,
+        tone: 'red',
+        icon: 'delete_forever',
+        okText: 'OK - Xóa tin'
+      });
+      if (!reason) return;
       try {
         const res = await fetch('/api/listings/' + id, {
           method: 'DELETE',
-          headers: { 'Authorization': 'Bearer ' + token }
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+          body: JSON.stringify({ reason: reason })
         });
-        const data = await res.json();
-        alert(data.message || 'Đã xóa tin thành công!');
+        const data = await res.json().catch(() => ({}));
+        showUiToast(data.message || 'Đã xóa tin thành công!', res.ok ? 'success' : 'error');
         loadMyProfileListings();
       } catch {
-        alert('Lỗi xóa tin');
+        showUiToast('Lỗi xóa tin', 'error');
       }
     }
 
@@ -3330,11 +3443,19 @@ function openEditProfileModal() {
     async function markListingAsClosed(id, status, title) {
       const isSale = status === 'Sold';
       const label = isSale ? 'ĐÃ BÁN' : 'ĐÃ CHO THUÊ';
-      const confirmMsg = isSale
-        ? `Xác nhận đánh dấu tin "${title}" là ĐÃ BÁN?\n\n(Lưu ý: Nếu có tin Cho thuê liên kết của cùng BĐS này, hệ thống sẽ tự động đóng tin cho thuê tương ứng theo quy định pháp lý).`
-        : `Xác nhận đánh dấu tin "${title}" là ĐÃ CHO THUÊ?`;
+      const confirmed = await openCustomConfirmModal({
+        title: isSale ? 'Xác nhận Đánh dấu Đã bán' : 'Xác nhận Đánh dấu Đã cho thuê',
+        message: `Bạn muốn đánh dấu tin "${title}" là ${label}?`,
+        detail: isSale
+          ? 'Tin sẽ chuyển sang trạng thái Đã bán và ngừng nhận yêu cầu xem nhà mới. Nếu có tin Cho thuê liên kết cùng bất động sản này, hệ thống sẽ tự động đóng tin cho thuê tương ứng.'
+          : 'Tin sẽ chuyển sang trạng thái Đã cho thuê và ngừng nhận yêu cầu thuê mới.',
+        okText: 'OK',
+        cancelText: 'Hủy',
+        tone: isSale ? 'emerald' : 'blue',
+        icon: isSale ? 'verified' : 'key'
+      });
 
-      if (!confirm(confirmMsg)) return;
+      if (!confirmed) return;
 
       try {
         const res = await fetch(`/api/listings/${id}/status`, {
@@ -3347,13 +3468,13 @@ function openEditProfileModal() {
         });
         const result = await res.json();
         if (!res.ok) {
-          alert(result.message || 'Lỗi khi cập nhật trạng thái');
+          showUiToast(result.message || 'Lỗi khi cập nhật trạng thái', 'error');
           return;
         }
-        alert(result.message || `Đã đánh dấu ${label} thành công!`);
+        showUiToast(result.message || `Đã đánh dấu ${label} thành công!`, 'success');
         loadMyProfileListings();
       } catch (err) {
-        alert('Không thể kết nối đến máy chủ.');
+        showUiToast('Không thể kết nối đến máy chủ.', 'error');
       }
     }
 
@@ -3546,6 +3667,30 @@ function openEditProfileModal() {
       }
     }
 
+    function escapeLeadHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function splitLeadNotes(rawNotes) {
+      const lines = String(rawNotes || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const initialLines = [];
+      const replies = [];
+      lines.forEach(line => {
+        const m = line.match(/^\[Phản hồi ([^\]]+)\]:\s*(.*)$/);
+        if (m) {
+          replies.push({ time: m[1], text: m[2] });
+        } else {
+          initialLines.push(line);
+        }
+      });
+      return { initial: initialLines.join('\n'), replies };
+    }
+
     // CRM: Tải danh sách khách hàng liên hệ (Dành cho Người bán / Môi giới)
     async function loadMyLeads() {
       const container = document.getElementById('leadsList');
@@ -3570,23 +3715,39 @@ function openEditProfileModal() {
         }
 
         container.innerHTML = data.map(ld => {
+          const parsedNotes = splitLeadNotes(ld.notes);
+          const customerRepliesHtml = parsedNotes.replies.length > 0 ? `
+                    <div class="mt-2.5 p-2.5 bg-sky-50/90 border border-sky-200 rounded-lg text-xs text-sky-950">
+                      <div class="font-bold flex items-center gap-1 text-[11px] text-sky-800 mb-1">
+                        <span class="material-symbols-outlined text-sm">forum</span> Khách hàng phản hồi lại:
+                      </div>
+                      <div class="space-y-1.5">
+                        ${parsedNotes.replies.map(rp => `
+                          <div class="bg-white p-2 rounded border border-sky-100">
+                            <p class="font-medium text-gray-800">"${escapeLeadHtml(rp.text)}"</p>
+                            <span class="text-[10px] text-sky-700/80 block mt-0.5 text-right">${escapeLeadHtml(rp.time)}</span>
+                          </div>
+                        `).join('')}
+                      </div>
+                    </div>
+                  ` : '';
           return `
             <div class="p-4 rounded-xl border border-gray-200 bg-gray-50/50 hover:bg-white hover:border-indigo-300 transition-all">
               <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                 <div class="flex-1">
                   <div class="flex items-center gap-2">
                     ${ld.customerUserId
-                      ? `<a href="user_profile.html?userId=${ld.customerUserId}" class="text-sm font-bold text-indigo-700 hover:underline inline-flex items-center gap-1" title="Xem trang cá nhân của khách hàng"><span class="material-symbols-outlined text-sm">account_circle</span>${ld.customerName}</a>`
-                      : `<strong class="text-sm font-bold text-gray-900">${ld.customerName}</strong>`}
-                    <a href="tel:${ld.customerPhone}" class="inline-flex items-center gap-1 text-xs font-black text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded hover:bg-indigo-100">
-                      📞 ${ld.customerPhone}
+                      ? `<a href="user_profile.html?userId=${ld.customerUserId}" class="text-sm font-bold text-indigo-700 hover:underline inline-flex items-center gap-1" title="Xem trang cá nhân của khách hàng"><span class="material-symbols-outlined text-sm">account_circle</span>${escapeLeadHtml(ld.customerName)}</a>`
+                      : `<strong class="text-sm font-bold text-gray-900">${escapeLeadHtml(ld.customerName)}</strong>`}
+                    <a href="tel:${escapeLeadHtml(ld.customerPhone)}" data-call-name="${escapeLeadHtml(ld.customerName)}" class="inline-flex items-center gap-1 text-xs font-black text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded hover:bg-indigo-100">
+                      📞 ${escapeLeadHtml(ld.customerPhone)}
                     </a>
                   </div>
                   <p class="text-xs text-gray-500 mt-1">
-                    Quan tâm tin: <strong class="text-gray-800">${ld.listingTitle}</strong>
+                    Quan tâm tin: <strong class="text-gray-800">${escapeLeadHtml(ld.listingTitle)}</strong>
                   </p>
-                  ${ld.customerEmail ? `<p class="text-[11px] text-gray-400">Email: ${ld.customerEmail}</p>` : ''}
-                  ${ld.notes ? `<p class="text-xs text-gray-700 mt-1.5 bg-white p-2.5 rounded-lg border">💬 Lời nhắn của khách: "${ld.notes}"</p>` : ''}
+                  ${ld.customerEmail ? `<p class="text-[11px] text-gray-400">Email: ${escapeLeadHtml(ld.customerEmail)}</p>` : ''}
+                  ${parsedNotes.initial ? `<p class="text-xs text-gray-700 mt-1.5 bg-white p-2.5 rounded-lg border whitespace-pre-line">💬 Lời nhắn của khách: "${escapeLeadHtml(parsedNotes.initial)}"</p>` : ''}
 
                   <!-- Phản hồi đã gửi cho khách -->
                   ${ld.responseMessage ? `
@@ -3594,17 +3755,18 @@ function openEditProfileModal() {
                       <div class="font-bold flex items-center gap-1 text-[11px] text-indigo-700">
                         <span class="material-symbols-outlined text-sm">outgoing_mail</span> Phản hồi bạn đã gửi cho khách:
                       </div>
-                      <p class="mt-0.5 bg-white p-2 rounded border border-indigo-100 font-medium">"${ld.responseMessage}"</p>
+                      <p class="mt-0.5 bg-white p-2 rounded border border-indigo-100 font-medium whitespace-pre-line">"${escapeLeadHtml(ld.responseMessage)}"</p>
                       ${ld.respondedAt ? `<span class="text-[10px] text-gray-400 block mt-1 text-right">Lúc: ${new Date(ld.respondedAt).toLocaleString('vi-VN')}</span>` : ''}
                     </div>
                   ` : ''}
+                  ${customerRepliesHtml}
                 </div>
 
                 <!-- Phân loại trạng thái & Nút phản hồi -->
                 <div class="flex flex-col items-end gap-2 shrink-0">
                   <div class="flex items-center gap-1.5">
                     <span class="text-[11px] text-gray-400">Trạng thái:</span>
-                    <select onchange="updateLeadStatus(${ld.id}, this.value)" 
+                    <select id="leadStatusSelect-${ld.id}" onchange="updateLeadStatus(${ld.id}, this.value)" 
                       class="px-2.5 py-1.5 bg-white border border-gray-300 rounded-lg text-xs font-bold outline-none cursor-pointer">
                       <option value="NEW" ${ld.status === 'NEW' ? 'selected' : ''}>🟡 Mới tiếp nhận</option>
                       <option value="CONSULTING" ${ld.status === 'CONSULTING' ? 'selected' : ''}>🔵 Đang tư vấn</option>
@@ -3614,11 +3776,32 @@ function openEditProfileModal() {
                       <option value="CANCELED" ${ld.status === 'CANCELED' ? 'selected' : ''}>⚪ Đã hủy</option>
                     </select>
                   </div>
-                  <button onclick="replyLead(${ld.id}, '${ld.status}', '${encodeURIComponent(ld.responseMessage || '')}')" 
-                    class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold shadow-sm transition flex items-center gap-1">
+                  <button type="button" onclick="toggleSellerReplyBox(${ld.id})" 
+                    class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold shadow-sm transition flex items-center gap-1 cursor-pointer">
                     <span class="material-symbols-outlined text-sm">reply</span>
                     ${ld.responseMessage ? 'Sửa phản hồi' : 'Gửi phản hồi'}
                   </button>
+                </div>
+              </div>
+              <div id="sellerReplyBox-${ld.id}" class="hidden mt-3 p-3 bg-indigo-50/50 border border-indigo-200 rounded-xl">
+                <label for="sellerReplyInput-${ld.id}" class="block text-xs font-bold text-indigo-900 mb-1.5">
+                  Nhập tin nhắn phản hồi gửi tới ${escapeLeadHtml(ld.customerName)}:
+                </label>
+                <textarea id="sellerReplyInput-${ld.id}" rows="2" maxlength="500"
+                  placeholder="Ví dụ: Đã xác nhận lịch hẹn xem nhà 9h30 sáng thứ 7 này..."
+                  class="w-full p-2.5 text-xs bg-white border border-indigo-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-400 resize-none">${escapeLeadHtml(ld.responseMessage || '')}</textarea>
+                <div class="mt-2 flex items-center justify-between gap-2">
+                  <span id="sellerReplyStatus-${ld.id}" class="text-[11px] font-semibold text-gray-500">Tối đa 500 ký tự</span>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="toggleSellerReplyBox(${ld.id}, false)"
+                      class="px-3 py-1.5 bg-white hover:bg-gray-100 text-gray-600 border border-gray-200 rounded-lg text-xs font-bold cursor-pointer">
+                      Hủy
+                    </button>
+                    <button type="button" id="sellerReplySubmit-${ld.id}" onclick="submitSellerReply(${ld.id})"
+                      class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold inline-flex items-center gap-1 cursor-pointer">
+                      <span class="material-symbols-outlined text-sm">send</span> ${ld.responseMessage ? 'Lưu phản hồi' : 'Gửi phản hồi'}
+                    </button>
+                  </div>
                 </div>
               </div>
               <div class="text-[11px] text-gray-400 mt-2 text-right">
@@ -3646,22 +3829,70 @@ function openEditProfileModal() {
       }
     }
 
-    async function replyLead(id, currentStatus, currentEncodedMsg) {
-      const oldMsg = decodeURIComponent(currentEncodedMsg || '');
-      const reply = prompt('Nhập tin nhắn phản hồi gửi tới người mua / người thuê:\n(Ví dụ: Đã xác nhận lịch hẹn xem nhà 9h30 sáng thứ 7 này...)', oldMsg);
-      if (reply === null) return; // Bấm Cancel
+    function toggleSellerReplyBox(leadId, forceState) {
+      const box = document.getElementById('sellerReplyBox-' + leadId);
+      if (!box) return;
+      const shouldOpen = typeof forceState === 'boolean' ? forceState : box.classList.contains('hidden');
+      box.classList.toggle('hidden', !shouldOpen);
+      if (shouldOpen) {
+        const input = document.getElementById('sellerReplyInput-' + leadId);
+        if (input) {
+          input.focus();
+          input.setSelectionRange(input.value.length, input.value.length);
+        }
+      }
+    }
+
+    async function submitSellerReply(leadId) {
+      const input = document.getElementById('sellerReplyInput-' + leadId);
+      const btn = document.getElementById('sellerReplySubmit-' + leadId);
+      const statusEl = document.getElementById('sellerReplyStatus-' + leadId);
+      const statusSelect = document.getElementById('leadStatusSelect-' + leadId);
+      const reply = (input?.value || '').trim();
+      const currentStatus = statusSelect?.value || undefined;
+
+      if (!reply) {
+        if (statusEl) {
+          statusEl.className = 'text-[11px] font-semibold text-red-600';
+          statusEl.textContent = 'Vui lòng nhập nội dung phản hồi.';
+        }
+        input?.focus();
+        return;
+      }
+
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="material-symbols-outlined text-sm animate-spin">progress_activity</span> Đang gửi...';
+      }
 
       try {
-        const res = await fetch('/api/leads/' + id + '/status', {
+        const res = await fetch('/api/leads/' + leadId + '/status', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
           body: JSON.stringify({ status: currentStatus, responseMessage: reply })
         });
-        const data = await res.json();
-        alert(data.message || 'Đã gửi phản hồi thành công!');
-        loadMyLeads();
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+          await loadMyLeads();
+        } else {
+          if (statusEl) {
+            statusEl.className = 'text-[11px] font-semibold text-red-600';
+            statusEl.textContent = data.message || 'Không thể gửi phản hồi.';
+          }
+          if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<span class="material-symbols-outlined text-sm">send</span> Gửi phản hồi';
+          }
+        }
       } catch {
-        alert('Lỗi khi gửi phản hồi');
+        if (statusEl) {
+          statusEl.className = 'text-[11px] font-semibold text-red-600';
+          statusEl.textContent = 'Lỗi kết nối máy chủ.';
+        }
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<span class="material-symbols-outlined text-sm">send</span> Gửi phản hồi';
+        }
       }
     }
 
@@ -3804,12 +4035,31 @@ function openEditProfileModal() {
 
           const isRental = req.listingType === 'Rent';
           const partnerRoleName = isRental ? 'Người cho thuê' : 'Người bán';
+          const parsedNotes = splitLeadNotes(req.notes);
+          const initialNoteText = parsedNotes.initial || (isRental ? 'Đăng ký hẹn xem phòng/nhà' : 'Đăng ký tư vấn và xem nhà');
+          const canCustomerReply = req.status !== 'CANCELED' && req.status !== 'DEALT';
+          const myFollowUpRepliesHtml = parsedNotes.replies.length > 0 ? `
+                    <div class="mt-2.5 p-3 bg-indigo-50/80 border border-indigo-200 rounded-xl">
+                      <div class="flex items-center gap-1.5 text-indigo-900 font-bold text-xs mb-1.5">
+                        <span class="material-symbols-outlined text-sm text-indigo-600">reply</span>
+                        Phản hồi bạn đã gửi lại:
+                      </div>
+                      <div class="space-y-1.5">
+                        ${parsedNotes.replies.map(rp => `
+                          <div class="bg-white p-2.5 rounded-lg border border-indigo-100 text-xs text-gray-800">
+                            <p class="font-medium leading-relaxed">"${escapeLeadHtml(rp.text)}"</p>
+                            <p class="text-[10px] text-indigo-600/80 mt-0.5 text-right">Đã gửi lúc: ${escapeLeadHtml(rp.time)}</p>
+                          </div>
+                        `).join('')}
+                      </div>
+                    </div>
+                  ` : '';
 
           return `
             <div class="p-4 rounded-2xl border border-gray-200 bg-white hover:border-emerald-300 hover:shadow-sm transition-all">
               <div class="flex flex-col sm:flex-row gap-4 items-start">
                 ${req.listingImage ? `
-                <img src="${req.listingImage}" alt="${req.listingTitle}" class="w-full sm:w-28 h-24 object-cover rounded-xl border border-gray-100 shrink-0"/>
+                <img src="${req.listingImage}" alt="${escapeLeadHtml(req.listingTitle)}" class="w-full sm:w-28 h-24 object-cover rounded-xl border border-gray-100 shrink-0"/>
                 ` : `
                 <div class="w-full sm:w-28 h-24 bg-gray-100 rounded-xl flex items-center justify-center text-3xl shrink-0">🏠</div>
                 `}
@@ -3817,9 +4067,9 @@ function openEditProfileModal() {
                   <div class="flex items-start justify-between gap-2">
                     <div>
                       <a href="property_detail.html?id=${req.listingId}" class="text-sm font-bold text-gray-900 hover:text-indigo-600 line-clamp-1">
-                        ${req.listingTitle}
+                        ${escapeLeadHtml(req.listingTitle)}
                       </a>
-                      <p class="text-xs text-red-600 font-black mt-0.5">${formattedPrice} ${req.listingAddress ? '• <span class="text-gray-500 font-normal">' + req.listingAddress + '</span>' : ''}</p>
+                      <p class="text-xs text-red-600 font-black mt-0.5">${formattedPrice} ${req.listingAddress ? '• <span class="text-gray-500 font-normal">' + escapeLeadHtml(req.listingAddress) + '</span>' : ''}</p>
                     </div>
                     <span class="px-2.5 py-1 rounded-full text-[11px] font-bold border shrink-0 ${st.bg}">
                       ${st.label}
@@ -3827,8 +4077,8 @@ function openEditProfileModal() {
                   </div>
 
                   <div class="mt-2.5 bg-gray-50 p-2.5 rounded-xl border border-gray-100 text-xs">
-                    <p class="text-gray-700"><span class="font-bold text-gray-900">👤 ${partnerRoleName}:</span> ${req.ownerId ? `<a href="user_profile.html?userId=${req.ownerId}" class="font-bold text-indigo-700 hover:underline">${req.ownerName}</a>` : req.ownerName} ${req.ownerEmail ? '(' + req.ownerEmail + ')' : ''}</p>
-                    <p class="text-gray-600 mt-1"><span class="font-bold text-gray-900">💬 Lời nhắn của bạn:</span> "${req.notes || (isRental ? 'Đăng ký hẹn xem phòng/nhà' : 'Đăng ký tư vấn và xem nhà')}"</p>
+                    <p class="text-gray-700"><span class="font-bold text-gray-900">👤 ${partnerRoleName}:</span> ${req.ownerId ? `<a href="user_profile.html?userId=${req.ownerId}" class="font-bold text-indigo-700 hover:underline">${escapeLeadHtml(req.ownerName)}</a>` : escapeLeadHtml(req.ownerName)} ${req.ownerEmail ? '(' + escapeLeadHtml(req.ownerEmail) + ')' : ''}</p>
+                    <p class="text-gray-600 mt-1 whitespace-pre-line"><span class="font-bold text-gray-900">💬 Lời nhắn của bạn:</span> "${escapeLeadHtml(initialNoteText)}"</p>
                   </div>
 
                   <!-- Khung hiển thị Tin nhắn phản hồi từ Người bán / Người cho thuê -->
@@ -3837,10 +4087,10 @@ function openEditProfileModal() {
                       <div class="p-3 bg-emerald-50/90 border border-emerald-200 rounded-xl">
                         <div class="flex items-center gap-1.5 text-emerald-900 font-black text-xs">
                           <span class="material-symbols-outlined text-sm text-emerald-600">outgoing_mail</span>
-                          Phản hồi từ ${partnerRoleName} (${req.ownerName}):
+                          Phản hồi từ ${partnerRoleName} (${escapeLeadHtml(req.ownerName)}):
                         </div>
-                        <p class="text-xs text-emerald-950 font-medium mt-1 leading-relaxed bg-white p-2.5 rounded-lg border border-emerald-100">
-                          "${req.responseMessage}"
+                        <p class="text-xs text-emerald-950 font-medium mt-1 leading-relaxed bg-white p-2.5 rounded-lg border border-emerald-100 whitespace-pre-line">
+                          "${escapeLeadHtml(req.responseMessage)}"
                         </p>
                         ${req.respondedAt ? `<p class="text-[10px] text-emerald-700/80 mt-1 text-right">Đã gửi lúc: ${new Date(req.respondedAt).toLocaleString('vi-VN')}</p>` : ''}
                       </div>
@@ -3852,7 +4102,52 @@ function openEditProfileModal() {
                     `}
                   </div>
 
-                  <p class="text-[10px] text-gray-400 mt-2 text-right">Ngày gửi yêu cầu: ${new Date(req.createdAt).toLocaleString('vi-VN')}</p>
+                  ${myFollowUpRepliesHtml}
+
+                  <!-- Nút phản hồi lại & gọi điện trực tiếp -->
+                  <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                      ${canCustomerReply ? `
+                        <button type="button" onclick="toggleCustomerReplyBox(${req.id})"
+                          class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold shadow-xs transition inline-flex items-center gap-1 cursor-pointer">
+                          <span class="material-symbols-outlined text-sm">reply</span>
+                          Phản hồi lại ${partnerRoleName.toLowerCase()}
+                        </button>
+                      ` : ''}
+                      ${req.ownerPhone ? `
+                        <a href="tel:${escapeLeadHtml(req.ownerPhone)}" data-call-name="${escapeLeadHtml(req.ownerName)}"
+                          class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-lg text-xs font-bold transition inline-flex items-center gap-1">
+                          <span class="material-symbols-outlined text-sm">call</span>
+                          Gọi ${escapeLeadHtml(req.ownerPhone)}
+                        </a>
+                      ` : ''}
+                    </div>
+                    <p class="text-[10px] text-gray-400">Ngày gửi yêu cầu: ${new Date(req.createdAt).toLocaleString('vi-VN')}</p>
+                  </div>
+
+                  ${canCustomerReply ? `
+                    <div id="customerReplyBox-${req.id}" class="hidden mt-3 p-3 bg-indigo-50/50 border border-indigo-200 rounded-xl">
+                      <label for="customerReplyInput-${req.id}" class="block text-xs font-bold text-indigo-900 mb-1.5">
+                        Nhập phản hồi gửi tới ${partnerRoleName.toLowerCase()} (${escapeLeadHtml(req.ownerName)}):
+                      </label>
+                      <textarea id="customerReplyInput-${req.id}" rows="2" maxlength="300"
+                        placeholder="Ví dụ: Cảm ơn anh/chị, chiều mai 15h tôi qua xem nhà trực tiếp được không ạ?"
+                        class="w-full p-2.5 text-xs bg-white border border-indigo-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-400 resize-none"></textarea>
+                      <div class="mt-2 flex items-center justify-between gap-2">
+                        <span id="customerReplyStatus-${req.id}" class="text-[11px] font-semibold text-gray-500">Tối đa 300 ký tự mỗi lượt gửi</span>
+                        <div class="flex items-center gap-1.5">
+                          <button type="button" onclick="toggleCustomerReplyBox(${req.id}, false)"
+                            class="px-3 py-1.5 bg-white hover:bg-gray-100 text-gray-600 border border-gray-200 rounded-lg text-xs font-bold cursor-pointer">
+                            Hủy
+                          </button>
+                          <button type="button" id="customerReplySubmit-${req.id}" onclick="submitCustomerReply(${req.id})"
+                            class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold inline-flex items-center gap-1 cursor-pointer">
+                            <span class="material-symbols-outlined text-sm">send</span> Gửi phản hồi
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ` : ''}
                 </div>
               </div>
             </div>
@@ -3860,6 +4155,67 @@ function openEditProfileModal() {
         }).join('');
       } catch (err) {
         container.innerHTML = '<p class="text-red-500 text-xs text-center py-4">Lỗi tải lịch sử yêu cầu</p>';
+      }
+    }
+
+    function toggleCustomerReplyBox(leadId, forceState) {
+      const box = document.getElementById('customerReplyBox-' + leadId);
+      if (!box) return;
+      const shouldOpen = typeof forceState === 'boolean' ? forceState : box.classList.contains('hidden');
+      box.classList.toggle('hidden', !shouldOpen);
+      if (shouldOpen) {
+        const input = document.getElementById('customerReplyInput-' + leadId);
+        if (input) input.focus();
+      }
+    }
+
+    async function submitCustomerReply(leadId) {
+      const input = document.getElementById('customerReplyInput-' + leadId);
+      const btn = document.getElementById('customerReplySubmit-' + leadId);
+      const statusEl = document.getElementById('customerReplyStatus-' + leadId);
+      const message = (input?.value || '').trim();
+      if (!message) {
+        if (statusEl) {
+          statusEl.className = 'text-[11px] font-semibold text-red-600';
+          statusEl.textContent = 'Vui lòng nhập nội dung phản hồi.';
+        }
+        input?.focus();
+        return;
+      }
+
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<span class="material-symbols-outlined text-sm animate-spin">progress_activity</span> Đang gửi...';
+      }
+
+      try {
+        const res = await fetch('/api/leads/' + leadId + '/customer-reply', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+          body: JSON.stringify({ message })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+          await loadMySentRequests();
+        } else {
+          if (statusEl) {
+            statusEl.className = 'text-[11px] font-semibold text-red-600';
+            statusEl.textContent = data.message || 'Không thể gửi phản hồi.';
+          }
+          if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<span class="material-symbols-outlined text-sm">send</span> Gửi phản hồi';
+          }
+        }
+      } catch (err) {
+        if (statusEl) {
+          statusEl.className = 'text-[11px] font-semibold text-red-600';
+          statusEl.textContent = 'Lỗi kết nối máy chủ.';
+        }
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<span class="material-symbols-outlined text-sm">send</span> Gửi phản hồi';
+        }
       }
     }
 

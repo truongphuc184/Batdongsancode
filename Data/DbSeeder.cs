@@ -148,8 +148,10 @@ public static class DbSeeder
     public static async Task EnsureSampleScheduledListingsAsync(AppDbContext context)
     {
         var nowUtc = DateTime.UtcNow;
-        // Chỉ seed nếu chưa có tin đăng hẹn giờ nào trong tương lai đang hiện diện
-        if (await context.Listings.AnyAsync(l => l.ScheduledAt != null && l.ScheduledAt > nowUtc))
+        // Chỉ seed 1 lần duy nhất nếu chưa từng có các tin đăng hẹn giờ mẫu
+        if (await context.Listings.AnyAsync(l => (l.ScheduledAt != null && l.ScheduledAt > nowUtc)
+            || l.Title.Contains("(Hẹn giờ đăng)")
+            || l.Title.Contains("(Đã duyệt hẹn giờ)")))
             return;
 
         var allActiveUsers = await context.Users.Where(u => u.IsActive).ToListAsync();

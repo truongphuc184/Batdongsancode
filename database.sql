@@ -625,34 +625,38 @@ UPDATE Listings SET PropertyFingerprint = '3573b512220120748bf06e31d6dd3eb06593a
 GO
 
 -- 7. DỮ LIỆU MẪU CHO LEADS (CRM KHÁCH HÀNG & LỊCH XEM NHÀ & PHẢN HỒI)
-DECLARE @FirstListingId INT = (SELECT TOP 1 Id FROM Listings WHERE Status = 'Approved' ORDER BY Id ASC);
-DECLARE @SecondListingId INT = (SELECT TOP 1 Id FROM Listings WHERE Status = 'Approved' ORDER BY Id DESC);
+DECLARE @SaleListingId1 INT = (SELECT TOP 1 Id FROM Listings WHERE Status = 'Approved' AND Type = 'Sale' ORDER BY Id ASC);
+DECLARE @SaleListingId2 INT = (SELECT TOP 1 Id FROM Listings WHERE Status = 'Approved' AND Type = 'Sale' ORDER BY Id DESC);
+DECLARE @RentListingId1 INT = (SELECT TOP 1 Id FROM Listings WHERE Status = 'Approved' AND Type = 'Rent' ORDER BY Id ASC);
+DECLARE @RentListingId2 INT = (SELECT TOP 1 Id FROM Listings WHERE Status = 'Approved' AND Type = 'Rent' ORDER BY Id DESC);
+DECLARE @FirstListingId INT = COALESCE(@SaleListingId1, (SELECT TOP 1 Id FROM Listings WHERE Status = 'Approved' ORDER BY Id ASC));
+DECLARE @SecondListingId INT = COALESCE(@RentListingId1, (SELECT TOP 1 Id FROM Listings WHERE Status = 'Approved' ORDER BY Id DESC));
 DECLARE @SellerId INT = (SELECT TOP 1 Id FROM Users WHERE Email = 'seller@batdongsan.vn');
 DECLARE @LandlordId INT = (SELECT TOP 1 Id FROM Users WHERE Email = 'landlord@batdongsan.vn');
 DECLARE @AgentId INT = (SELECT TOP 1 Id FROM Users WHERE Email = 'agent@batdongsan.vn');
-IF @FirstListingId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM Leads)
+IF @SaleListingId1 IS NOT NULL AND @RentListingId1 IS NOT NULL AND NOT EXISTS (SELECT 1 FROM Leads)
 BEGIN
     INSERT INTO Leads (ListingId, OwnerId, CustomerName, CustomerPhone, CustomerEmail, Notes, Status, ResponseMessage, RespondedAt, CreatedAt)
     VALUES 
-    -- Dành cho Người bán (OwnerId = @SellerId)
-    (@FirstListingId, @SellerId, N'Nguyễn Văn Hùng', '0912888999', 'hung.nv@gmail.com', N'Tôi muốn hẹn xem thực tế biệt thự đảo Ecopark vào sáng thứ 7 tuần này lúc 9h30, gia đình có xe riêng qua xem.', 'New', NULL, NULL, GETDATE()),
-    (@FirstListingId, @SellerId, N'Trần Đình Trọng', '0977222333', 'trong.tran@vietcombank.com.vn', N'Tư vấn giúp tôi thủ tục vay ngân hàng 50% giá trị căn biệt thự này, gửi sổ đỏ qua Zalo trước giúp tôi.', 'Contacted', NULL, NULL, DATEADD(HOUR, -3, GETDATE())),
+    -- Dành cho Người bán (OwnerId = @SellerId - tin Bán)
+    (@SaleListingId1, @SellerId, N'Nguyễn Văn Hùng', '0912888999', 'hung.nv@gmail.com', N'Tôi muốn hẹn xem thực tế biệt thự đảo Ecopark vào sáng thứ 7 tuần này lúc 9h30, gia đình có xe riêng qua xem.', 'NEW', NULL, NULL, GETDATE()),
+    (@SaleListingId1, @SellerId, N'Trần Đình Trọng', '0977222333', 'trong.tran@vietcombank.com.vn', N'Tư vấn giúp tôi thủ tục vay ngân hàng 50% giá trị căn biệt thự này, gửi sổ đỏ qua Zalo trước giúp tôi.', 'CONSULTING', NULL, NULL, DATEADD(HOUR, -3, GETDATE())),
 
-    -- Dành cho Chủ nhà cho thuê (OwnerId = @LandlordId)
-    (@SecondListingId, @LandlordId, N'Michael Brown', '0903111222', 'michael.brown@expats-vn.com', N'Hi, I am looking to rent this duplex penthouse for my family for 2 years starting next month. Can we view tomorrow?', 'New', NULL, NULL, DATEADD(HOUR, -6, GETDATE())),
-    (@SecondListingId, @LandlordId, N'Đỗ Kim Ngân', '0988555666', 'kimngan.media@gmail.com', N'Tôi thuê nhà làm văn phòng công ty truyền thông (khoảng 8 người), chủ nhà có xuất hóa đơn VAT được không?', 'Contacted', NULL, NULL, DATEADD(DAY, -1, GETDATE())),
+    -- Dành cho Chủ nhà cho thuê (OwnerId = @LandlordId - tin Cho thuê)
+    (@RentListingId1, @LandlordId, N'Michael Brown', '0903111222', 'michael.brown@expats-vn.com', N'Hi, I am looking to rent this duplex penthouse for my family for 2 years starting next month. Can we view tomorrow?', 'NEW', NULL, NULL, DATEADD(HOUR, -6, GETDATE())),
+    (@RentListingId1, @LandlordId, N'Đỗ Kim Ngân', '0988555666', 'kimngan.media@gmail.com', N'Tôi thuê nhà làm văn phòng công ty truyền thông (khoảng 8 người), chủ nhà có xuất hóa đơn VAT được không?', 'CONSULTING', NULL, NULL, DATEADD(DAY, -1, GETDATE())),
 
-    -- Dành cho Môi giới (OwnerId = @AgentId)
-    (@FirstListingId, @AgentId, N'Phan Thanh Sơn', '0938444555', 'son.pt@novagroup.vn', N'Anh Sơn quan tâm căn Landmark 81 2PN, cần chốt sớm trước tết để làm nội thất đón năm mới.', 'New', NULL, NULL, DATEADD(DAY, -1, GETDATE())),
-    (@SecondListingId, @AgentId, N'Lê Hồng Nhung', '0969888777', 'nhung.lehong@gmail.com', N'Khách muốn đàm phán giá bớt lộc và thương lượng lại phí môi giới sang tên. Hẹn gặp tại sảnh toà nhà.', 'Completed', NULL, NULL, DATEADD(DAY, -2, GETDATE())),
+    -- Dành cho Môi giới (OwnerId = @AgentId - tin Bán)
+    (@SaleListingId2, @AgentId, N'Phan Thanh Sơn', '0938444555', 'son.pt@novagroup.vn', N'Anh Sơn quan tâm căn hộ cao cấp 2PN, cần chốt sớm trước tết để làm nội thất đón năm mới.', 'NEW', NULL, NULL, DATEADD(DAY, -1, GETDATE())),
+    (@SaleListingId2, @AgentId, N'Lê Hồng Nhung', '0969888777', 'nhung.lehong@gmail.com', N'Khách muốn đàm phán giá bớt lộc và thương lượng lại phí môi giới sang tên. Hẹn gặp tại sảnh toà nhà.', 'DEALT', NULL, NULL, DATEADD(DAY, -2, GETDATE())),
 
-    -- Dành cho Người mua (buyer@batdongsan.vn) đã nhận phản hồi
-    (@FirstListingId, @SellerId, N'Nguyễn Văn Mua', '0988111222', 'buyer@batdongsan.vn', N'Tôi muốn hẹn xem thực tế biệt thự đảo Ecopark vào sáng thứ 7 tuần này lúc 9h30, gia đình có xe riêng qua xem.', 'VIEWING', N'Chào anh/chị, tôi là chủ nhà đã nhận được lịch hẹn. Sáng thứ 7 lúc 9h30 tôi sẽ đón gia đình anh/chị tại sảnh Clubhouse đảo Ecopark nhé!', DATEADD(HOUR, -2, GETDATE()), DATEADD(HOUR, -6, GETDATE())),
-    (@SecondListingId, @AgentId, N'Nguyễn Văn Mua', '0988111222', 'buyer@batdongsan.vn', N'Tư vấn giúp tôi thủ tục vay ngân hàng 50% giá trị căn hộ này và tiến độ thanh toán.', 'CONSULTING', N'Chào anh/chị, chuyên viên môi giới đã gửi bảng tính chi tiết lãi suất ngân hàng và hồ sơ pháp lý qua Zalo/Email cho anh/chị rồi nhé.', DATEADD(HOUR, -3, GETDATE()), DATEADD(HOUR, -8, GETDATE())),
+    -- Dành cho Người mua (buyer@batdongsan.vn) - CHỈ gắn với tin Bán (Sale)
+    (@SaleListingId1, @SellerId, N'Phạm Khách Mua', '0988111222', 'buyer@batdongsan.vn', N'Tôi muốn hẹn xem thực tế biệt thự đảo Ecopark vào sáng thứ 7 tuần này lúc 9h30, gia đình có xe riêng qua xem.', 'VIEWING', N'Chào anh/chị, tôi là chủ nhà đã nhận được lịch hẹn. Sáng thứ 7 lúc 9h30 tôi sẽ đón gia đình anh/chị tại sảnh Clubhouse đảo Ecopark nhé!', DATEADD(HOUR, -2, GETDATE()), DATEADD(HOUR, -6, GETDATE())),
+    (@SaleListingId2, @AgentId, N'Phạm Khách Mua', '0988111222', 'buyer@batdongsan.vn', N'Tư vấn giúp tôi thủ tục vay ngân hàng 50% giá trị căn hộ này và tiến độ thanh toán.', 'CONSULTING', N'Chào anh/chị, chuyên viên môi giới đã gửi bảng tính chi tiết lãi suất ngân hàng và hồ sơ pháp lý qua Zalo/Email cho anh/chị rồi nhé.', DATEADD(HOUR, -3, GETDATE()), DATEADD(HOUR, -8, GETDATE())),
 
-    -- Dành cho Người thuê (tenant@batdongsan.vn) đã nhận phản hồi
-    (@SecondListingId, @LandlordId, N'Vũ Khách Thuê', '0903222333', 'tenant@batdongsan.vn', N'Gia đình tôi muốn thuê dài hạn 2 năm, chiều mai 14h có thể xem nhà được không?', 'VIEWING', N'Chủ nhà đồng ý lịch hẹn lúc 14h chiều mai. Lễ tân tòa nhà sẽ mở thang máy hỗ trợ bạn lên xem trực tiếp nhé.', DATEADD(HOUR, -1, GETDATE()), DATEADD(HOUR, -5, GETDATE())),
-    (@FirstListingId, @LandlordId, N'Vũ Khách Thuê', '0903222333', 'tenant@batdongsan.vn', N'Bên mình thuê làm kho chứa linh kiện điện tử, chủ nhà có xuất hóa đơn VAT không?', 'CONSULTING', N'Xưởng tiêu chuẩn công nghiệp đầy đủ pháp lý, bên mình xuất hóa đơn VAT điện tử hàng tháng và ký hợp đồng công chứng.', DATEADD(HOUR, -2, GETDATE()), DATEADD(HOUR, -7, GETDATE()));
+    -- Dành cho Người thuê (tenant@batdongsan.vn) - CHỈ gắn với tin Cho thuê (Rent)
+    (@RentListingId1, @LandlordId, N'Vũ Khách Thuê Nhà', '0903222333', 'tenant@batdongsan.vn', N'Gia đình tôi muốn thuê dài hạn 2 năm, chiều mai 14h có thể xem nhà được không?', 'VIEWING', N'Chủ nhà đồng ý lịch hẹn lúc 14h chiều mai. Lễ tân tòa nhà sẽ mở thang máy hỗ trợ bạn lên xem trực tiếp nhé.', DATEADD(HOUR, -1, GETDATE()), DATEADD(HOUR, -5, GETDATE())),
+    (@RentListingId2, @LandlordId, N'Vũ Khách Thuê Nhà', '0903222333', 'tenant@batdongsan.vn', N'Bên mình thuê làm kho chứa linh kiện điện tử, chủ nhà có xuất hóa đơn VAT không?', 'CONSULTING', N'Xưởng tiêu chuẩn công nghiệp đầy đủ pháp lý, bên mình xuất hóa đơn VAT điện tử hàng tháng và ký hợp đồng công chứng.', DATEADD(HOUR, -2, GETDATE()), DATEADD(HOUR, -7, GETDATE()));
 END
 
 -- 8. DỮ LIỆU MẪU CHO REPORTS (BÁO CÁO VI PHẠM DÀNH CHO ADMIN)
@@ -1353,7 +1357,7 @@ BEGIN
     IF @TargetListingId IS NOT NULL
     BEGIN
         INSERT INTO Leads (ListingId, OwnerId, CustomerName, CustomerPhone, CustomerEmail, Notes, Status, ResponseMessage, RespondedAt, CreatedAt)
-        VALUES (@TargetListingId, @TargetOwnerId, N'Nguyễn Thu Hà', '0987654321', 'ha.nt@yahoo.com', N'Nhà có sổ đỏ sẵn sàng công chứng luôn không bạn?', 'CONTACTED', N'Đã gọi điện tư vấn và gửi bản sao sổ đỏ qua Zalo cho khách', DATEADD(HOUR, -8, GETDATE()), DATEADD(HOUR, -16, GETDATE()));
+        VALUES (@TargetListingId, @TargetOwnerId, N'Nguyễn Thu Hà', '0987654321', 'ha.nt@yahoo.com', N'Nhà có sổ đỏ sẵn sàng công chứng luôn không bạn?', 'CONSULTING', N'Đã gọi điện tư vấn và gửi bản sao sổ đỏ qua Zalo cho khách', DATEADD(HOUR, -8, GETDATE()), DATEADD(HOUR, -16, GETDATE()));
     END
 END
 
@@ -1386,7 +1390,7 @@ BEGIN
     IF @TargetListingId IS NOT NULL
     BEGIN
         INSERT INTO Leads (ListingId, OwnerId, CustomerName, CustomerPhone, CustomerEmail, Notes, Status, ResponseMessage, RespondedAt, CreatedAt)
-        VALUES (@TargetListingId, @TargetOwnerId, N'Hoàng Anh Dũng', '0977889900', 'dunghoang@vietinbank.vn', N'Tôi muốn đặt cọc giữ chỗ căn này.', 'COMPLETED', N'Khách đã đặt cọc thành công 200 triệu tại văn phòng công chứng', DATEADD(HOUR, -2, GETDATE()), DATEADD(HOUR, -4, GETDATE()));
+        VALUES (@TargetListingId, @TargetOwnerId, N'Hoàng Anh Dũng', '0977889900', 'dunghoang@vietinbank.vn', N'Tôi muốn đặt cọc giữ chỗ căn này.', 'DEALT', N'Khách đã đặt cọc thành công 200 triệu tại văn phòng công chứng', DATEADD(HOUR, -2, GETDATE()), DATEADD(HOUR, -4, GETDATE()));
     END
 END
 
@@ -1397,7 +1401,7 @@ BEGIN
     IF @TargetListingId IS NOT NULL
     BEGIN
         INSERT INTO Leads (ListingId, OwnerId, CustomerName, CustomerPhone, CustomerEmail, Notes, Status, ResponseMessage, RespondedAt, CreatedAt)
-        VALUES (@TargetListingId, @TargetOwnerId, N'Phạm Quỳnh Chi', '0966554433', 'quynhchi.danang@gmail.com', N'Tôi cần thuê gấp trong tuần này để kịp chuyển công tác.', 'CONTACTED', N'Đã liên hệ hướng dẫn khách chuyển cọc giữ phòng và hẹn nhận nhà ngày 25', DATEADD(HOUR, -6, GETDATE()), DATEADD(HOUR, -12, GETDATE()));
+        VALUES (@TargetListingId, @TargetOwnerId, N'Phạm Quỳnh Chi', '0966554433', 'quynhchi.danang@gmail.com', N'Tôi cần thuê gấp trong tuần này để kịp chuyển công tác.', 'CONSULTING', N'Đã liên hệ hướng dẫn khách chuyển cọc giữ phòng và hẹn nhận nhà ngày 25', DATEADD(HOUR, -6, GETDATE()), DATEADD(HOUR, -12, GETDATE()));
     END
 END
 
@@ -1441,7 +1445,7 @@ BEGIN
     IF @TargetListingId IS NOT NULL
     BEGIN
         INSERT INTO Leads (ListingId, OwnerId, CustomerName, CustomerPhone, CustomerEmail, Notes, Status, ResponseMessage, RespondedAt, CreatedAt)
-        VALUES (@TargetListingId, @TargetOwnerId, N'Ngô Bảo Châu', '0923456789', 'chau.ngo@hcmut.edu.vn', N'Căn hộ còn thương lượng không bạn ơi?', 'CANCELLED', N'Khách đã chọn mua căn khác cùng toà nhà do cần nhận nhà gấp', DATEADD(HOUR, -14, GETDATE()), DATEADD(HOUR, -28, GETDATE()));
+        VALUES (@TargetListingId, @TargetOwnerId, N'Ngô Bảo Châu', '0923456789', 'chau.ngo@hcmut.edu.vn', N'Căn hộ còn thương lượng không bạn ơi?', 'CANCELED', N'Khách đã chọn mua căn khác cùng toà nhà do cần nhận nhà gấp', DATEADD(HOUR, -14, GETDATE()), DATEADD(HOUR, -28, GETDATE()));
     END
 END
 
@@ -1452,7 +1456,7 @@ BEGIN
     IF @TargetListingId IS NOT NULL
     BEGIN
         INSERT INTO Leads (ListingId, OwnerId, CustomerName, CustomerPhone, CustomerEmail, Notes, Status, ResponseMessage, RespondedAt, CreatedAt)
-        VALUES (@TargetListingId, @TargetOwnerId, N'Trần Đình Trọng', '0938112233', 'trong.logistics@gmail.com', N'Xưởng có hệ thống chữa cháy sprinkler tự động không?', 'CONTACTED', N'Đã gửi hồ sơ nghiệm thu PCCC qua email cho đại diện doanh nghiệp', DATEADD(HOUR, -8, GETDATE()), DATEADD(HOUR, -16, GETDATE()));
+        VALUES (@TargetListingId, @TargetOwnerId, N'Trần Đình Trọng', '0938112233', 'trong.logistics@gmail.com', N'Xưởng có hệ thống chữa cháy sprinkler tự động không?', 'CONSULTING', N'Đã gửi hồ sơ nghiệm thu PCCC qua email cho đại diện doanh nghiệp', DATEADD(HOUR, -8, GETDATE()), DATEADD(HOUR, -16, GETDATE()));
     END
 END
 
@@ -1888,7 +1892,7 @@ DECLARE @SchedSellerId INT = (SELECT TOP 1 Id FROM Users WHERE Email = 'seller@b
 DECLARE @SchedLandlordId INT = (SELECT TOP 1 Id FROM Users WHERE Email = 'landlord@batdongsan.vn');
 DECLARE @SchedAgentId INT = (SELECT TOP 1 Id FROM Users WHERE Email = 'agent@batdongsan.vn');
 
-IF @SchedSellerId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM Listings WHERE ScheduledAt IS NOT NULL AND ScheduledAt > GETUTCDATE())
+IF @SchedSellerId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM Listings WHERE Title LIKE N'%(Hẹn giờ đăng)%' OR Title LIKE N'%(Đã duyệt hẹn giờ)%')
 BEGIN
     INSERT INTO Listings (Title, Description, Price, Area, Bedrooms, Bathrooms, Address, City, District, Direction, Type, Status, OwnerId, CreatedAt, UpdatedAt, ImageUrls, ViewCount, IsVip, VipTier, IsVerified, PriorityTime, ScheduledAt, DisplayDays, ExpiresAt)
     VALUES
@@ -1920,4 +1924,245 @@ BEGIN
      'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1200&q=80',
      0, 1, 1, 1, DATEADD(HOUR, 3, GETUTCDATE()), DATEADD(HOUR, 3, GETUTCDATE()), 60, DATEADD(DAY, 60, DATEADD(HOUR, 3, GETUTCDATE())));
 END
+GO
+
+-- =========================================================================
+-- PHẦN 13: CHUẨN HÓA TOÀN DIỆN CSDL, RÀNG BUỘC 1 CCCD = 1 TÀI KHOẢN & BỔ SUNG ĐỦ MỌI TRẠNG THÁI
+-- =========================================================================
+
+-- 13.1 Chuẩn hóa toàn bộ Leads.Status về đúng enum hợp lệ & xóa bản ghi mồ côi
+UPDATE Leads SET Status = 'NEW' WHERE UPPER(Status) = 'NEW';
+UPDATE Leads SET Status = 'CONSULTING' WHERE UPPER(Status) IN ('CONTACTED', 'CONSULTING');
+UPDATE Leads SET Status = 'DEALT' WHERE UPPER(Status) IN ('COMPLETED', 'DEALT');
+UPDATE Leads SET Status = 'CANCELED' WHERE UPPER(Status) IN ('CANCELLED', 'CANCELED');
+
+DELETE FROM Leads WHERE ListingId NOT IN (SELECT Id FROM Listings);
+DELETE FROM Reports WHERE ListingId NOT IN (SELECT Id FROM Listings);
+
+-- 13.2 Xóa tin test E2E rác và tin hẹn giờ bị nhân bản (giữ bản mới nhất cho mỗi tiêu đề hẹn giờ)
+DELETE FROM Leads WHERE ListingId IN (SELECT Id FROM Listings WHERE Title LIKE N'%E2E Test%');
+DELETE FROM Reports WHERE ListingId IN (SELECT Id FROM Listings WHERE Title LIKE N'%E2E Test%');
+DELETE FROM Listings WHERE Title LIKE N'%E2E Test%';
+
+;WITH DupSched AS (
+    SELECT Id, ROW_NUMBER() OVER (PARTITION BY Title ORDER BY Id DESC) AS rn
+    FROM Listings
+    WHERE Title LIKE N'%(Hẹn giờ đăng)%' OR Title LIKE N'%(Đã duyệt hẹn giờ)%'
+)
+DELETE FROM Listings WHERE Id IN (SELECT Id FROM DupSched WHERE rn > 1);
+
+-- 13.3 Bổ sung các tài khoản kiểm thử còn thiếu (Hết lượt đẩy, KYC bị từ chối, 2 KYC chờ duyệt mới)
+DECLARE @SeedHash NVARCHAR(MAX) = (SELECT TOP 1 PasswordHash FROM Users WHERE Email = 'seller@batdongsan.vn');
+IF @SeedHash IS NULL SET @SeedHash = '$2a$11$W0eN5lQ.X21Q93J3A/A15O5G0o/4jN8iG1T8bX/3K7vR6nN1F7k/O';
+
+IF NOT EXISTS (SELECT 1 FROM Users WHERE Email = 'nopush@batdongsan.vn')
+    INSERT INTO Users (Email, PasswordHash, FullName, Role, IsActive, CreatedAt, RemainingPushes, CurrentPackage, Phone, PhoneVerified, KycStatus, IsVerified, IdCardNumber, WalletBalance, PromoBalance, Gender, Nationality, Location, Bio)
+    VALUES ('nopush@batdongsan.vn', @SeedHash, N'Phan Văn Hết Lượt (Chính chủ)', 'Seller', 1, GETUTCDATE(), 0, N'Thành viên thường (0 lượt)', '0933888999', 1, 'Approved', 1, '001091000090', 150000, 0, N'Nam', N'Việt Nam', N'Quận Cầu Giấy, Hà Nội', N'Chủ nhà đang có nhu cầu bán căn hộ và nhà phố chính chủ, luôn sẵn sàng tiếp khách xem trực tiếp.');
+
+IF NOT EXISTS (SELECT 1 FROM Users WHERE Email = 'kyc_rejected@batdongsan.vn')
+    INSERT INTO Users (Email, PasswordHash, FullName, Role, IsActive, CreatedAt, RemainingPushes, CurrentPackage, Phone, PhoneVerified, KycStatus, IsVerified, IdCardNumber, KycRejectReason, WalletBalance, PromoBalance, Gender, Nationality, Location)
+    VALUES ('kyc_rejected@batdongsan.vn', @SeedHash, N'Trần Văn Từ Chối KYC', 'Seller', 1, GETUTCDATE(), 0, N'Thành viên thường', '0912345999', 1, 'Rejected', 0, '001092000091', N'Ảnh chụp CCCD mặt trước bị mờ góc và lóa sáng, không đọc được số thẻ. Vui lòng chụp lại rõ nét cả 2 mặt và gửi lại hồ sơ.', 0, 0, N'Nam', N'Việt Nam', N'Quận Đống Đa, Hà Nội');
+
+IF NOT EXISTS (SELECT 1 FROM Users WHERE Email = 'kyc_pending1@batdongsan.vn')
+    INSERT INTO Users (Email, PasswordHash, FullName, Role, IsActive, CreatedAt, RemainingPushes, CurrentPackage, Phone, PhoneVerified, KycStatus, PendingRoles, IsVerified, IdCardNumber, WalletBalance, PromoBalance, Gender, Nationality, Location)
+    VALUES ('kyc_pending1@batdongsan.vn', @SeedHash, N'Nguyễn Minh Khang (Chờ duyệt KYC)', 'Buyer', 1, GETUTCDATE(), 0, N'Thành viên thường', '0918223344', 1, 'Pending', 'Seller', 0, '001096112233', 0, 0, N'Nam', N'Việt Nam', N'Quận Nam Từ Liêm, Hà Nội');
+
+IF NOT EXISTS (SELECT 1 FROM Users WHERE Email = 'kyc_pending2@batdongsan.vn')
+    INSERT INTO Users (Email, PasswordHash, FullName, Role, IsActive, CreatedAt, RemainingPushes, CurrentPackage, Phone, PhoneVerified, KycStatus, PendingRoles, IsVerified, IdCardNumber, BrokerLicenseNumber, WalletBalance, PromoBalance, Gender, Nationality, Location)
+    VALUES ('kyc_pending2@batdongsan.vn', @SeedHash, N'Lê Thảo Vy (Môi giới chờ KYC)', 'Tenant', 1, GETUTCDATE(), 0, N'Thành viên thường', '0939445566', 1, 'Pending', 'Agent', 0, '079097445566', N'BĐS-HCM-2026-089', 0, 0, N'Nữ', N'Việt Nam', N'TP. Thủ Đức, TP. Hồ Chí Minh');
+
+-- 13.4 Dọn sạch mọi số CCCD trùng lặp trên tài khoản test tự động cũ trước khi tạo Unique Index
+;WITH DupCccd AS (
+    SELECT Id, ROW_NUMBER() OVER (PARTITION BY IdCardNumber ORDER BY Id ASC) AS rn
+    FROM Users
+    WHERE IdCardNumber IS NOT NULL AND LTRIM(RTRIM(IdCardNumber)) <> ''
+)
+UPDATE Users
+SET IdCardNumber = NULL
+WHERE Id IN (SELECT Id FROM DupCccd WHERE rn > 1);
+
+-- Chuẩn hóa thông tin đầy đủ & CCCD 12 chữ số duy nhất cho các tài khoản chính
+UPDATE Users SET FullName = N'Nguyễn Văn Bán (Chính chủ)', Phone = '0912345678', PhoneVerified = 1, KycStatus = 'Approved', IsVerified = 1,
+    IdCardNumber = COALESCE(NULLIF(LTRIM(RTRIM(IdCardNumber)), ''), '001085000004'),
+    Gender = ISNULL(Gender, N'Nam'), Nationality = ISNULL(Nationality, N'Việt Nam'), Location = ISNULL(Location, N'Quận Long Biên, Hà Nội'),
+    Bio = ISNULL(Bio, N'Chính chủ giao dịch bất động sản minh bạch pháp lý, hỗ trợ xem nhà trực tiếp tất cả các ngày trong tuần.'),
+    WalletBalance = CASE WHEN WalletBalance < 500000 THEN 500000 ELSE WalletBalance END,
+    PromoBalance = CASE WHEN PromoBalance <= 0 THEN 100000 ELSE PromoBalance END,
+    RemainingPushes = CASE WHEN RemainingPushes < 10 THEN 20 ELSE RemainingPushes END
+WHERE Email = 'seller@batdongsan.vn';
+
+UPDATE Users SET FullName = N'Lê Thị Cho Thuê Nhà', Phone = '0987654321', PhoneVerified = 1, KycStatus = 'Approved', IsVerified = 1,
+    IdCardNumber = COALESCE(NULLIF(LTRIM(RTRIM(IdCardNumber)), ''), '079088000005'),
+    Gender = ISNULL(Gender, N'Nữ'), Nationality = ISNULL(Nationality, N'Việt Nam'), Location = ISNULL(Location, N'Quận Bình Thạnh, TP. Hồ Chí Minh'),
+    Bio = ISNULL(Bio, N'Chủ sở hữu hệ thống căn hộ dịch vụ, mặt bằng và kho xưởng cho thuê dài hạn, hợp đồng rõ ràng.'),
+    WalletBalance = CASE WHEN WalletBalance < 300000 THEN 350000 ELSE WalletBalance END,
+    PromoBalance = CASE WHEN PromoBalance <= 0 THEN 50000 ELSE PromoBalance END,
+    RemainingPushes = CASE WHEN RemainingPushes < 5 THEN 15 ELSE RemainingPushes END
+WHERE Email = 'landlord@batdongsan.vn';
+
+UPDATE Users SET FullName = N'Lê Hoàng Môi Giới BĐS', Phone = '0909999888', PhoneVerified = 1, KycStatus = 'Approved', IsVerified = 1,
+    IdCardNumber = COALESCE(NULLIF(LTRIM(RTRIM(IdCardNumber)), ''), '079090000006'),
+    BrokerLicenseNumber = ISNULL(BrokerLicenseNumber, N'BĐS-HCM-2024-006'),
+    TaxCode = ISNULL(TaxCode, '8345129006'), TaxType = ISNULL(TaxType, N'Cá nhân'),
+    Gender = ISNULL(Gender, N'Nam'), Nationality = ISNULL(Nationality, N'Việt Nam'), Location = ISNULL(Location, N'Quận 1, TP. Hồ Chí Minh'),
+    Bio = ISNULL(Bio, N'Chuyên viên môi giới bất động sản cao cấp khu vực TP.HCM & Hà Nội với hơn 8 năm kinh nghiệm tư vấn pháp lý.'),
+    WalletBalance = CASE WHEN WalletBalance < 500000 THEN 1200000 ELSE WalletBalance END,
+    PromoBalance = CASE WHEN PromoBalance <= 0 THEN 200000 ELSE PromoBalance END,
+    RemainingPushes = CASE WHEN RemainingPushes < 10 THEN 35 ELSE RemainingPushes END
+WHERE Email = 'agent@batdongsan.vn';
+
+UPDATE Users SET FullName = N'Vũ Đình Cường (Chủ biệt thự)', Phone = '0977888999', PhoneVerified = 1, KycStatus = 'Approved', IsVerified = 1,
+    IdCardNumber = COALESCE(NULLIF(LTRIM(RTRIM(IdCardNumber)), ''), '001082000027')
+WHERE Email = 'owner10@batdongsan.vn';
+
+UPDATE Users SET FullName = N'Phan Văn Nam (Chủ nhà)', Phone = '0966555444', PhoneVerified = 1, KycStatus = 'Approved', IsVerified = 1,
+    IdCardNumber = COALESCE(NULLIF(LTRIM(RTRIM(IdCardNumber)), ''), '001083000028')
+WHERE Email = 'weekend@batdongsan.vn';
+
+UPDATE Users SET FullName = N'Hoàng Thị Mai (Chủ căn hộ)', Phone = '0944333222', PhoneVerified = 1, KycStatus = 'Approved', IsVerified = 1,
+    IdCardNumber = COALESCE(NULLIF(LTRIM(RTRIM(IdCardNumber)), ''), '001084000029')
+WHERE Email = 'quick3@batdongsan.vn';
+
+UPDATE Users SET FullName = N'Đỗ Đức Toàn (Chính chủ)', Phone = '0933222111', PhoneVerified = 1, KycStatus = 'Approved', IsVerified = 1,
+    IdCardNumber = COALESCE(NULLIF(LTRIM(RTRIM(IdCardNumber)), ''), '001086000030')
+WHERE Email = 'single@batdongsan.vn';
+
+-- Tài khoản Người mua & Người thuê giữ sạch trạng thái Buyer / Tenant
+UPDATE Users SET FullName = N'Phạm Khách Mua', Phone = '0988111222', PhoneVerified = 1, KycStatus = 'None', PendingRoles = NULL, IsVerified = 0, IdCardNumber = NULL, RemainingPushes = 0,
+    Gender = ISNULL(Gender, N'Nam'), Nationality = ISNULL(Nationality, N'Việt Nam'), Location = ISNULL(Location, N'Quận Thanh Xuân, Hà Nội')
+WHERE Email = 'buyer@batdongsan.vn';
+
+UPDATE Users SET FullName = N'Vũ Khách Thuê Nhà', Phone = '0903222333', PhoneVerified = 1, KycStatus = 'None', PendingRoles = NULL, IsVerified = 0, IdCardNumber = NULL, RemainingPushes = 0,
+    Gender = ISNULL(Gender, N'Nam'), Nationality = ISNULL(Nationality, N'Việt Nam'), Location = ISNULL(Location, N'Quận 7, TP. Hồ Chí Minh')
+WHERE Email = 'tenant@batdongsan.vn';
+
+UPDATE Users SET FullName = N'Phan Văn Hết Lượt (Chính chủ)', RemainingPushes = 0, WalletBalance = 150000, KycStatus = 'Approved', IsVerified = 1,
+    IdCardNumber = COALESCE(NULLIF(LTRIM(RTRIM(IdCardNumber)), ''), '001091000090')
+WHERE Email = 'nopush@batdongsan.vn';
+
+-- 13.5 Tạo Filtered Unique Index đảm bảo 1 CCCD = 1 tài khoản ở tầng CSDL
+SET QUOTED_IDENTIFIER ON;
+SET ANSI_NULLS ON;
+IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'UX_Users_IdCardNumber_Active' AND object_id = OBJECT_ID('Users'))
+BEGIN
+    CREATE UNIQUE NONCLUSTERED INDEX UX_Users_IdCardNumber_Active
+    ON Users (IdCardNumber)
+    WHERE IdCardNumber IS NOT NULL AND KycStatus IN ('Approved', 'Pending');
+END
+
+-- 13.6 Đồng bộ hồ sơ KycRequests đủ cả 3 trạng thái: APPROVED, PENDING, REJECTED (không trùng CCCD)
+DELETE FROM KycRequests WHERE UserId IN (SELECT Id FROM Users WHERE Email IN ('buyer@batdongsan.vn', 'tenant@batdongsan.vn')) AND Status = 'PENDING';
+
+DECLARE @U_Seller INT = (SELECT TOP 1 Id FROM Users WHERE Email = 'seller@batdongsan.vn');
+DECLARE @U_Landlord INT = (SELECT TOP 1 Id FROM Users WHERE Email = 'landlord@batdongsan.vn');
+DECLARE @U_Agent INT = (SELECT TOP 1 Id FROM Users WHERE Email = 'agent@batdongsan.vn');
+DECLARE @U_NoPush INT = (SELECT TOP 1 Id FROM Users WHERE Email = 'nopush@batdongsan.vn');
+DECLARE @U_KycRej INT = (SELECT TOP 1 Id FROM Users WHERE Email = 'kyc_rejected@batdongsan.vn');
+DECLARE @U_KycP1 INT = (SELECT TOP 1 Id FROM Users WHERE Email = 'kyc_pending1@batdongsan.vn');
+DECLARE @U_KycP2 INT = (SELECT TOP 1 Id FROM Users WHERE Email = 'kyc_pending2@batdongsan.vn');
+
+IF @U_Seller IS NOT NULL AND NOT EXISTS (SELECT 1 FROM KycRequests WHERE UserId = @U_Seller AND Status = 'APPROVED')
+    INSERT INTO KycRequests (UserId, FullName, Phone, IdCardNumber, IdCardFront, IdCardBack, TaxCode, TaxType, RequestedRole, Status, CreatedAt, ReviewedAt)
+    VALUES (@U_Seller, N'Nguyễn Văn Bán (Chính chủ)', '0912345678', '001085000004', 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=600&q=80', 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=600&q=80', '8012345678', N'Cá nhân', 'Seller', 'APPROVED', DATEADD(DAY, -15, GETUTCDATE()), DATEADD(DAY, -14, GETUTCDATE()));
+
+IF @U_Landlord IS NOT NULL AND NOT EXISTS (SELECT 1 FROM KycRequests WHERE UserId = @U_Landlord AND Status = 'APPROVED')
+    INSERT INTO KycRequests (UserId, FullName, Phone, IdCardNumber, IdCardFront, IdCardBack, TaxCode, TaxType, RequestedRole, Status, CreatedAt, ReviewedAt)
+    VALUES (@U_Landlord, N'Lê Thị Cho Thuê Nhà', '0987654321', '079088000005', 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=600&q=80', 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=600&q=80', '8098765432', N'Cá nhân', 'Landlord', 'APPROVED', DATEADD(DAY, -14, GETUTCDATE()), DATEADD(DAY, -13, GETUTCDATE()));
+
+IF @U_Agent IS NOT NULL AND NOT EXISTS (SELECT 1 FROM KycRequests WHERE UserId = @U_Agent AND Status = 'APPROVED')
+    INSERT INTO KycRequests (UserId, FullName, Phone, IdCardNumber, IdCardFront, IdCardBack, TaxCode, TaxType, RequestedRole, BrokerLicenseNumber, BrokerLicenseImage, Status, CreatedAt, ReviewedAt)
+    VALUES (@U_Agent, N'Lê Hoàng Môi Giới BĐS', '0909999888', '079090000006', 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=600&q=80', 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=600&q=80', '8345129006', N'Cá nhân', 'Agent', N'BĐS-HCM-2024-006', 'https://images.unsplash.com/photo-1450133064473-71024230f91b?auto=format&fit=crop&w=600&q=80', 'APPROVED', DATEADD(DAY, -12, GETUTCDATE()), DATEADD(DAY, -11, GETUTCDATE()));
+
+IF @U_KycRej IS NOT NULL AND NOT EXISTS (SELECT 1 FROM KycRequests WHERE UserId = @U_KycRej AND Status = 'REJECTED')
+    INSERT INTO KycRequests (UserId, FullName, Phone, IdCardNumber, IdCardFront, IdCardBack, TaxType, RequestedRole, Status, RejectReason, CreatedAt, ReviewedAt)
+    VALUES (@U_KycRej, N'Trần Văn Từ Chối KYC', '0912345999', '001092000091', 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=600&q=80', 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=600&q=80', N'Cá nhân', 'Seller', 'REJECTED', N'Ảnh chụp CCCD mặt trước bị mờ góc và lóa sáng, không đọc được số thẻ. Vui lòng chụp lại rõ nét cả 2 mặt và gửi lại hồ sơ.', DATEADD(DAY, -3, GETUTCDATE()), DATEADD(DAY, -2, GETUTCDATE()));
+
+IF @U_KycP1 IS NOT NULL AND NOT EXISTS (SELECT 1 FROM KycRequests WHERE UserId = @U_KycP1 AND Status = 'PENDING')
+    INSERT INTO KycRequests (UserId, FullName, Phone, IdCardNumber, IdCardFront, IdCardBack, TaxCode, TaxType, RequestedRole, Status, CreatedAt)
+    VALUES (@U_KycP1, N'Nguyễn Minh Khang (Chờ duyệt KYC)', '0918223344', '001096112233', 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=600&q=80', 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=600&q=80', '8412998877', N'Cá nhân', 'Seller', 'PENDING', DATEADD(HOUR, -3, GETUTCDATE()));
+
+IF @U_KycP2 IS NOT NULL AND NOT EXISTS (SELECT 1 FROM KycRequests WHERE UserId = @U_KycP2 AND Status = 'PENDING')
+    INSERT INTO KycRequests (UserId, FullName, Phone, IdCardNumber, IdCardFront, IdCardBack, TaxCode, TaxType, RequestedRole, BrokerLicenseNumber, BrokerLicenseImage, Status, CreatedAt)
+    VALUES (@U_KycP2, N'Lê Thảo Vy (Môi giới chờ KYC)', '0939445566', '079097445566', 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=600&q=80', 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=600&q=80', '8499887766', N'Cá nhân', 'Agent', N'BĐS-HCM-2026-089', 'https://images.unsplash.com/photo-1450133064473-71024230f91b?auto=format&fit=crop&w=600&q=80', 'PENDING', DATEADD(HOUR, -1, GETUTCDATE()));
+
+-- 13.7 Bổ sung đầy đủ các trạng thái Listings còn thiếu (Sold, Rented, Closed, Rejected do vi phạm, AutoPush mẫu)
+IF @U_Seller IS NOT NULL AND NOT EXISTS (SELECT 1 FROM Listings WHERE Title = N'Bán Nhà phố liền kề Vinhomes Green Bay Mễ Trì đã chốt giao dịch')
+    INSERT INTO Listings (Title, Description, Price, Area, Bedrooms, Bathrooms, Address, City, District, Direction, Type, Status, OwnerId, CreatedAt, UpdatedAt, ImageUrls, ViewCount, IsVip, VipTier, IsVerified, PriorityTime, DisplayDays)
+    VALUES (N'Bán Nhà phố liền kề Vinhomes Green Bay Mễ Trì đã chốt giao dịch',
+            N'Nhà phố liền kề 4 tầng hoàn thiện mặt ngoài, sổ đỏ chính chủ, đã hoàn tất sang tên công chứng thành công.',
+            24500000000, 112, 4, 5, N'Số 18 Hoàng Lan, KĐT Vinhomes Green Bay', N'Hà Nội', N'Nam Từ Liêm', N'Đông Nam',
+            'Sale', 'Sold', @U_Seller, DATEADD(DAY, -25, GETUTCDATE()), DATEADD(DAY, -3, GETUTCDATE()),
+            'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80',
+            342, 1, 2, 1, DATEADD(DAY, -10, GETUTCDATE()), 30);
+
+IF @U_Agent IS NOT NULL AND NOT EXISTS (SELECT 1 FROM Listings WHERE Title = N'Bán Căn hộ 3PN Empire City Thủ Thiêm view trực diện Bitexco')
+    INSERT INTO Listings (Title, Description, Price, Area, Bedrooms, Bathrooms, Address, City, District, Direction, Type, Status, OwnerId, CreatedAt, UpdatedAt, ImageUrls, ViewCount, IsVip, VipTier, IsVerified, PriorityTime, DisplayDays)
+    VALUES (N'Bán Căn hộ 3PN Empire City Thủ Thiêm view trực diện Bitexco',
+            N'Căn góc tháp Linden 3PN full nội thất nhập khẩu, đã giao dịch chốt bán thành công qua môi giới.',
+            19800000000, 148, 3, 2, N'Khu chức năng 2B, Thủ Thiêm', N'TP. Hồ Chí Minh', N'TP. Thủ Đức', N'Tây Nam',
+            'Sale', 'Sold', @U_Agent, DATEADD(DAY, -20, GETUTCDATE()), DATEADD(DAY, -2, GETUTCDATE()),
+            'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1200&q=80',
+            289, 1, 3, 1, DATEADD(DAY, -7, GETUTCDATE()), 30);
+
+IF @U_Landlord IS NOT NULL AND NOT EXISTS (SELECT 1 FROM Listings WHERE Title = N'Cho thuê Căn hộ 2PN Masteri An Phú full nội thất cao cấp')
+    INSERT INTO Listings (Title, Description, Price, Area, Bedrooms, Bathrooms, Address, City, District, Direction, Type, Status, OwnerId, CreatedAt, UpdatedAt, ImageUrls, ViewCount, IsVip, VipTier, IsVerified, PriorityTime, DisplayDays)
+    VALUES (N'Cho thuê Căn hộ 2PN Masteri An Phú full nội thất cao cấp',
+            N'Căn hộ tầng 22 đầy đủ nội thất mới tinh, đã ký hợp đồng thuê dài hạn 2 năm thành công.',
+            18500000, 72, 2, 2, N'179 Xa Lộ Hà Nội, Phường Thảo Điền', N'TP. Hồ Chí Minh', N'TP. Thủ Đức', N'Đông',
+            'Rent', 'Rented', @U_Landlord, DATEADD(DAY, -18, GETUTCDATE()), DATEADD(DAY, -4, GETUTCDATE()),
+            'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1200&q=80',
+            196, 1, 1, 1, DATEADD(DAY, -9, GETUTCDATE()), 30);
+
+IF @U_Landlord IS NOT NULL AND NOT EXISTS (SELECT 1 FROM Listings WHERE Title = N'Cho thuê Nhà phố liền kề Vinhomes Green Bay Mễ Trì làm văn phòng')
+    INSERT INTO Listings (Title, Description, Price, Area, Bedrooms, Bathrooms, Address, City, District, Direction, Type, Status, OwnerId, CreatedAt, UpdatedAt, ImageUrls, ViewCount, IsVip, VipTier, IsVerified, DisplayDays, RejectReason)
+    VALUES (N'Cho thuê Nhà phố liền kề Vinhomes Green Bay Mễ Trì làm văn phòng',
+            N'Cho thuê nguyên căn 4 tầng làm trụ sở công ty hoặc showroom.',
+            45000000, 112, 4, 5, N'Số 18 Hoàng Lan, KĐT Vinhomes Green Bay', N'Hà Nội', N'Nam Từ Liêm', N'Đông Nam',
+            'Rent', 'Closed', @U_Landlord, DATEADD(DAY, -22, GETUTCDATE()), DATEADD(DAY, -3, GETUTCDATE()),
+            'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80',
+            114, 0, 0, 1, 30, N'Hệ thống tự động đóng tin cho thuê (Closed) do bất động sản đã chốt bán thành công.');
+
+-- Tin bị gỡ do báo cáo vi phạm (để demo thông báo báo cáo vi phạm gửi về cho Người bán)
+IF @U_Seller IS NOT NULL AND NOT EXISTS (SELECT 1 FROM Listings WHERE Title = N'Bán Căn hộ 2PN giá cắt lỗ sốc 1.2 tỷ trung tâm Quận 1 (Tin bị gỡ vi phạm)')
+BEGIN
+    INSERT INTO Listings (Title, Description, Price, Area, Bedrooms, Bathrooms, Address, City, District, Direction, Type, Status, OwnerId, CreatedAt, UpdatedAt, ImageUrls, ViewCount, IsVip, VipTier, IsVerified, DisplayDays, RejectReason)
+    VALUES (N'Bán Căn hộ 2PN giá cắt lỗ sốc 1.2 tỷ trung tâm Quận 1 (Tin bị gỡ vi phạm)',
+            N'Căn hộ trung tâm Quận 1 cần bán gấp trong tuần, liên hệ để biết giá thực tế.',
+            1200000000, 68, 2, 2, N'45 Lê Lợi, Phường Bến Nghé', N'TP. Hồ Chí Minh', N'Quận 1', N'Nam',
+            'Sale', 'Rejected', @U_Seller, DATEADD(DAY, -5, GETUTCDATE()), DATEADD(DAY, -1, GETUTCDATE()),
+            'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1200&q=80',
+            74, 0, 0, 0, 15, N'Tin bị gỡ do báo cáo vi phạm (Sai lệch giá bán thực tế) — Ghi chú QTV: Giá niêm yết 1.2 tỷ sai lệch nghiêm trọng so với giá báo khi liên hệ (7.5 tỷ). Vui lòng chỉnh sửa đúng giá thực tế trước khi gửi duyệt lại.');
+
+    DECLARE @ViolListingId INT = SCOPE_IDENTITY();
+    INSERT INTO Reports (ListingId, Reason, Details, ReporterName, ReporterPhone, Status, CreatedAt)
+    VALUES (@ViolListingId, N'Sai lệch giá bán thực tế', N'Tin đăng ghi 1.2 tỷ nhưng khi gọi hỏi thì báo 7.5 tỷ, cố tình câu view sai sự thật.', N'Nguyễn Quốc Bảo', '0905123789', 'Resolved', DATEADD(DAY, -2, GETUTCDATE()));
+END
+
+-- Tin của tài khoản nopush@batdongsan.vn (để test đẩy tin khi hết lượt -> trừ 15.000đ Ví)
+IF @U_NoPush IS NOT NULL AND NOT EXISTS (SELECT 1 FROM Listings WHERE OwnerId = @U_NoPush)
+    INSERT INTO Listings (Title, Description, Price, Area, Bedrooms, Bathrooms, Address, City, District, Direction, Type, Status, OwnerId, CreatedAt, UpdatedAt, ImageUrls, ViewCount, IsVip, VipTier, IsVerified, PriorityTime, DisplayDays)
+    VALUES (N'Bán Căn hộ 2PN Vinhomes Skylake Phạm Hùng view hồ điều hòa chính chủ',
+            N'Căn hộ tầng trung tòa S2 ban công Đông Nam thoáng mát, đầy đủ nội thất cao cấp, sổ hồng chính chủ sẵn sàng giao dịch.',
+            6850000000, 76, 2, 2, N'Đường Phạm Hùng, Phường Mỹ Đình 1', N'Hà Nội', N'Nam Từ Liêm', N'Đông Nam',
+            'Sale', 'Approved', @U_NoPush, DATEADD(DAY, -4, GETUTCDATE()), GETUTCDATE(),
+            'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=80',
+            83, 0, 0, 1, DATEADD(DAY, -4, GETUTCDATE()), 30);
+
+-- Bật sẵn 1 tin mẫu có AutoPushEnabled = 1 cho seller@batdongsan.vn để dễ kiểm tra cơ chế đẩy tin tự động
+UPDATE TOP (1) Listings
+SET AutoPushEnabled = 1, AutoPushTimes = '08:30,19:30', AutoPushPerDay = 2, AutoPushUseWallet = 1
+WHERE OwnerId = @U_Seller AND Status = 'Approved' AND AutoPushEnabled = 0;
+
+-- Bảo đảm bảng Leads có đủ cả 6 trạng thái (NEW, CONSULTING, VIEWING, NEGOTIATING, DEALT, CANCELED)
+DECLARE @AnySaleId INT = (SELECT TOP 1 Id FROM Listings WHERE Status = 'Approved' AND Type = 'Sale' ORDER BY Id ASC);
+DECLARE @AnySaleOwner INT = (SELECT TOP 1 OwnerId FROM Listings WHERE Id = @AnySaleId);
+IF @AnySaleId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM Leads WHERE Status = 'CANCELED')
+    INSERT INTO Leads (ListingId, OwnerId, CustomerName, CustomerPhone, CustomerEmail, Notes, Status, ResponseMessage, RespondedAt, CreatedAt)
+    VALUES (@AnySaleId, @AnySaleOwner, N'Ngô Bảo Châu', '0923456789', 'chau.ngo@hcmut.edu.vn', N'Tôi quan tâm căn này, có bớt thêm chi phí sang tên không?', 'CANCELED', N'Khách đã đổi kế hoạch chuyển sang khu vực khác.', DATEADD(DAY, -2, GETUTCDATE()), DATEADD(DAY, -3, GETUTCDATE()));
+
+IF @AnySaleId IS NOT NULL AND NOT EXISTS (SELECT 1 FROM Leads WHERE Status = 'NEGOTIATING')
+    INSERT INTO Leads (ListingId, OwnerId, CustomerName, CustomerPhone, CustomerEmail, Notes, Status, ResponseMessage, RespondedAt, CreatedAt)
+    VALUES (@AnySaleId, @AnySaleOwner, N'Đức Anh', '0911456789', 'ducanh88@gmail.com', N'Gia đình đã xem thực tế rất ưng ý, muốn thương lượng giá chốt cọc trong tuần.', 'NEGOTIATING', N'Chủ nhà sẵn sàng gia lộc và hỗ trợ thủ tục công chứng sang tên.', DATEADD(HOUR, -5, GETUTCDATE()), DATEADD(DAY, -1, GETUTCDATE()));
+
+PRINT N'>>> PHẦN 13: ĐÃ CHUẨN HÓA TOÀN BỘ CSDL, TẠO INDEX 1 CCCD = 1 TÀI KHOẢN & BỔ SUNG ĐỦ DỮ LIỆU!';
 GO

@@ -384,14 +384,30 @@ static async Task EnsureDatabaseSchemaUpdatedAsync(AppDbContext db)
         END
 
         -- 3. BẢNG LEADS
-        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Leads') AND name = 'ViewingDate')
-            ALTER TABLE Leads ADD ViewingDate DATETIME2 NULL;
-
-        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Leads') AND name = 'ResponseNotes')
-            ALTER TABLE Leads ADD ResponseNotes NVARCHAR(MAX) NULL;
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Leads') AND name = 'ResponseMessage')
+            ALTER TABLE Leads ADD ResponseMessage NVARCHAR(500) NULL;
 
         IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Leads') AND name = 'RespondedAt')
             ALTER TABLE Leads ADD RespondedAt DATETIME2 NULL;
+
+        -- 4. RÀNG BUỘC 1 CCCD = 1 TÀI KHOẢN DUY NHẤT (Filtered Unique Index cho hồ sơ Approved/Pending)
+        SET QUOTED_IDENTIFIER ON;
+        SET ANSI_NULLS ON;
+        IF NOT EXISTS (SELECT * FROM sys.indexes WHERE name = 'UX_Users_IdCardNumber_Active' AND object_id = OBJECT_ID('Users'))
+        BEGIN
+            IF NOT EXISTS (
+                SELECT IdCardNumber
+                FROM Users
+                WHERE IdCardNumber IS NOT NULL AND LTRIM(RTRIM(IdCardNumber)) <> '' AND KycStatus IN ('Approved', 'Pending')
+                GROUP BY IdCardNumber
+                HAVING COUNT(*) > 1
+            )
+            BEGIN
+                CREATE UNIQUE NONCLUSTERED INDEX UX_Users_IdCardNumber_Active
+                ON Users (IdCardNumber)
+                WHERE IdCardNumber IS NOT NULL AND KycStatus IN ('Approved', 'Pending');
+            END
+        END
     ";
 
     try
@@ -514,7 +530,7 @@ public class AutoPushBackgroundService : BackgroundService
         foreach (var listing in candidates)
         {
             var owner = listing.Owner;
-            if (owner == null) continue;
+            if (owner == null || !owner.IsActive) continue;
 
             if (!listing.AutoPushDate.HasValue || listing.AutoPushDate.Value.Date != nowLocal.Date)
             {

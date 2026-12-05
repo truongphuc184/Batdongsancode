@@ -36,6 +36,11 @@ public class LeadsController : ControllerBase
         public string? ResponseMessage { get; set; }
     }
 
+    public class CustomerReplyLeadDto
+    {
+        public string? Message { get; set; }
+    }
+
     // 1. Khách hàng gửi yêu cầu tư vấn / Đặt lịch xem BĐS
     [HttpPost]
     public async Task<IActionResult> CreateLead([FromBody] CreateLeadDto dto)
@@ -49,21 +54,58 @@ public class LeadsController : ControllerBase
 
         // Chặn không cho chủ tin (OwnerId) tự gửi yêu cầu tư vấn/đặt lịch vào chính tin đăng của mình
         var subClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value ?? User.FindFirst("sub")?.Value;
-        if (int.TryParse(subClaim, out var callerUserId) && listing.OwnerId == callerUserId)
+        User? callerUser = null;
+        if (int.TryParse(subClaim, out var callerUserId))
         {
-            return BadRequest(new { message = "Bạn là người đăng tin bất động sản này, không thể tự gửi yêu cầu tư vấn cho chính mình!" });
+            if (listing.OwnerId == callerUserId)
+            {
+                return BadRequest(new { message = "Bạn là người đăng tin bất động sản này, không thể tự gửi yêu cầu tư vấn cho chính mình!" });
+            }
+            callerUser = await _context.Users.FindAsync(callerUserId);
         }
 
-        // Chặn không cho tài khoản có vai trò khác Người mua (Buyer) hoặc Người thuê (Tenant) gửi yêu cầu (Seller, Landlord, Agent, Broker, Admin)
+        // Phân tách chặt chẽ nghiệp vụ mua/thuê theo loại tin đăng:
+        // - Tin Bán (Sale) chỉ cho phép Người mua (Buyer) gửi yêu cầu
+        // - Tin Cho thuê (Rent) chỉ cho phép Người thuê (Tenant) gửi yêu cầu
         var roleClaim = User.FindFirst(ClaimTypes.Role)?.Value ?? User.FindFirst("role")?.Value;
-        if (!string.IsNullOrWhiteSpace(roleClaim))
+        if (callerUser != null || !string.IsNullOrWhiteSpace(roleClaim))
         {
-            var r = roleClaim.ToLower();
-            bool isAdmin = r.Contains("admin");
-            bool isBuyerOrTenant = !isAdmin && (r.Contains("buyer") || r.Contains("tenant"));
-            if (!isBuyerOrTenant)
+            bool isAdmin;
+            bool hasBuyer;
+            bool hasTenant;
+            if (callerUser != null)
             {
-                return StatusCode(403, new { message = "Chức năng đăng ký xem nhà và nhận tư vấn chỉ áp dụng cho tài khoản Người mua (Buyer) hoặc Người thuê (Tenant)!" });
+                isAdmin = callerUser.Role.HasFlag(Role.Admin);
+                hasBuyer = !isAdmin && callerUser.Role.HasFlag(Role.Buyer);
+                hasTenant = !isAdmin && callerUser.Role.HasFlag(Role.Tenant);
+            }
+            else
+            {
+                var r = roleClaim!.ToLower();
+                isAdmin = r.Contains("admin");
+                hasBuyer = !isAdmin && r.Contains("buyer");
+                hasTenant = !isAdmin && r.Contains("tenant");
+            }
+
+            if (isAdmin)
+            {
+                return StatusCode(403, new { message = "Tài khoản Quản trị viên (Admin) không sử dụng chức năng đăng ký xem nhà và nhận tư vấn!" });
+            }
+
+            if (listing.Type == PropertyType.Sale && !hasBuyer)
+            {
+                var msg = hasTenant
+                    ? "Tin này là bất động sản Bán. Tài khoản Người thuê (Tenant) chỉ được gửi yêu cầu đối với tin Cho thuê, không thể gửi yêu cầu mua bất động sản!"
+                    : "Chức năng đăng ký xem nhà và tư vấn mua BĐS chỉ áp dụng cho tài khoản Người mua (Buyer)!";
+                return StatusCode(403, new { message = msg });
+            }
+
+            if (listing.Type == PropertyType.Rent && !hasTenant)
+            {
+                var msg = hasBuyer
+                    ? "Tin này là bất động sản Cho thuê. Tài khoản Người mua (Buyer) chỉ được gửi yêu cầu đối với tin Bán, không thể gửi yêu cầu thuê bất động sản!"
+                    : "Chức năng đăng ký xem phòng/nhà và tư vấn thuê BĐS chỉ áp dụng cho tài khoản Người thuê (Tenant)!";
+                return StatusCode(403, new { message = msg });
             }
         }
 
@@ -198,11 +240,24 @@ public class LeadsController : ControllerBase
             return Unauthorized(new { message = "Không tìm thấy thông tin tài khoản người dùng" });
 
         var userEmail = (user.Email ?? string.Empty).Trim().ToLower();
+        bool hasBuyer = user.Role.HasFlag(Role.Buyer);
+        bool hasTenant = user.Role.HasFlag(Role.Tenant);
 
-        var requestsRaw = await _context.Leads
+        var sentQuery = _context.Leads
             .Include(ld => ld.Listing)
             .Include(ld => ld.Owner)
-            .Where(ld => ld.CustomerEmail != null && ld.CustomerEmail.ToLower() == userEmail)
+            .Where(ld => ld.CustomerEmail != null && ld.CustomerEmail.ToLower() == userEmail);
+
+        if (hasTenant && !hasBuyer)
+        {
+            sentQuery = sentQuery.Where(ld => ld.Listing != null && ld.Listing.Type == PropertyType.Rent);
+        }
+        else if (hasBuyer && !hasTenant)
+        {
+            sentQuery = sentQuery.Where(ld => ld.Listing != null && ld.Listing.Type == PropertyType.Sale);
+        }
+
+        var requestsRaw = await sentQuery
             .OrderByDescending(ld => ld.CreatedAt)
             .Select(ld => new
             {
@@ -221,6 +276,7 @@ public class LeadsController : ControllerBase
                 OwnerRole = ld.Owner != null ? ld.Owner.Role : (Role?)null,
                 OwnerName = ld.Owner != null ? ld.Owner.FullName : "Người đăng tin",
                 OwnerEmail = ld.Owner != null ? ld.Owner.Email : "",
+                OwnerPhone = ld.Owner != null ? ld.Owner.Phone : "",
                 ld.CustomerName,
                 ld.CustomerPhone,
                 ld.CustomerEmail,
@@ -246,6 +302,7 @@ public class LeadsController : ControllerBase
             OwnerId = (r.OwnerRole.HasValue && !r.OwnerRole.Value.HasFlag(Role.Admin)) ? r.RawOwnerId : (int?)null,
             r.OwnerName,
             r.OwnerEmail,
+            r.OwnerPhone,
             r.CustomerName,
             r.CustomerPhone,
             r.CustomerEmail,
@@ -296,6 +353,74 @@ public class LeadsController : ControllerBase
             message = "Đã cập nhật trạng thái và phản hồi khách hàng thành công!", 
             newStatus = lead.Status.ToString(),
             responseMessage = lead.ResponseMessage
+        });
+    }
+
+    // 5. Khách hàng (Người mua / Người thuê) phản hồi lại Người bán / Cho thuê (lưu nối tiếp trong Leads.Notes, không đổi lược đồ CSDL)
+    [Authorize]
+    [HttpPut("{id}/customer-reply")]
+    public async Task<IActionResult> CustomerReply(int id, [FromBody] CustomerReplyLeadDto dto)
+    {
+        var userIdStr = User.FindFirst("sub")?.Value
+                     ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userIdStr) || !int.TryParse(userIdStr, out var userId))
+            return Unauthorized(new { message = "Không xác định được danh tính" });
+
+        var user = await _context.Users.FindAsync(userId);
+        if (user == null)
+            return Unauthorized(new { message = "Không tìm thấy thông tin tài khoản người dùng" });
+
+        var lead = await _context.Leads.FindAsync(id);
+        if (lead == null)
+            return NotFound(new { message = "Không tìm thấy yêu cầu liên hệ" });
+
+        var userEmail = (user.Email ?? string.Empty).Trim().ToLower();
+        var leadEmail = (lead.CustomerEmail ?? string.Empty).Trim().ToLower();
+        if (string.IsNullOrEmpty(userEmail) || leadEmail != userEmail)
+            return Forbid();
+
+        if (lead.Status == LeadStatus.CANCELED || lead.Status == LeadStatus.DEALT)
+            return BadRequest(new { message = "Yêu cầu này đã kết thúc hoặc đã hủy, không thể gửi thêm phản hồi." });
+
+        var rawMsg = (dto?.Message ?? string.Empty).Replace("\r\n", " ").Replace("\n", " ").Trim();
+        if (string.IsNullOrWhiteSpace(rawMsg))
+            return BadRequest(new { message = "Vui lòng nhập nội dung phản hồi." });
+
+        var vnTime = DateTime.UtcNow.AddHours(7).ToString("HH:mm dd/MM");
+        var entry = $"[Phản hồi {vnTime}]: {rawMsg}";
+        var existing = (lead.Notes ?? string.Empty).Trim();
+        var combined = string.IsNullOrEmpty(existing) ? entry : $"{existing}\n{entry}";
+
+        // Giữ dữ liệu luôn nằm trong giới hạn NVARCHAR(500) của cột Leads.Notes
+        if (combined.Length > 500)
+        {
+            if (entry.Length >= 500)
+            {
+                combined = entry.Substring(0, 500);
+            }
+            else
+            {
+                var lines = combined.Split('\n');
+                var kept = new System.Collections.Generic.List<string>();
+                int totalLen = 0;
+                for (int i = lines.Length - 1; i >= 0; i--)
+                {
+                    int addLen = lines[i].Length + (kept.Count > 0 ? 1 : 0);
+                    if (totalLen + addLen > 500) break;
+                    kept.Insert(0, lines[i]);
+                    totalLen += addLen;
+                }
+                combined = kept.Count > 0 ? string.Join("\n", kept) : entry;
+            }
+        }
+
+        lead.Notes = combined;
+        await _context.SaveChangesAsync();
+
+        return Ok(new
+        {
+            message = "Đã gửi phản hồi tới người bán thành công!",
+            notes = lead.Notes
         });
     }
 }

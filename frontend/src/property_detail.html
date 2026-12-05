@@ -12,6 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@400,0" rel="stylesheet"/>
   <style>html{scroll-behavior:smooth;}body{font-family:'Be Vietnam Pro','Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;}</style>
+  <script src="js/ui_helpers.js?v=20261205"></script>
 </head>
 <body class="bg-gray-100 min-h-screen pb-24 text-gray-800">
   <!-- Header -->
@@ -138,9 +139,28 @@
           const canEdit = isOwner && !currentUserRole.includes('Admin');
           const canDelete = currentUserId && (isOwner || currentUserRole.includes('Admin'));
 
-          // Nghiệp vụ đăng ký xem nhà & nhận tư vấn: CHỈ dành cho Người mua (Buyer) hoặc Người thuê (Tenant)
+          // Nghiệp vụ đăng ký xem nhà & nhận tư vấn:
+          // - Tin Bán (Sale): CHỈ dành cho Người mua (Buyer)
+          // - Tin Cho thuê (Rent): CHỈ dành cho Người thuê (Tenant)
+          const isRentListing = (l.type === 'Rent' || l.type === 1);
+          const isSaleListing = !isRentListing;
           const lowerRole = (currentUserRole || '').toLowerCase();
-          const isBuyerOrTenant = lowerRole.includes('buyer') || lowerRole.includes('tenant');
+          const isAdminRole = lowerRole.includes('admin');
+          const isBuyerRole = !isAdminRole && lowerRole.includes('buyer');
+          const isTenantRole = !isAdminRole && lowerRole.includes('tenant');
+          const canSubmitLeadForListing = isSaleListing ? isBuyerRole : isTenantRole;
+          const leadBlockedTitle = (isSaleListing && isTenantRole)
+            ? 'Tin Nhà đất Bán chỉ dành cho Người mua (Buyer)'
+            : (isRentListing && isBuyerRole)
+              ? 'Tin Nhà đất Cho thuê chỉ dành cho Người thuê (Tenant)'
+              : (isSaleListing
+                ? 'Đăng ký xem nhà & tư vấn mua chỉ dành cho Người mua (Buyer)'
+                : 'Đăng ký xem nhà & tư vấn thuê chỉ dành cho Người thuê (Tenant)');
+          const leadBlockedMessage = (isSaleListing && isTenantRole)
+            ? `Tài khoản của bạn hiện đang ở vai trò <strong>Người thuê (Tenant)</strong> nên chỉ có thể gửi yêu cầu xem & tư vấn đối với <strong>tin Cho thuê</strong>, không thể mua bất động sản.`
+            : (isRentListing && isBuyerRole)
+              ? `Tài khoản của bạn hiện đang ở vai trò <strong>Người mua (Buyer)</strong> nên chỉ có thể gửi yêu cầu xem & tư vấn đối với <strong>tin Bán</strong>, không thể thuê bất động sản.`
+              : `Tài khoản của bạn hiện đang ở vai trò <strong>${(currentUserRole || '').split(',').map(r => ({ Buyer: 'Người mua', Tenant: 'Người thuê', Seller: 'Người bán (Chủ nhà)', Landlord: 'Người cho thuê', Agent: 'Môi giới BĐS', Broker: 'Môi giới BĐS', Admin: 'Quản trị viên' }[r.trim()] || r.trim())).filter(Boolean).join(' & ') || 'Người đăng tin'}</strong> (${currentUserRole}). Biểu mẫu này chỉ áp dụng cho tài khoản có vai trò <strong>${isSaleListing ? 'Người mua (Buyer)' : 'Người thuê (Tenant)'}</strong>.`;
           const roleMap = {
             Buyer: 'Người mua',
             Tenant: 'Người thuê',
@@ -263,7 +283,7 @@
                               ${vipBadge}
                             </div>
                             <div class="text-xs text-gray-500 mt-0.5 flex items-center gap-2">
-                              ${o.ownerPhone ? `<span>📞 ${o.ownerPhone}</span> • ` : ''}
+                              ${o.ownerPhone ? `<a href="tel:${o.ownerPhone}" data-call-name="${(o.ownerName || 'Người đăng tin').replace(/"/g, '&quot;')}" class="text-indigo-600 font-semibold hover:underline">📞 ${o.ownerPhone}</a> • ` : ''}
                               <span>Mã tin: #BDS-${o.id}</span>
                             </div>
                           </div>
@@ -282,10 +302,12 @@
                               class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold transition-colors inline-flex items-center gap-1 shadow-xs">
                               <span class="material-symbols-outlined text-sm">visibility</span> Xem tin này
                             </a>
+                            ${(isGuest || canSubmitLeadForListing) && !isOwner && l.status !== 'Sold' && l.status !== 'Rented' && l.status !== 'Closed' ? `
                             <button type="button" onclick="contactOtherProvider(${o.id}, '${(o.ownerName || '').replace(/'/g, "\\'")}', '${o.ownerRole || ''}')"
                               class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all inline-flex items-center gap-1 shadow-sm cursor-pointer">
                               <span class="material-symbols-outlined text-sm">chat</span> Liên hệ
                             </button>
+                            ` : ''}
                           </div>
                         </div>
                       </div>
@@ -508,7 +530,7 @@
                         }">
                           ${(l.ownerRole === 'Agent' || l.ownerRole === 'Broker') ? '💼 Môi giới' : '🏡 Chính chủ'}
                         </span>
-                        ${l.ownerPhone ? `<a href="tel:${l.ownerPhone}" class="text-[11px] font-semibold text-indigo-600 hover:underline">📞 ${l.ownerPhone}</a>` : ''}
+                        ${l.ownerPhone ? `<a href="tel:${l.ownerPhone}" data-call-name="${(l.ownerName || 'Người đăng tin').replace(/"/g, '&quot;')}" class="text-[11px] font-semibold text-indigo-600 hover:underline">📞 ${l.ownerPhone}</a>` : ''}
                       </div>
                     </div>
                     <div class="bg-gray-50 rounded-xl p-3 border"><span class="text-gray-400">Ngày đăng:</span><br><strong class="text-gray-800 text-sm">${new Date(l.createdAt).toLocaleDateString('vi-VN')}</strong></div>
@@ -593,26 +615,28 @@
                     <span class="material-symbols-outlined text-sm">search</span> Tìm kiếm bất động sản khác
                   </a>
                 </div>
-                ` : (!isGuest && !isBuyerOrTenant) ? `
+                ` : (!isGuest && !canSubmitLeadForListing) ? `
                 <div id="leadSection" class="mt-8 bg-amber-50/90 p-6 rounded-2xl border border-amber-200">
                   <div class="flex items-center gap-2 mb-2">
                     <span class="material-symbols-outlined text-amber-600">info</span>
-                    <h3 class="text-base font-extrabold text-amber-950">Đăng ký xem nhà chỉ dành cho Người mua & Người thuê</h3>
+                    <h3 class="text-base font-extrabold text-amber-950">${leadBlockedTitle}</h3>
                   </div>
                   <p class="text-xs text-amber-800 mb-4 leading-relaxed">
-                    Tài khoản của bạn hiện đang ở vai trò <strong>${roleDisplayTitle}</strong> (${currentUserRole}). Biểu mẫu đăng ký xem nhà và nhận tư vấn trực tiếp chỉ áp dụng cho tài khoản có vai trò <strong>Người mua (Buyer)</strong> hoặc <strong>Người thuê (Tenant)</strong>.
+                    ${leadBlockedMessage}
                   </p>
+                  ${!isAdminRole ? `
                   <div class="flex items-center gap-3 flex-wrap">
                     <a href="user_profile.html" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-bold text-xs shadow-sm flex items-center gap-1.5 transition-all">
                       <span class="material-symbols-outlined text-sm">manage_accounts</span> Chuyển đổi vai trò trong Hồ sơ
                     </a>
                   </div>
+                  ` : ''}
                 </div>
                 ` : `
                 <div id="leadSection" class="mt-8 bg-gradient-to-br from-indigo-50/70 to-blue-50/70 p-6 rounded-2xl border border-indigo-100">
                   <div class="flex items-center gap-2 mb-2">
                     <span class="material-symbols-outlined text-indigo-600">contact_mail</span>
-                    <h3 id="leadFormTitle" class="text-base font-extrabold text-indigo-950">Đăng ký xem nhà & Nhận tư vấn trực tiếp</h3>
+                    <h3 id="leadFormTitle" class="text-base font-extrabold text-indigo-950">${isRentListing ? 'Đăng ký xem phòng/nhà & Nhận tư vấn thuê' : 'Đăng ký xem nhà & Nhận tư vấn mua trực tiếp'}</h3>
                   </div>
                   <p id="leadFormSubtitle" class="text-xs text-gray-600 mb-4">Để lại thông tin để chủ bất động sản hoặc môi giới liên hệ lại và đặt lịch hẹn xem thực tế.</p>
                   
@@ -852,20 +876,38 @@
     }
 
     async function deleteListing(listingId) {
-      if (!confirm('Bạn có chắc chắn muốn xóa tin đăng này không?')) return;
+      const reason = await openReasonActionModal({
+        title: `Xóa tin đăng #BDS-${listingId}`,
+        subtitle: 'Thao tác này sẽ xóa tin đăng khỏi hệ thống. Vui lòng nhập lý do xóa tin.',
+        label: 'Lý do xóa tin đăng',
+        placeholder: 'VD: Bất động sản đã giao dịch xong hoặc không còn nhu cầu đăng...',
+        presets: [
+          'Đã bán / cho thuê xong',
+          'Không còn nhu cầu giao dịch',
+          'Thông tin tin đăng đã cũ, muốn đăng lại tin mới',
+          'Tin đăng nhầm thông tin'
+        ],
+        required: true,
+        tone: 'red',
+        icon: 'delete_forever',
+        okText: 'OK - Xác nhận xóa'
+      });
+      if (!reason) return;
       try {
         const res = await fetch('/api/listings/' + listingId, {
           method: 'DELETE',
-          headers: { 'Authorization': 'Bearer ' + token }
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+          body: JSON.stringify({ reason: reason })
         });
+        const data = await res.json().catch(() => ({}));
         if (res.ok) {
-          alert('Đã xóa tin đăng thành công!');
-          window.location.href = 'home_property_search.html';
+          showUiToast(data.message || 'Đã xóa tin đăng thành công!', 'success');
+          setTimeout(() => { window.location.href = 'home_property_search.html'; }, 700);
         } else {
-          alert('Không thể xóa tin đăng');
+          showUiToast(data.message || 'Không thể xóa tin đăng', 'error');
         }
       } catch (err) {
-        alert('Lỗi khi xóa tin');
+        showUiToast('Lỗi khi xóa tin', 'error');
       }
     }
 
@@ -1144,8 +1186,24 @@
       }
       if (myRole) {
         const r = myRole.toLowerCase();
-        if (!r.includes('buyer') && !r.includes('tenant')) {
-          alert('⚠️ Tài khoản của bạn hiện có vai trò: ' + myRole + '.\nChức năng Đăng ký xem nhà & Nhận tư vấn trực tiếp chỉ áp dụng cho tài khoản Người mua (Buyer) hoặc Người thuê (Tenant)!');
+        const isAdmin = r.includes('admin');
+        const hasBuyer = !isAdmin && r.includes('buyer');
+        const hasTenant = !isAdmin && r.includes('tenant');
+        const isRent = window.currentListing && (window.currentListing.type === 'Rent' || window.currentListing.type === 1);
+        if (isAdmin) {
+          alert('⚠️ Tài khoản Quản trị viên (Admin) không sử dụng chức năng đăng ký xem nhà & tư vấn!');
+          return;
+        }
+        if (isRent && !hasTenant) {
+          alert(hasBuyer
+            ? '⚠️ Tin này là bất động sản Cho thuê. Tài khoản Người mua (Buyer) chỉ được gửi yêu cầu với tin Bán, không thể thuê bất động sản!'
+            : '⚠️ Chức năng đăng ký xem phòng/nhà & tư vấn thuê chỉ áp dụng cho tài khoản Người thuê (Tenant)!');
+          return;
+        }
+        if (!isRent && !hasBuyer) {
+          alert(hasTenant
+            ? '⚠️ Tin này là bất động sản Bán. Tài khoản Người thuê (Tenant) chỉ được gửi yêu cầu với tin Cho thuê, không thể mua bất động sản!'
+            : '⚠️ Chức năng đăng ký xem nhà & tư vấn mua chỉ áp dụng cho tài khoản Người mua (Buyer)!');
           return;
         }
       }
@@ -1203,10 +1261,11 @@
 
     function handleLogoutForLead() {
       localStorage.removeItem('token');
+      localStorage.removeItem('accessToken');
       localStorage.removeItem('token_timestamp');
       localStorage.removeItem('userRole');
       localStorage.removeItem('user_role');
-      window.location.href = 'Login.html';
+      window.location.href = 'signin.html';
     }
 
     // 3. Báo cáo vi phạm (Report Listing)

@@ -198,7 +198,7 @@ public class ListingsController : ControllerBase
             query = query.Where(l => l.Type == type.Value);
 
         if (isVip.HasValue && isVip.Value)
-            query = query.Where(l => l.IsVip == true);
+            query = query.Where(l => l.IsVip == true || l.VipTier > 0);
 
         if (minPrice.HasValue && minPrice.Value > 0)
             query = query.Where(l => l.Price >= minPrice.Value);
@@ -490,11 +490,26 @@ public class ListingsController : ControllerBase
             .GroupBy(l => l.PropertyFingerprint!)
             .ToDictionary(g => g.Key, g => g.ToList());
 
+        // Lấy thống kê báo cáo vi phạm cho các tin của người đăng (không lộ thông tin người tố cáo)
+        var myListingIds = listings.Select(l => l.Id).ToList();
+        var reportsByListing = myListingIds.Count == 0
+            ? new Dictionary<int, List<Report>>()
+            : (await _context.Reports.AsNoTracking()
+                .Where(r => myListingIds.Contains(r.ListingId) && (r.Status == "Pending" || r.Status == "Resolved"))
+                .OrderByDescending(r => r.CreatedAt)
+                .ToListAsync())
+                .GroupBy(r => r.ListingId)
+                .ToDictionary(g => g.Key, g => g.ToList());
+
         var result = listings.Select(l =>
         {
             var counterpart = (!string.IsNullOrWhiteSpace(l.PropertyFingerprint) && fpGroups.TryGetValue(l.PropertyFingerprint, out var groupItems))
                 ? groupItems.FirstOrDefault(x => x.Id != l.Id && x.Type != l.Type && (x.Status == ListingStatus.Approved || x.Status == ListingStatus.Pending))
                 : null;
+            reportsByListing.TryGetValue(l.Id, out var lReports);
+            var pendingRepCount = lReports?.Count(r => r.Status == "Pending") ?? 0;
+            var resolvedRepCount = lReports?.Count(r => r.Status == "Resolved") ?? 0;
+            var latestRep = lReports?.FirstOrDefault();
 
             return new
             {
@@ -523,6 +538,12 @@ public class ListingsController : ControllerBase
                 l.LastAutoPushedAt,
                 l.AutoPushCountToday,
                 RejectReason = l.RejectReason ?? "",
+                PendingReportCount = pendingRepCount,
+                ResolvedReportCount = resolvedRepCount,
+                LatestReportReason = latestRep?.Reason,
+                LatestReportDetails = latestRep?.Details,
+                LatestReportStatus = latestRep?.Status,
+                LatestReportAt = latestRep?.CreatedAt,
                 Type = l.Type.ToString(),
                 Status = l.Status.ToString(),
                 l.OwnerId,
@@ -804,9 +825,21 @@ public class ListingsController : ControllerBase
             return Ok(new { message = "Đã tắt chế độ đẩy tin tự động.", autoPushEnabled = false });
         }
 
+        if (listing.Status == ListingStatus.Rejected || listing.Status == ListingStatus.Sold || listing.Status == ListingStatus.Rented || listing.Status == ListingStatus.Closed)
+        {
+            return BadRequest(new { message = "Tin đăng đã bị từ chối hoặc đã chốt giao dịch, không thể bật lịch đẩy tin tự động!" });
+        }
+
         var validSlots = (req.Times ?? "")
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .Where(s => TimeSpan.TryParseExact(s, @"hh\:mm", null, out _))
+            .Select(s =>
+            {
+                if (TimeSpan.TryParseExact(s, new[] { @"hh\:mm", @"h\:mm" }, null, out var ts) && ts >= TimeSpan.Zero && ts < TimeSpan.FromHours(24))
+                    return $"{ts.Hours:00}:{ts.Minutes:00}";
+                return null;
+            })
+            .Where(s => s != null)
+            .Select(s => s!)
             .Distinct()
             .OrderBy(s => s)
             .Take(6)
@@ -850,6 +883,12 @@ public class ListingsController : ControllerBase
             return BadRequest(new { message = "Tin đăng đã bị từ chối hoặc đã chốt giao dịch, không thể nâng cấp gói." });
 
         int tier = Math.Clamp(req.VipTier, 1, 3);
+        int currentTier = ResolveVipRank(listing);
+        if (tier < currentTier)
+        {
+            string currentLabel = currentTier >= 3 ? "VIP Kim Cương" : (currentTier == 2 ? "VIP Vàng" : "VIP Bạc");
+            return BadRequest(new { message = $"Tin đăng hiện đang ở hạng cao hơn ({currentLabel}), không thể hạ xuống hạng thấp hơn. Hãy chọn cùng hạng để gia hạn/đẩy hoặc nâng lên hạng cao hơn." });
+        }
         int days = req.Days == 30 ? 30 : (req.Days == 15 ? 15 : 7);
 
         int pushCost = (tier, days) switch
@@ -1555,19 +1594,31 @@ public class ListingsController : ControllerBase
         });
     }
 
-    // 11. Xóa tin đăng
+    // 11. Xóa tin đăng (BẮT BUỘC kèm lý do xóa tin)
     [HttpDelete("{id}")]
     [Authorize]
-    public async Task<IActionResult> Delete(int id)
+    public async Task<IActionResult> Delete(
+        int id,
+        [FromBody(EmptyBodyBehavior = Microsoft.AspNetCore.Mvc.ModelBinding.EmptyBodyBehavior.Allow)] DeleteListingRequest? req = null,
+        [FromQuery] string? reason = null)
     {
         var userId = GetCurrentUserId();
         if (!userId.HasValue) return Unauthorized();
 
         var listing = await _context.Listings.FindAsync(id);
-        if (listing == null) return NotFound();
+        if (listing == null) return NotFound(new { message = "Không tìm thấy tin đăng cần xóa" });
 
-        if (listing.OwnerId != userId.Value && !IsAdminClaim())
+        bool isAdmin = IsAdminClaim();
+        if (listing.OwnerId != userId.Value && !isAdmin)
             return Forbid();
+
+        var deleteReason = (req?.Reason ?? reason ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(deleteReason))
+        {
+            return BadRequest(new { message = "Vui lòng nhập lý do xóa tin đăng trước khi xác nhận!" });
+        }
+
+        var listingTitle = listing.Title;
 
         var leads = await _context.Leads.Where(ld => ld.ListingId == id).ToListAsync();
         if (leads.Count > 0) _context.Leads.RemoveRange(leads);
@@ -1577,7 +1628,13 @@ public class ListingsController : ControllerBase
 
         _context.Listings.Remove(listing);
         await _context.SaveChangesAsync();
-        return Ok(new { message = "Đã xóa tin đăng thành công" });
+
+        Console.WriteLine($">>> [DELETE LISTING] #{id} ('{listingTitle}') bởi User #{userId} (Admin={isAdmin}) | Lý do: {deleteReason}");
+        return Ok(new
+        {
+            message = $"Đã xóa tin đăng #BDS-{id} thành công. Lý do: {deleteReason}",
+            reason = deleteReason
+        });
     }
 
     // 12. Upload hình ảnh (Hỗ trợ upload 1 hoặc nhiều ảnh cùng lúc)
@@ -1883,6 +1940,11 @@ public class UpgradeTierRequest
 public class RejectRequest
 {
     public string Reason { get; set; } = "";
+}
+
+public class DeleteListingRequest
+{
+    public string? Reason { get; set; }
 }
 
 public class UpdateStatusRequest

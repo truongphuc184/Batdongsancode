@@ -12,6 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@400,0" rel="stylesheet"/>
   <style>html{scroll-behavior:smooth;}body{font-family:'Be Vietnam Pro','Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;}</style>
+  <script src="js/ui_helpers.js?v=20261205"></script>
 </head>
 <body class="bg-gray-100 min-h-screen pb-20 text-gray-800">
   <!-- Header -->
@@ -1361,8 +1362,24 @@
     }
 
     async function unapproveListing(id) {
-      const reason = prompt('Nhập lý do gỡ/hạ tin đăng này khỏi sàn:', 'Vi phạm nội dung hoặc thông tin cần điều chỉnh lại');
-      if (reason === null) return;
+      const reason = await openReasonActionModal({
+        title: `Gỡ / Ẩn tin đăng #BDS-${id}`,
+        subtitle: 'Tin sẽ chuyển sang trạng thái Bị từ chối và hệ thống sẽ gửi thông báo lý do trực tiếp tới người đăng tin.',
+        label: 'Lý do gỡ / hạ tin',
+        placeholder: 'Nhập lý do cụ thể để người đăng chỉnh sửa lại...',
+        defaultValue: 'Vi phạm nội dung hoặc thông tin cần điều chỉnh lại',
+        presets: [
+          'Sai lệch giá bán / diện tích thực tế',
+          'Hình ảnh không đúng thực tế hoặc mờ',
+          'Tin đăng trùng lặp nhiều lần',
+          'Thiếu thông tin pháp lý bắt buộc'
+        ],
+        required: true,
+        tone: 'amber',
+        icon: 'visibility_off',
+        okText: 'OK - Gỡ tin'
+      });
+      if (!reason) return;
       try {
         const res = await fetch('/api/listings/' + id + '/reject', {
           method: 'PUT',
@@ -1370,27 +1387,48 @@
           body: JSON.stringify({ reason: reason })
         });
         const data = await res.json();
-        alert(data.message || 'Đã gỡ tin thành công!');
+        showUiToast(data.message || 'Đã gỡ tin thành công!', res.ok ? 'success' : 'error');
         loadApprovedListings();
         loadPendingListings();
       } catch (err) {
-        alert('Lỗi gỡ tin');
+        showUiToast('Lỗi gỡ tin', 'error');
       }
     }
 
     async function deleteListingAdmin(id) {
-      if (!confirm('Bạn có chắc chắn muốn xóa VĨNH VIỄN tin đăng này không? Thao tác này không thể hoàn tác!')) return;
+      const reason = await openReasonActionModal({
+        title: `Xóa vĩnh viễn tin đăng #BDS-${id}`,
+        subtitle: 'Thao tác này không thể hoàn tác. Quản trị viên bắt buộc phải ghi rõ lý do xóa tin.',
+        label: 'Lý do xóa tin đăng',
+        placeholder: 'VD: Tin đăng lừa đảo, sai sự thật nghiêm trọng...',
+        presets: [
+          'Tin giả mạo / có dấu hiệu lừa đảo',
+          'Tin đăng trùng lặp spam nhiều lần',
+          'Vi phạm nghiêm trọng quy định sàn BĐS',
+          'Xóa theo yêu cầu của chính chủ'
+        ],
+        required: true,
+        tone: 'red',
+        icon: 'delete_forever',
+        okText: 'OK - Xác nhận xóa'
+      });
+      if (!reason) return;
       try {
         const res = await fetch('/api/listings/' + id, {
           method: 'DELETE',
-          headers: { 'Authorization': 'Bearer ' + token }
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+          body: JSON.stringify({ reason: reason })
         });
-        const data = await res.json();
-        alert(data.message || 'Đã xóa tin thành công!');
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          showUiToast(data.message || 'Không thể xóa tin đăng', 'error');
+          return;
+        }
+        showUiToast(data.message || 'Đã xóa tin thành công!', 'success');
         loadApprovedListings();
         loadPendingListings();
       } catch (err) {
-        alert('Lỗi xóa tin');
+        showUiToast('Lỗi xóa tin', 'error');
       }
     }
 
@@ -1470,22 +1508,50 @@
     }
 
     async function resolveReport(reportId, action) {
-      const confirmMsg = action === 'HideListing' 
-        ? 'Bạn có chắc chắn muốn gỡ bỏ và ẩn tin đăng vi phạm này khỏi hệ thống?' 
-        : 'Bạn có chắc chắn muốn bác bỏ báo cáo này không?';
-      if (!confirm(confirmMsg)) return;
+      let adminNote = '';
+      if (action === 'HideListing') {
+        const noteRes = await openReasonActionModal({
+          title: 'Xác nhận vi phạm & Gỡ tin đăng',
+          subtitle: 'Tin sẽ bị gỡ khỏi trang chủ ngay lập tức và gửi thông báo chi tiết vi phạm tới người đăng tin.',
+          label: 'Ghi chú của Quản trị viên gửi tới người đăng',
+          placeholder: 'VD: Vui lòng cập nhật lại đúng giá bán thực tế và hình ảnh thật rồi gửi duyệt lại...',
+          presets: [
+            'Tin vi phạm quy định đăng giá không đúng thực tế',
+            'Hình ảnh không đúng với bất động sản rao bán/thuê',
+            'Bất động sản đã giao dịch nhưng chưa đóng tin',
+            'Vui lòng chỉnh sửa nội dung chính xác và gửi duyệt lại'
+          ],
+          required: false,
+          tone: 'red',
+          icon: 'block',
+          okText: 'OK - Gỡ tin & Thông báo'
+        });
+        if (noteRes === null) return;
+        adminNote = noteRes;
+      } else {
+        const ok = await openCustomConfirmModal({
+          title: 'Bỏ qua báo cáo vi phạm?',
+          message: 'Xác nhận báo cáo này không hợp lệ hoặc không đủ căn cứ vi phạm. Tin đăng vẫn sẽ được giữ hiển thị.',
+          okText: 'OK',
+          cancelText: 'Hủy',
+          tone: 'amber',
+          icon: 'close'
+        });
+        if (!ok) return;
+      }
 
       try {
         const res = await fetch('/api/reports/' + reportId + '/resolve', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-          body: JSON.stringify({ action: action })
+          body: JSON.stringify({ action: action, adminNote: adminNote })
         });
         const data = await res.json();
-        alert(data.message || 'Đã xử lý báo cáo!');
+        showUiToast(data.message || 'Đã xử lý báo cáo!', res.ok ? 'success' : 'error');
         loadReports();
+        loadApprovedListings();
       } catch (err) {
-        alert('Lỗi xử lý');
+        showUiToast('Lỗi xử lý báo cáo', 'error');
       }
     }
 
@@ -1658,9 +1724,12 @@
               <!-- Cột 2 & 3: Ảnh Căn cước công dân (Mặt trước / Mặt sau) -->
               <div class="md:col-span-2 p-3 bg-gray-50 rounded-xl border border-gray-100 flex flex-col justify-between">
                 <div>
-                  <div class="flex items-center justify-between mb-2">
-                    <span class="text-[10px] uppercase font-bold text-gray-400">Số CCCD / Định danh:</span>
-                    <span class="text-xs font-black text-indigo-700 tracking-wider">${k.idCardNumber || 'Chưa cung cấp'}</span>
+                  <div class="flex items-center justify-between mb-2 flex-wrap gap-1.5">
+                    <span class="text-[10px] uppercase font-bold text-gray-400">Số CCCD / Định danh (1 CCCD / 1 TK):</span>
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-xs font-black text-indigo-700 tracking-wider">${k.idCardNumber || 'Chưa cung cấp'}</span>
+                      ${k.isDuplicateIdCard ? `<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-black">⚠️ TRÙNG CCCD (${k.duplicateUserEmail || 'TK khác'})</span>` : ''}
+                    </div>
                   </div>
                   <div class="grid grid-cols-2 gap-3">
                     <div>
@@ -1740,7 +1809,15 @@
     }
 
     async function approveKyc(id) {
-      if (!confirm('Xác nhận duyệt hồ sơ KYC này? Hệ thống sẽ mở khóa quyền Đăng tin BĐS và gắn tích xanh xác minh cho người dùng.')) return;
+      const ok = await openCustomConfirmModal({
+        title: 'Phê duyệt hồ sơ KYC?',
+        message: 'Hệ thống sẽ mở khóa quyền Đăng tin BĐS, khóa định danh 1 CCCD duy nhất cho tài khoản này và gắn tích xanh xác minh.',
+        okText: 'OK - Phê duyệt',
+        cancelText: 'Hủy',
+        tone: 'emerald',
+        icon: 'verified_user'
+      });
+      if (!ok) return;
       try {
         const res = await fetch(`/api/kyc/${id}/approve`, {
           method: 'PUT',
@@ -1748,10 +1825,10 @@
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.message || 'Lỗi khi duyệt');
-        alert(data.message || 'Đã phê duyệt KYC thành công!');
+        showUiToast(data.message || 'Đã phê duyệt KYC thành công!', 'success');
         loadAdminKycList();
       } catch (err) {
-        alert(err.message || 'Không thể phê duyệt KYC');
+        showUiToast(err.message || 'Không thể phê duyệt KYC', 'error');
       }
     }
 
