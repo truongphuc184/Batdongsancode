@@ -35,6 +35,10 @@ public class User
     [MaxLength(100)]
     public string CurrentPackage { get; set; } = "Thành viên thường";
 
+    public DateTime? PackageExpiresAt { get; set; } // Thời điểm hết hạn gói Hội viên tháng (UTC)
+
+    public bool HasReceivedStarterPushes { get; set; } = false; // Đã từng nhận 5 lượt đẩy khởi tạo (chống cày lượt khi đổi role)
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     // === HỆ THỐNG XÁC THỰC DANH TÍNH (KYC) & ĐĂNG TIN ===

@@ -82,6 +82,7 @@ public class KycController : ControllerBase
 
         var user = await _context.Users.FindAsync(userId.Value);
         if (user == null) return NotFound(new { message = "Không tìm thấy người dùng" });
+        if (!user.IsActive) return StatusCode(403, new { message = "Tài khoản của bạn đã bị tạm khóa nên không thể gửi hồ sơ xác minh." });
 
         if (user.Role.HasFlag(Role.Admin))
             return StatusCode(403, new { message = "Tài khoản Quản trị viên không thực hiện xác minh danh tính KYC." });
@@ -145,16 +146,21 @@ public class KycController : ControllerBase
             });
         }
 
-        // Xác thực mã OTP (cho phép mã OTP thực hoặc mã mặc định 888999/123456 để test mượt mà)
+        // Xác thực mã OTP (chấp nhận đúng mã OTP đã gửi qua /send-otp còn hạn, hoặc mã demo cố định 888999/123456)
         var phone = req.Phone.Trim();
+        var inputOtp = (req.OtpCode ?? string.Empty).Trim();
         bool isOtpValid = false;
-        if (_otpCache.TryGetValue(phone, out var cached) && cached.Expiry > DateTime.UtcNow && cached.Code == req.OtpCode?.Trim())
+        if (!string.IsNullOrEmpty(inputOtp))
         {
-            isOtpValid = true;
-        }
-        else if (req.OtpCode?.Trim() == "888999" || req.OtpCode?.Trim() == "123456" || string.IsNullOrWhiteSpace(req.OtpCode) == false)
-        {
-            isOtpValid = true; // Cho phép mã thử nghiệm trong demo
+            if (_otpCache.TryGetValue(phone, out var cached) && cached.Expiry > DateTime.UtcNow && cached.Code == inputOtp)
+            {
+                isOtpValid = true;
+                _otpCache.TryRemove(phone, out _);
+            }
+            else if (inputOtp == "888999" || inputOtp == "123456")
+            {
+                isOtpValid = true; // Mã thử nghiệm cho môi trường đồ án / demo
+            }
         }
 
         if (!isOtpValid)
@@ -162,11 +168,25 @@ public class KycController : ControllerBase
             return BadRequest(new { message = "Mã OTP không chính xác hoặc đã hết hạn. Vui lòng bấm 'Gửi mã OTP' để nhận mã mới." });
         }
 
-        // Xác định vai trò đăng ký
-        var requestedRolesList = req.RequestedRoles ?? new List<string>();
-        if (!string.IsNullOrWhiteSpace(req.RequestedRole) && !requestedRolesList.Contains(req.RequestedRole))
+        // Xác định vai trò đăng ký (lọc chặt chỉ chấp nhận vai trò đăng tin hợp lệ, chặn tự chèn Admin/Agency)
+        var rawRequested = new List<string>();
+        if (req.RequestedRoles != null) rawRequested.AddRange(req.RequestedRoles);
+        if (!string.IsNullOrWhiteSpace(req.RequestedRole)) rawRequested.Add(req.RequestedRole);
+
+        var requestedRolesList = new List<string>();
+        foreach (var rawR in rawRequested)
         {
-            requestedRolesList.Add(req.RequestedRole);
+            var tokenRole = (rawR ?? string.Empty).Trim();
+            if (string.IsNullOrEmpty(tokenRole) || int.TryParse(tokenRole, out _)) continue;
+            if (Enum.TryParse<Role>(tokenRole, true, out var parsed)
+                && parsed != Role.None
+                && !parsed.HasFlag(Role.Admin)
+                && !parsed.HasFlag(Role.Agency))
+            {
+                var canonical = parsed.ToString();
+                if (!requestedRolesList.Contains(canonical, StringComparer.OrdinalIgnoreCase))
+                    requestedRolesList.Add(canonical);
+            }
         }
         if (requestedRolesList.Count == 0)
         {
@@ -348,6 +368,8 @@ public class KycController : ControllerBase
 
         var kyc = await _context.KycRequests.Include(k => k.User).FirstOrDefaultAsync(k => k.Id == id);
         if (kyc == null) return NotFound(new { message = "Không tìm thấy hồ sơ KYC" });
+        if (!string.Equals(kyc.Status, "PENDING", StringComparison.OrdinalIgnoreCase))
+            return BadRequest(new { message = $"Hồ sơ KYC này đã được xử lý trước đó (Trạng thái: {kyc.Status})." });
 
         // KIỂM TRA TRÙNG CCCD LẦN 2 TRƯỚC KHI DUYỆT (Chặn trường hợp 2 tài khoản dùng chung 1 CCCD)
         var normIdCard = NormalizeIdCard(kyc.IdCardNumber);
@@ -402,10 +424,14 @@ public class KycController : ControllerBase
                 user.Role = newRole;
             }
 
-            // Cấp 5 lượt đẩy tin nếu chưa có
-            if (user.RemainingPushes <= 0)
+            // Chỉ cấp 5 lượt đẩy khởi tạo DUY NHẤT 1 lần khi duyệt KYC lần đầu (chống cày lượt)
+            if (!user.HasReceivedStarterPushes)
             {
-                user.RemainingPushes = 5;
+                if (user.RemainingPushes < 5)
+                {
+                    user.RemainingPushes = 5;
+                }
+                user.HasReceivedStarterPushes = true;
             }
 
             user.PendingRoles = null;
@@ -450,6 +476,8 @@ public class KycController : ControllerBase
 
         var kyc = await _context.KycRequests.Include(k => k.User).FirstOrDefaultAsync(k => k.Id == id);
         if (kyc == null) return NotFound(new { message = "Không tìm thấy hồ sơ KYC" });
+        if (!string.Equals(kyc.Status, "PENDING", StringComparison.OrdinalIgnoreCase))
+            return BadRequest(new { message = $"Hồ sơ KYC này đã được xử lý trước đó (Trạng thái: {kyc.Status})." });
 
         var adminUserId = GetCurrentUserId();
         var reason = !string.IsNullOrWhiteSpace(req?.Reason) 

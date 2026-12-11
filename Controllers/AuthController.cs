@@ -48,6 +48,14 @@ public class AuthController : ControllerBase
         var user = await context.Users.FindAsync(userId);
         if (user == null)
             return NotFound();
+        if (!user.IsActive)
+            return StatusCode(403, new { message = "Tài khoản của bạn đã bị tạm khóa." });
+        if (user.PackageExpiresAt.HasValue && user.PackageExpiresAt.Value <= DateTime.UtcNow)
+        {
+            user.CurrentPackage = "Thành viên thường";
+            user.PackageExpiresAt = null;
+            await context.SaveChangesAsync();
+        }
         return Ok(new 
         { 
             user.Id, 
@@ -70,6 +78,7 @@ public class AuthController : ControllerBase
             user.KycRejectReason,
             user.RemainingPushes,
             user.CurrentPackage,
+            user.PackageExpiresAt,
             user.WalletBalance,
             user.PromoBalance,
             TotalBalance = user.WalletBalance + user.PromoBalance,
@@ -112,6 +121,43 @@ public class AuthController : ControllerBase
         }));
     }
 
+    // [ADMIN] Khóa / Mở khóa tài khoản người dùng (IsActive) — chặn tự khóa chính mình hoặc khóa Admin khác
+    [HttpPut("users/{id}/toggle-active")]
+    [Authorize]
+    public async Task<IActionResult> ToggleUserActive(int id, [FromServices] Batdongsancode.Data.AppDbContext context)
+    {
+        var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value
+                ?? User.FindFirst("role")?.Value;
+        bool isAdmin = role != null && role.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Any(r => r.Equals("Admin", StringComparison.OrdinalIgnoreCase));
+        if (!isAdmin)
+            return StatusCode(403, new { message = "Chỉ Quản trị viên mới có quyền khóa hoặc mở khóa tài khoản." });
+
+        var subClaim = User.FindFirst("sub")?.Value
+            ?? User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        if (int.TryParse(subClaim, out var callerId) && callerId == id)
+            return BadRequest(new { message = "Bạn không thể tự khóa tài khoản Quản trị viên đang đăng nhập." });
+
+        var targetUser = await context.Users.FindAsync(id);
+        if (targetUser == null)
+            return NotFound(new { message = "Không tìm thấy tài khoản người dùng." });
+
+        if (targetUser.Role.HasFlag(Role.Admin))
+            return BadRequest(new { message = "Không thể khóa tài khoản có quyền Quản trị viên." });
+
+        targetUser.IsActive = !targetUser.IsActive;
+        await context.SaveChangesAsync();
+
+        var stateText = targetUser.IsActive ? "Mở khóa (Hoạt động)" : "Tạm khóa";
+        return Ok(new
+        {
+            success = true,
+            id = targetUser.Id,
+            isActive = targetUser.IsActive,
+            message = $"Đã chuyển tài khoản '{targetUser.FullName}' sang trạng thái: {stateText}."
+        });
+    }
+
     // Xem trang cá nhân công khai tối giản của người dùng khác (hợp tác, tra cứu chính chủ/môi giới)
     [HttpGet("public-profile/{id}")]
     public async Task<IActionResult> GetPublicProfile(int id, [FromServices] Batdongsancode.Data.AppDbContext context)
@@ -122,7 +168,7 @@ public class AuthController : ControllerBase
             return NotFound(new { message = "Không tìm thấy hồ sơ người dùng này." });
 
         var nowUtc = DateTime.UtcNow;
-        var listings = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
+        var rawListings = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
             context.Listings
                 .Where(l => l.OwnerId == id
                          && (
@@ -133,10 +179,32 @@ public class AuthController : ControllerBase
                              || l.Status == ListingStatus.Rented
                              || l.Status == ListingStatus.Closed
                             ))
-                .OrderBy(l => l.Status == ListingStatus.Approved ? 0 : 1)
-                .ThenByDescending(l => l.VipTier > 0 ? l.VipTier : ((l.IsVip ?? false) ? 2 : 0))
-                .ThenByDescending(l => l.PriorityTime ?? l.CreatedAt ?? DateTime.MinValue)
                 .Select(l => new
+                {
+                    l.Id,
+                    l.Title,
+                    l.Price,
+                    l.Area,
+                    l.City,
+                    l.District,
+                    l.ImageUrls,
+                    l.Type,
+                    l.Status,
+                    l.IsVip,
+                    l.VipTier,
+                    l.VipExpiresAt,
+                    l.PriorityTime,
+                    l.CreatedAt
+                })
+        );
+
+        var listings = rawListings
+            .Select(l =>
+            {
+                bool activeVip = l.Status == ListingStatus.Approved
+                    && (l.VipTier > 0 || l.IsVip == true)
+                    && (!l.VipExpiresAt.HasValue || l.VipExpiresAt.Value > nowUtc);
+                return new
                 {
                     l.Id,
                     l.Title,
@@ -147,11 +215,34 @@ public class AuthController : ControllerBase
                     l.ImageUrls,
                     Type = l.Type.ToString(),
                     Status = l.Status.ToString(),
-                    l.IsVip,
-                    VipTier = l.VipTier > 0 ? l.VipTier : ((l.IsVip ?? false) ? 2 : 0),
-                    l.CreatedAt
-                })
-        );
+                    IsVip = activeVip,
+                    VipTier = activeVip ? 1 : 0,
+                    VipExpiresAt = activeVip ? l.VipExpiresAt : null,
+                    l.PriorityTime,
+                    l.CreatedAt,
+                    SortStatus = l.Status == ListingStatus.Approved ? 0 : 1
+                };
+            })
+            .OrderBy(l => l.SortStatus)
+            .ThenByDescending(l => l.VipTier)
+            .ThenByDescending(l => l.PriorityTime ?? l.CreatedAt ?? DateTime.MinValue)
+            .Select(l => new
+            {
+                l.Id,
+                l.Title,
+                l.Price,
+                l.Area,
+                l.City,
+                l.District,
+                l.ImageUrls,
+                l.Type,
+                l.Status,
+                l.IsVip,
+                l.VipTier,
+                l.VipExpiresAt,
+                l.CreatedAt
+            })
+            .ToList();
 
         return Ok(new
         {
@@ -189,12 +280,19 @@ public class AuthController : ControllerBase
         var user = await context.Users.FindAsync(userId);
         if (user == null)
             return NotFound(new { message = "Không tìm thấy tài khoản người dùng" });
+        if (!user.IsActive)
+            return StatusCode(403, new { message = "Tài khoản của bạn đã bị tạm khóa nên không thể cập nhật hồ sơ." });
 
         if (!string.IsNullOrWhiteSpace(request.FullName))
             user.FullName = request.FullName.Trim();
 
         if (request.AvatarUrl != null)
-            user.AvatarUrl = string.IsNullOrWhiteSpace(request.AvatarUrl) ? null : request.AvatarUrl.Trim();
+        {
+            var trimmedAvatar = request.AvatarUrl.Trim();
+            if (!string.IsNullOrEmpty(trimmedAvatar) && !IsSafeAvatarUrl(trimmedAvatar))
+                return BadRequest(new { message = "Đường dẫn ảnh đại diện không hợp lệ." });
+            user.AvatarUrl = string.IsNullOrEmpty(trimmedAvatar) ? null : trimmedAvatar;
+        }
 
         if (request.Phone != null)
             user.Phone = string.IsNullOrWhiteSpace(request.Phone) ? null : request.Phone.Trim();
@@ -248,6 +346,8 @@ public class AuthController : ControllerBase
         var user = await context.Users.FindAsync(userId);
         if (user == null)
             return NotFound(new { message = "Không tìm thấy người dùng" });
+        if (!user.IsActive)
+            return StatusCode(403, new { message = "Tài khoản của bạn đã bị tạm khóa nên không thể đổi ảnh đại diện." });
 
         if (file == null || file.Length == 0)
             return BadRequest(new { message = "Vui lòng chọn file hình ảnh hợp lệ" });
@@ -260,11 +360,15 @@ public class AuthController : ControllerBase
         if (file.Length > 5 * 1024 * 1024)
             return BadRequest(new { message = "Dung lượng ảnh đại diện không được vượt quá 5MB" });
 
+        if (!await HasValidAvatarSignatureAsync(file, ext))
+            return BadRequest(new { message = $"Tệp tải lên không phải ảnh hợp lệ (chữ ký Magic Bytes không khớp định dạng {ext})." });
+
         var webRoot = env.WebRootPath ?? System.IO.Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
         var uploadsDir = System.IO.Path.Combine(webRoot, "uploads", "avatars");
         if (!System.IO.Directory.Exists(uploadsDir))
             System.IO.Directory.CreateDirectory(uploadsDir);
 
+        var oldAvatarUrl = user.AvatarUrl;
         var fileName = $"avatar_{userId}_{DateTime.UtcNow.Ticks}{ext}";
         var filePath = System.IO.Path.Combine(uploadsDir, fileName);
 
@@ -276,6 +380,23 @@ public class AuthController : ControllerBase
         var avatarUrl = $"/uploads/avatars/{fileName}";
         user.AvatarUrl = avatarUrl;
         await context.SaveChangesAsync();
+
+        // Dọn file avatar cũ trên ổ đĩa nếu thuộc thư mục /uploads/avatars/
+        if (!string.IsNullOrWhiteSpace(oldAvatarUrl)
+            && oldAvatarUrl.StartsWith("/uploads/avatars/", StringComparison.OrdinalIgnoreCase)
+            && !oldAvatarUrl.Contains("..", StringComparison.Ordinal))
+        {
+            var oldName = oldAvatarUrl["/uploads/avatars/".Length..].TrimStart('/', '\\');
+            if (!string.IsNullOrWhiteSpace(oldName) && !oldName.Contains('/') && !oldName.Contains('\\'))
+            {
+                var oldFullPath = System.IO.Path.GetFullPath(System.IO.Path.Combine(uploadsDir, oldName));
+                var rootFull = System.IO.Path.GetFullPath(uploadsDir);
+                if (oldFullPath.StartsWith(rootFull, StringComparison.OrdinalIgnoreCase) && System.IO.File.Exists(oldFullPath))
+                {
+                    try { System.IO.File.Delete(oldFullPath); } catch { }
+                }
+            }
+        }
 
         return Ok(new 
         { 
@@ -298,6 +419,8 @@ public class AuthController : ControllerBase
         var user = await context.Users.FindAsync(userId);
         if (user == null)
             return NotFound(new { message = "Không tìm thấy tài khoản người dùng" });
+        if (!user.IsActive)
+            return StatusCode(403, new { message = "Tài khoản của bạn đã bị tạm khóa nên không thể chuyển đổi vai trò." });
 
         if (user.Role.HasFlag(Role.Admin))
         {
@@ -368,7 +491,7 @@ public class AuthController : ControllerBase
         }
 
         // 2. Vai trò Người bán, Cho thuê, Môi giới: Bắt buộc xác thực danh tính (KYC) trước khi cấp quyền Đăng tin
-        if (!user.IsVerified && user.KycStatus != "Approved")
+        if (!user.IsVerified || !string.Equals(user.KycStatus, "Approved", StringComparison.OrdinalIgnoreCase))
         {
             var postingRoles = selectedRoles.Where(r => 
                 r.Equals("Seller", StringComparison.OrdinalIgnoreCase) || 
@@ -400,10 +523,14 @@ public class AuthController : ControllerBase
 
         // 3. Nếu tài khoản ĐÃ ĐƯỢC XÁC MINH KYC từ trước: Kích hoạt vai trò đăng tin
         user.Role = targetRole;
-        bool canPost = targetRole.HasFlag(Role.Seller) || targetRole.HasFlag(Role.Landlord) || targetRole.HasFlag(Role.Agent) || targetRole.HasFlag(Role.Admin);
-        if (canPost && user.RemainingPushes <= 0)
+        bool canPost = targetRole.HasFlag(Role.Seller) || targetRole.HasFlag(Role.Landlord) || targetRole.HasFlag(Role.Agent) || targetRole.HasFlag(Role.Broker) || targetRole.HasFlag(Role.Admin);
+        if (canPost && !user.HasReceivedStarterPushes)
         {
-            user.RemainingPushes = 5; // Cấp mặc định 5 lượt đẩy tin khi có vai trò đăng bán
+            if (user.RemainingPushes < 5)
+            {
+                user.RemainingPushes = 5; // Chỉ cấp 5 lượt khởi tạo DUY NHẤT 1 lần cho mỗi tài khoản (chống cày lượt khi đổi vai trò)
+            }
+            user.HasReceivedStarterPushes = true;
         }
         await context.SaveChangesAsync();
 
@@ -435,6 +562,38 @@ public class AuthController : ControllerBase
             accessToken = newGrantedToken,
             token = newGrantedToken
         });
+    }
+
+    private static bool IsSafeAvatarUrl(string url)
+    {
+        if (url.StartsWith("/uploads/", StringComparison.OrdinalIgnoreCase)
+            || url.StartsWith("/images/", StringComparison.OrdinalIgnoreCase))
+            return !url.Contains("..", StringComparison.Ordinal);
+        return Uri.TryCreate(url, UriKind.Absolute, out var uri)
+            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
+    }
+
+    private static async Task<bool> HasValidAvatarSignatureAsync(IFormFile file, string ext)
+    {
+        var header = new byte[12];
+        int bytesRead = 0;
+        await using (var stream = file.OpenReadStream())
+        {
+            while (bytesRead < header.Length)
+            {
+                int read = await stream.ReadAsync(header.AsMemory(bytesRead, header.Length - bytesRead));
+                if (read == 0) break;
+                bytesRead += read;
+            }
+        }
+        return ext switch
+        {
+            ".jpg" or ".jpeg" => bytesRead >= 3 && header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF,
+            ".png" => bytesRead >= 4 && header[0] == 0x89 && header[1] == 0x50 && header[2] == 0x4E && header[3] == 0x47,
+            ".gif" => bytesRead >= 6 && header[0] == 0x47 && header[1] == 0x49 && header[2] == 0x46 && header[3] == 0x38 && (header[4] == 0x37 || header[4] == 0x39) && header[5] == 0x61,
+            ".webp" => bytesRead >= 12 && header[0] == 0x52 && header[1] == 0x49 && header[2] == 0x46 && header[3] == 0x46 && header[8] == 0x57 && header[9] == 0x45 && header[10] == 0x42 && header[11] == 0x50,
+            _ => false
+        };
     }
 }
 

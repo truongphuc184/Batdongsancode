@@ -1,54 +1,79 @@
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
-  <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Tìm kiếm BĐS - Bất Động Sản</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com"/>
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-  <link rel="preconnect" href="https://images.unsplash.com"/>
-  <link rel="dns-prefetch" href="https://cdn.tailwindcss.com"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://images.unsplash.com" />
+  <link rel="dns-prefetch" href="https://cdn.tailwindcss.com" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@400,0" rel="stylesheet"/>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800;900&display=swap"
+    rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@400,0" rel="stylesheet" />
   <style>
-    html{scroll-behavior:smooth;}
-    body{font-family:'Be Vietnam Pro','Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;}
-    .listing-card-opt{content-visibility:auto;contain-intrinsic-size:220px;}
-    .no-scrollbar{-ms-overflow-style:none;scrollbar-width:none;}
-    .no-scrollbar::-webkit-scrollbar{display:none;}
-    .adv-filter-collapse{
-      display:grid;
-      grid-template-rows:0fr;
-      opacity:0;
-      transition:grid-template-rows 0.36s cubic-bezier(0.22,1,0.36,1), opacity 0.28s ease;
-      pointer-events:none;
+    html {
+      scroll-behavior: smooth;
     }
-    .adv-filter-collapse.adv-filter-open{
-      grid-template-rows:1fr;
-      opacity:1;
-      pointer-events:auto;
+
+    body {
+      font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
     }
-    .bds-dropzone-active{
-      border-color:#4f46e5 !important;
-      background-color:rgba(238,242,255,0.92) !important;
-      transform:scale(1.015);
-      box-shadow:0 0 0 4px rgba(99,102,241,0.18), 0 14px 28px -12px rgba(79,70,229,0.28);
+
+    .listing-card-opt {
+      content-visibility: auto;
+      contain-intrinsic-size: 220px;
+    }
+
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .adv-filter-collapse {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+      pointer-events: none;
+    }
+
+    .adv-filter-collapse.adv-filter-open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .bds-dropzone-active {
+      border-color: #4f46e5 !important;
+      background-color: rgba(238, 242, 255, 0.92) !important;
+      transform: scale(1.015);
+      box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.18), 0 14px 28px -12px rgba(79, 70, 229, 0.28);
     }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" defer></script>
-  <script src="js/ui_helpers.js?v=20261211b"></script>
-  <link rel="stylesheet" href="css/christmas-snow.css?v=20261211"/>
+  <script src="js/ui_helpers.js?v=20261211c"></script>
+  <link rel="stylesheet" href="css/christmas-snow.css?v=20261211" />
   <script src="js/christmas-snow.js?v=20261211" defer></script>
 </head>
+
 <body class="bg-slate-50 min-h-screen pb-24 text-gray-800">
   <!-- Header kính mờ đồng bộ với Bottom Nav -->
   <header class="bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-xs sticky top-0 z-50">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
       <div class="flex items-center gap-2.5 sm:gap-3">
-        <div class="w-9 h-9 sm:w-10 sm:h-10 bg-indigo-600 rounded-xl flex items-center justify-center shadow-md shrink-0">
+        <div
+          class="w-9 h-9 sm:w-10 sm:h-10 bg-indigo-600 rounded-xl flex items-center justify-center shadow-md shrink-0">
           <svg class="w-5 h-5 sm:w-6 sm:h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
           </svg>
         </div>
         <div>
@@ -57,23 +82,31 @@
         </div>
       </div>
       <div class="flex items-center gap-1.5 sm:gap-2.5">
-        <button onclick="showCreateForm()" id="headerCreateListingBtn" class="hidden px-3 sm:px-4 py-1.5 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white rounded-xl text-xs font-bold transition-all shadow-md items-center gap-1 shrink-0">
+        <button onclick="showCreateForm()" id="headerCreateListingBtn"
+          class="hidden px-3 sm:px-4 py-1.5 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white rounded-xl text-xs font-bold transition-all shadow-md items-center gap-1 shrink-0">
           <span class="material-symbols-outlined text-sm">add_circle</span>
           <span class="hidden sm:inline">Đăng tin</span>
         </button>
-        <a href="packages.html" id="headerPackagesLink" class="hidden px-2.5 sm:px-3 py-1.5 bg-gradient-to-r from-red-600 to-pink-600 hover:from-red-700 hover:to-pink-700 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1 shadow-sm shrink-0">
+        <a href="packages.html" id="headerPackagesLink"
+          class="hidden px-2.5 sm:px-3 py-1.5 bg-gradient-to-r from-red-600 to-pink-600 hover:from-red-700 hover:to-pink-700 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1 shadow-sm shrink-0">
           <span>💎</span> <span class="hidden sm:inline">Gói Hội viên</span>
         </a>
-        <a href="admin.html" id="adminLink" class="hidden px-2.5 sm:px-3.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-gray-900 rounded-xl text-xs font-bold transition-colors flex items-center gap-1 shadow-sm shrink-0">
+        <a href="admin.html" id="adminLink"
+          class="hidden px-2.5 sm:px-3.5 py-1.5 bg-amber-500 hover:bg-amber-600 text-gray-900 rounded-xl text-xs font-bold transition-colors flex items-center gap-1 shadow-sm shrink-0">
           <span>🛡️</span> <span class="hidden sm:inline">Hệ Thống Quản Trị</span>
         </a>
-        <a href="user_profile.html" id="headerProfileLink" class="flex items-center gap-1.5 sm:gap-2 bg-gray-50 hover:bg-gray-100 py-1 sm:py-1.5 px-2.5 sm:px-3 rounded-full transition-colors border shrink-0">
-          <div class="w-7 h-7 bg-indigo-600 rounded-full overflow-hidden flex items-center justify-center text-white text-xs font-bold shrink-0" id="navAvatarBox">
+        <a href="user_profile.html" id="headerProfileLink"
+          class="flex items-center gap-1.5 sm:gap-2 bg-gray-50 hover:bg-gray-100 py-1 sm:py-1.5 px-2.5 sm:px-3 rounded-full transition-colors border shrink-0">
+          <div
+            class="w-7 h-7 bg-indigo-600 rounded-full overflow-hidden flex items-center justify-center text-white text-xs font-bold shrink-0"
+            id="navAvatarBox">
             <span id="avatar">U</span>
-            <img id="navAvatarImg" src="" class="w-full h-full object-cover hidden"/>
+            <img id="navAvatarImg" src="" class="w-full h-full object-cover hidden" />
           </div>
           <span class="text-xs font-semibold text-gray-700 hidden sm:inline" id="userDisplayName">Tài khoản</span>
-          <span class="text-[10px] bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full font-bold uppercase hidden md:inline" id="userRoleBadge"></span>
+          <span
+            class="text-[10px] bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full font-bold uppercase hidden md:inline"
+            id="userRoleBadge"></span>
         </a>
       </div>
     </div>
@@ -82,11 +115,14 @@
   <!-- HERO BANNER KIẾN TRÚC HIỆN ĐẠI & KHUNG TÌM KIẾM NỔI -->
   <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 sm:mt-5">
     <section class="relative overflow-hidden rounded-3xl shadow-lg shadow-slate-900/10 border border-slate-200/70">
-      <div class="absolute inset-0 bg-cover bg-no-repeat scale-105" style="background-image:url('images/login-bg.jpg'); background-position:center 86%;"></div>
+      <div class="absolute inset-0 bg-cover bg-no-repeat scale-105"
+        style="background-image:url('images/login-bg.jpg'); background-position:center 86%;"></div>
       <div class="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-indigo-950/80 to-slate-900/65"></div>
-      <div class="relative z-10 px-5 sm:px-8 pt-6 pb-14 sm:pt-8 sm:pb-16 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+      <div
+        class="relative z-10 px-5 sm:px-8 pt-6 pb-14 sm:pt-8 sm:pb-16 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
         <div class="max-w-xl">
-          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-[11px] font-bold text-sky-200 mb-2.5">
+          <div
+            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/20 text-[11px] font-bold text-sky-200 mb-2.5">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
             <span>Nền tảng BĐS Minh bạch • Xác thực KYC &amp; Chính chủ</span>
           </div>
@@ -117,28 +153,33 @@
     </section>
 
     <!-- Khung tìm kiếm & Lọc nâng cao gối nổi lên mép dưới Hero Banner -->
-    <div class="-mt-9 sm:-mt-10 mx-1 sm:mx-4 relative z-20 bg-white/95 backdrop-blur-md rounded-2xl shadow-xl shadow-slate-900/10 p-3.5 sm:p-5 border border-slate-200/90">
+    <div
+      class="-mt-9 sm:-mt-10 mx-1 sm:mx-4 relative z-20 bg-white/95 backdrop-blur-md rounded-2xl shadow-xl shadow-slate-900/10 p-3.5 sm:p-5 border border-slate-200/90">
       <!-- Hàng tìm kiếm chính -->
       <div class="flex gap-1.5 sm:gap-2">
         <div class="relative flex-1">
-          <span class="material-symbols-outlined absolute left-3 sm:left-3.5 top-3 sm:top-3.5 text-gray-400 text-lg sm:text-xl">search</span>
-          <input type="text" id="searchInput" 
+          <span
+            class="material-symbols-outlined absolute left-3 sm:left-3.5 top-3 sm:top-3.5 text-gray-400 text-lg sm:text-xl">search</span>
+          <input type="text" id="searchInput"
             placeholder="Tìm theo tiêu đề, địa chỉ, quận huyện, dự án... (Enter để tìm)"
-            onkeydown="if(event.key === 'Enter') executeSearch()"
-            oninput="handleSearchInputDebounced()"
-            class="w-full pl-9 sm:pl-10 pr-8 sm:pr-9 py-2.5 sm:py-3 bg-gray-50 border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white text-xs sm:text-sm transition-all font-medium"/>
-          <button id="btnClearSearch" onclick="clearSearchInput()" class="absolute right-2.5 top-2.5 text-gray-400 hover:text-gray-600 hidden">
+            onkeydown="if(event.key === 'Enter') executeSearch()" oninput="handleSearchInputDebounced()"
+            class="w-full pl-9 sm:pl-10 pr-8 sm:pr-9 py-2.5 sm:py-3 bg-gray-50 border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white text-xs sm:text-sm transition-all font-medium" />
+          <button id="btnClearSearch" onclick="clearSearchInput()"
+            class="absolute right-2.5 top-2.5 text-gray-400 hover:text-gray-600 hidden">
             <span class="material-symbols-outlined text-lg">cancel</span>
           </button>
         </div>
-        <button onclick="toggleAdvancedFilter()" id="btnToggleFilter" 
+        <button onclick="toggleAdvancedFilter()" id="btnToggleFilter"
           class="px-2.5 sm:px-4 py-2.5 sm:py-3 bg-gray-100 hover:bg-gray-200 active:scale-95 text-gray-700 font-semibold text-xs rounded-xl transition-all flex items-center gap-1 sm:gap-1.5 shrink-0 border border-gray-200 cursor-pointer">
           <span class="material-symbols-outlined text-base">tune</span>
           <span class="hidden sm:inline">Bộ lọc</span>
-          <span id="filterCountBadge" class="hidden min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center bg-indigo-600 text-white rounded-full text-[10px] font-black shadow-xs"></span>
-          <span id="filterToggleArrow" class="material-symbols-outlined text-sm text-gray-400 transition-transform duration-300">expand_more</span>
+          <span id="filterCountBadge"
+            class="hidden min-w-[18px] h-[18px] px-1 inline-flex items-center justify-center bg-indigo-600 text-white rounded-full text-[10px] font-black shadow-xs"></span>
+          <span id="filterToggleArrow"
+            class="material-symbols-outlined text-sm text-gray-400 transition-transform duration-300">expand_more</span>
         </button>
-        <button onclick="executeSearch()" class="px-3.5 sm:px-6 py-2.5 sm:py-3 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 font-semibold text-xs sm:text-sm transition-colors flex items-center gap-1 sm:gap-1.5 shrink-0 shadow-sm">
+        <button onclick="executeSearch()"
+          class="px-3.5 sm:px-6 py-2.5 sm:py-3 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 font-semibold text-xs sm:text-sm transition-colors flex items-center gap-1 sm:gap-1.5 shrink-0 shadow-sm">
           <span class="hidden sm:inline">Tìm kiếm</span>
           <span class="sm:hidden font-bold">Tìm</span>
         </button>
@@ -151,36 +192,38 @@
             <span class="w-2 h-2 rounded-full bg-indigo-600 animate-pulse"></span>
             <span>Gợi ý tìm kiếm nhanh:</span>
           </div>
-          <button id="btnClearQuickChip" onclick="clearQuickFilterChip()" class="text-[11px] text-gray-400 hover:text-red-500 font-semibold hidden flex items-center gap-0.5 cursor-pointer">
+          <button id="btnClearQuickChip" onclick="clearQuickFilterChip()"
+            class="text-[11px] text-gray-400 hover:text-red-500 font-semibold hidden flex items-center gap-0.5 cursor-pointer">
             <span class="material-symbols-outlined text-xs">close</span> Bỏ chọn gợi ý
           </button>
         </div>
-        <div class="flex items-center gap-2 overflow-x-auto pb-1.5 no-scrollbar scroll-smooth" id="quickFilterChipsList">
-          <button type="button" onclick="handleQuickFilterChip('vip')" id="chip_vip" 
+        <div class="flex items-center gap-2 overflow-x-auto pb-1.5 no-scrollbar scroll-smooth"
+          id="quickFilterChipsList">
+          <button type="button" onclick="handleQuickFilterChip('pushed')" id="chip_pushed"
             class="quick-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-all cursor-pointer bg-white text-gray-700 border-gray-200 hover:border-indigo-300 hover:bg-indigo-50/40 flex items-center gap-1.5 shadow-xs">
-            <span>⭐</span> BĐS Nổi bật / VIP
+            <span>🚀</span> Mới đẩy / Vừa cập nhật
           </button>
-          <button type="button" onclick="handleQuickFilterChip('most_viewed')" id="chip_most_viewed" 
+          <button type="button" onclick="handleQuickFilterChip('most_viewed')" id="chip_most_viewed"
             class="quick-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-all cursor-pointer bg-white text-gray-700 border-gray-200 hover:border-indigo-300 hover:bg-indigo-50/40 flex items-center gap-1.5 shadow-xs">
             <span>🔥</span> Xem nhiều nhất
           </button>
-          <button type="button" onclick="handleQuickFilterChip('hanoi')" id="chip_hanoi" 
+          <button type="button" onclick="handleQuickFilterChip('hanoi')" id="chip_hanoi"
             class="quick-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-all cursor-pointer bg-white text-gray-700 border-gray-200 hover:border-indigo-300 hover:bg-indigo-50/40 flex items-center gap-1.5 shadow-xs">
             <span>🏛️</span> Nhà đất Hà Nội
           </button>
-          <button type="button" onclick="handleQuickFilterChip('hcm')" id="chip_hcm" 
+          <button type="button" onclick="handleQuickFilterChip('hcm')" id="chip_hcm"
             class="quick-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-all cursor-pointer bg-white text-gray-700 border-gray-200 hover:border-indigo-300 hover:bg-indigo-50/40 flex items-center gap-1.5 shadow-xs">
             <span>🌆</span> Nhà đất TP.HCM
           </button>
-          <button type="button" onclick="handleQuickFilterChip('sale_under_5b')" id="chip_sale_under_5b" 
+          <button type="button" onclick="handleQuickFilterChip('sale_under_5b')" id="chip_sale_under_5b"
             class="quick-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-all cursor-pointer bg-white text-gray-700 border-gray-200 hover:border-indigo-300 hover:bg-indigo-50/40 flex items-center gap-1.5 shadow-xs">
             <span>🏷️</span> Mua bán dưới 5 tỷ
           </button>
-          <button type="button" onclick="handleQuickFilterChip('rent_under_20m')" id="chip_rent_under_20m" 
+          <button type="button" onclick="handleQuickFilterChip('rent_under_20m')" id="chip_rent_under_20m"
             class="quick-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-all cursor-pointer bg-white text-gray-700 border-gray-200 hover:border-indigo-300 hover:bg-indigo-50/40 flex items-center gap-1.5 shadow-xs">
             <span>🔑</span> Thuê căn hộ / nhà dưới 20 triệu
           </button>
-          <button type="button" onclick="handleQuickFilterChip('beds_2_3')" id="chip_beds_2_3" 
+          <button type="button" onclick="handleQuickFilterChip('beds_2_3')" id="chip_beds_2_3"
             class="quick-filter-btn px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap border transition-all cursor-pointer bg-white text-gray-700 border-gray-200 hover:border-indigo-300 hover:bg-indigo-50/40 flex items-center gap-1.5 shadow-xs">
             <span>🛏️</span> Từ 2 - 3 Phòng ngủ
           </button>
@@ -190,16 +233,25 @@
       <!-- Thanh chọn nhanh nhu cầu & Sắp xếp -->
       <div class="flex flex-wrap items-center justify-between gap-2 mt-3 pt-3 border-t border-gray-100">
         <div class="flex items-center gap-2 flex-wrap">
-          <button onclick="quickFilterType(null)" class="filter-type-chip px-3.5 py-1.5 rounded-full text-xs font-bold bg-indigo-600 text-white shadow-sm">Tất cả</button>
-          <button onclick="quickFilterType('Sale')" class="filter-type-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200">Mua bán</button>
-          <button onclick="quickFilterType('Rent')" class="filter-type-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200">Cho thuê</button>
-          <button onclick="loadSavedListingsTab()" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-red-50 text-red-700 hover:bg-red-100 flex items-center gap-1 border border-red-200">
+          <button onclick="quickFilterType(null)"
+            class="filter-type-chip px-3.5 py-1.5 rounded-full text-xs font-bold bg-indigo-600 text-white shadow-sm">Tất
+            cả</button>
+          <button onclick="quickFilterType('Sale')"
+            class="filter-type-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200">Mua
+            bán</button>
+          <button onclick="quickFilterType('Rent')"
+            class="filter-type-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200">Cho
+            thuê</button>
+          <button onclick="loadSavedListingsTab()"
+            class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-red-50 text-red-700 hover:bg-red-100 flex items-center gap-1 border border-red-200">
             <span class="material-symbols-outlined text-sm text-red-500">favorite</span> Tin đã lưu
           </button>
-          <button id="btnMyListingsTab" onclick="loadMyListingsTab()" class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 hover:bg-amber-200 flex items-center gap-1 border border-amber-300">
+          <button id="btnMyListingsTab" onclick="loadMyListingsTab()"
+            class="px-3.5 py-1.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 hover:bg-amber-200 flex items-center gap-1 border border-amber-300">
             <span class="material-symbols-outlined text-sm">inventory_2</span> Tin của tôi
           </button>
-          <button onclick="openCompareModal()" id="btnCompareBadge" class="hidden px-3.5 py-1.5 rounded-full text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white flex items-center gap-1 shadow-sm animate-pulse">
+          <button onclick="openCompareModal()" id="btnCompareBadge"
+            class="hidden px-3.5 py-1.5 rounded-full text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white flex items-center gap-1 shadow-sm animate-pulse">
             <span class="material-symbols-outlined text-sm">balance</span> So sánh (<span id="compareCount">0</span>)
           </button>
         </div>
@@ -207,8 +259,9 @@
         <div class="flex items-center gap-2 text-xs flex-wrap">
           <div class="flex items-center gap-1.5">
             <span class="text-gray-400 font-medium">Sắp xếp:</span>
-            <select id="sortBy" onchange="executeSearch()" class="bg-gray-50 border border-gray-200 rounded-lg py-1.5 px-2.5 text-xs font-semibold outline-none cursor-pointer">
-              <option value="priority">Tin ưu tiên (VIP/Đẩy)</option>
+            <select id="sortBy" onchange="executeSearch()"
+              class="bg-gray-50 border border-gray-200 rounded-lg py-1.5 px-2.5 text-xs font-semibold outline-none cursor-pointer">
+              <option value="priority">Tin ưu tiên (Mới đẩy)</option>
               <option value="newest">Mới nhất</option>
               <option value="price_asc">Giá: Thấp đến Cao</option>
               <option value="price_desc">Giá: Cao đến Thấp</option>
@@ -216,7 +269,8 @@
             </select>
           </div>
           <!-- Nút chuyển chế độ xem Danh sách ↔ Lưới -->
-          <div class="inline-flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200/80" role="group" aria-label="Chế độ hiển thị">
+          <div class="inline-flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200/80" role="group"
+            aria-label="Chế độ hiển thị">
             <button type="button" id="btnViewModeList" onclick="setViewMode('list')" title="Xem dạng danh sách chi tiết"
               class="px-2 py-1 rounded-lg flex items-center gap-1 text-[11px] font-bold transition-all cursor-pointer bg-white text-indigo-600 shadow-xs">
               <span class="material-symbols-outlined text-[16px]">view_agenda</span>
@@ -232,168 +286,194 @@
       </div>
 
       <!-- Tag hiển thị các tiêu chí đang lọc -->
-      <div id="activeFiltersContainer" class="flex flex-wrap items-center gap-2 mt-3 pt-2 border-t border-gray-100 hidden text-xs">
+      <div id="activeFiltersContainer"
+        class="flex flex-wrap items-center gap-2 mt-3 pt-2 border-t border-gray-100 hidden text-xs">
         <span class="text-gray-400 font-medium">Đang lọc theo:</span>
         <div id="activeFilterTags" class="flex flex-wrap items-center gap-1.5"></div>
-        <button onclick="resetFilters()" class="text-indigo-600 hover:underline font-bold text-[11px] ml-1">Xóa tất cả</button>
+        <button onclick="resetFilters()" class="text-indigo-600 hover:underline font-bold text-[11px] ml-1">Xóa tất
+          cả</button>
       </div>
 
       <!-- BẢNG BỘ LỌC NÂNG CAO (Trượt mở/đóng chiều cao mượt mà) -->
       <div id="advancedFilterBox" class="adv-filter-collapse">
         <div class="overflow-hidden">
           <div class="mt-4 pt-4 border-t border-gray-100">
-        <!-- Hàng 1: Khu vực, Loại BĐS, Mức giá, Diện tích -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
-          <!-- 1. Tỉnh thành -->
-          <div>
-            <label class="block text-[11px] font-bold text-gray-700 uppercase mb-1">📍 Khu vực / Tỉnh thành</label>
-            <select id="f_city" onchange="executeSearch()" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-xl text-xs font-medium outline-none cursor-pointer">
-              <option value="">Toàn quốc (Tất cả)</option>
-              <option value="Hà Nội">Hà Nội</option>
-              <option value="Hồ Chí Minh">TP. Hồ Chí Minh</option>
-              <option value="Đà Nẵng">Đà Nẵng</option>
-              <option value="Hưng Yên">Hưng Yên</option>
-              <option value="Bình Dương">Bình Dương</option>
-              <option value="Đồng Nai">Đồng Nai</option>
-              <option value="Hải Phòng">Hải Phòng</option>
-              <option value="Cần Thơ">Cần Thơ</option>
-            </select>
-          </div>
+            <!-- Hàng 1: Khu vực, Loại BĐS, Mức giá, Diện tích -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+              <!-- 1. Tỉnh thành -->
+              <div>
+                <label class="block text-[11px] font-bold text-gray-700 uppercase mb-1">📍 Khu vực / Tỉnh thành</label>
+                <select id="f_city" onchange="executeSearch()"
+                  class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-xl text-xs font-medium outline-none cursor-pointer">
+                  <option value="">Toàn quốc (Tất cả)</option>
+                  <option value="Hà Nội">Hà Nội</option>
+                  <option value="Hồ Chí Minh">TP. Hồ Chí Minh</option>
+                  <option value="Đà Nẵng">Đà Nẵng</option>
+                  <option value="Hưng Yên">Hưng Yên</option>
+                  <option value="Bình Dương">Bình Dương</option>
+                  <option value="Đồng Nai">Đồng Nai</option>
+                  <option value="Hải Phòng">Hải Phòng</option>
+                  <option value="Cần Thơ">Cần Thơ</option>
+                </select>
+              </div>
 
-          <!-- 2. Loại bất động sản (Rất quan trọng theo feedback) -->
-          <div>
-            <label class="block text-[11px] font-bold text-gray-700 uppercase mb-1">🏢 Loại bất động sản</label>
-            <select id="f_category" onchange="executeSearch()" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-xl text-xs font-medium outline-none cursor-pointer">
-              <option value="">Tất cả loại BĐS</option>
-              <option value="Căn hộ">Căn hộ / Chung cư</option>
-              <option value="Nhà">Nhà phố / Nhà riêng</option>
-              <option value="Biệt thự">Biệt thự cao cấp</option>
-              <option value="Đất">Đất nền dự án / Thổ cư</option>
-              <option value="Shophouse">Shophouse / Mặt bằng</option>
-              <option value="Studio">Căn hộ Studio / Duplex</option>
-            </select>
-          </div>
+              <!-- 2. Loại bất động sản (Rất quan trọng theo feedback) -->
+              <div>
+                <label class="block text-[11px] font-bold text-gray-700 uppercase mb-1">🏢 Loại bất động sản</label>
+                <select id="f_category" onchange="executeSearch()"
+                  class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-xl text-xs font-medium outline-none cursor-pointer">
+                  <option value="">Tất cả loại BĐS</option>
+                  <option value="Căn hộ">Căn hộ / Chung cư</option>
+                  <option value="Nhà">Nhà phố / Nhà riêng</option>
+                  <option value="Biệt thự">Biệt thự cao cấp</option>
+                  <option value="Đất">Đất nền dự án / Thổ cư</option>
+                  <option value="Shophouse">Shophouse / Mặt bằng</option>
+                  <option value="Studio">Căn hộ Studio / Duplex</option>
+                </select>
+              </div>
 
-          <!-- 3. Khoảng giá -->
-          <div>
-            <label class="block text-[11px] font-bold text-gray-700 uppercase mb-1">💰 Mức giá</label>
-            <select id="f_priceRange" onchange="handlePriceRangeSelect(this.value)" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-xl text-xs font-medium outline-none cursor-pointer">
-              <option value="">Tất cả mức giá</option>
-              <option value="0-1000000000">Dưới 1 tỷ</option>
-              <option value="1000000000-2000000000">1 - 2 tỷ</option>
-              <option value="2000000000-3000000000">2 - 3 tỷ</option>
-              <option value="3000000000-5000000000">3 - 5 tỷ</option>
-              <option value="5000000000-10000000000">5 - 10 tỷ</option>
-              <option value="10000000000-20000000000">10 - 20 tỷ</option>
-              <option value="20000000000-999999999999">Trên 20 tỷ</option>
-            </select>
-          </div>
+              <!-- 3. Khoảng giá -->
+              <div>
+                <label class="block text-[11px] font-bold text-gray-700 uppercase mb-1">💰 Mức giá</label>
+                <select id="f_priceRange" onchange="handlePriceRangeSelect(this.value)"
+                  class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-xl text-xs font-medium outline-none cursor-pointer">
+                  <option value="">Tất cả mức giá</option>
+                  <option value="0-1000000000">Dưới 1 tỷ</option>
+                  <option value="1000000000-2000000000">1 - 2 tỷ</option>
+                  <option value="2000000000-3000000000">2 - 3 tỷ</option>
+                  <option value="3000000000-5000000000">3 - 5 tỷ</option>
+                  <option value="5000000000-10000000000">5 - 10 tỷ</option>
+                  <option value="10000000000-20000000000">10 - 20 tỷ</option>
+                  <option value="20000000000-999999999999">Trên 20 tỷ</option>
+                </select>
+              </div>
 
-          <!-- 4. Khoảng diện tích -->
-          <div>
-            <label class="block text-[11px] font-bold text-gray-700 uppercase mb-1">📐 Diện tích</label>
-            <select id="f_areaRange" onchange="handleAreaRangeSelect(this.value)" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-xl text-xs font-medium outline-none cursor-pointer">
-              <option value="">Tất cả diện tích</option>
-              <option value="0-30">Dưới 30 m²</option>
-              <option value="30-50">30 - 50 m²</option>
-              <option value="50-80">50 - 80 m²</option>
-              <option value="80-120">80 - 120 m²</option>
-              <option value="120-200">120 - 200 m²</option>
-              <option value="200-99999">Trên 200 m²</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- Hàng 2: Hướng nhà, Pháp lý, Tình trạng nội thất, Dự án -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 mt-3">
-          <!-- 5. Hướng nhà phong thủy -->
-          <div>
-            <label class="block text-[11px] font-bold text-gray-700 uppercase mb-1">🧭 Hướng nhà</label>
-            <select id="f_direction" onchange="executeSearch()" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-xl text-xs font-medium outline-none cursor-pointer">
-              <option value="">Tất cả các hướng</option>
-              <option value="Đông">Hướng Đông</option>
-              <option value="Tây">Hướng Tây</option>
-              <option value="Nam">Hướng Nam</option>
-              <option value="Bắc">Hướng Bắc</option>
-              <option value="Đông Nam">Hướng Đông Nam</option>
-              <option value="Đông Bắc">Hướng Đông Bắc</option>
-              <option value="Tây Nam">Hướng Tây Nam</option>
-              <option value="Tây Bắc">Hướng Tây Bắc</option>
-            </select>
-          </div>
-
-          <!-- 6. Giấy tờ pháp lý -->
-          <div>
-            <label class="block text-[11px] font-bold text-gray-700 uppercase mb-1">📑 Giấy tờ pháp lý</label>
-            <select id="f_legal" onchange="executeSearch()" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-xl text-xs font-medium outline-none cursor-pointer">
-              <option value="">Tất cả pháp lý</option>
-              <option value="Sổ">Đã có Sổ đỏ / Sổ hồng</option>
-              <option value="Hợp đồng">Hợp đồng mua bán</option>
-              <option value="Chờ">Đang chờ sổ / Giấy tờ hợp lệ</option>
-            </select>
-          </div>
-
-          <!-- 7. Tình trạng nội thất -->
-          <div>
-            <label class="block text-[11px] font-bold text-gray-700 uppercase mb-1">🛋️ Tình trạng nội thất</label>
-            <select id="f_furniture" onchange="executeSearch()" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-xl text-xs font-medium outline-none cursor-pointer">
-              <option value="">Tất cả nội thất</option>
-              <option value="nội thất cao cấp">Full nội thất cao cấp</option>
-              <option value="nội thất">Nội thất cơ bản</option>
-              <option value="nhà mới">Nhà trống / Bàn giao thô</option>
-            </select>
-          </div>
-
-          <!-- 8. Dự án BĐS -->
-          <div>
-            <label class="block text-[11px] font-bold text-gray-700 uppercase mb-1">🏙️ Dự án BĐS nổi bật</label>
-            <select id="f_project" onchange="executeSearch()" class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-xl text-xs font-medium outline-none cursor-pointer">
-              <option value="">Tất cả dự án</option>
-              <option value="Vinhomes">Vinhomes</option>
-              <option value="Landmark">Landmark 81</option>
-              <option value="Ecopark">Ecopark</option>
-              <option value="Smart City">Smart City</option>
-              <option value="Riverside">Vinhomes Riverside</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="flex items-center justify-between gap-4 mt-4 pt-3 border-t border-gray-100 flex-wrap">
-          <div class="flex items-center gap-4 flex-wrap">
-            <!-- Số phòng ngủ -->
-            <div class="flex items-center gap-2">
-              <span class="text-xs text-gray-500 font-medium">Số phòng ngủ:</span>
-              <div class="inline-flex rounded-lg border border-gray-200 bg-gray-50 p-0.5 text-xs" id="bedRadioGroup">
-                <button onclick="setFilterBeds(0)" class="bed-chip px-2.5 py-1 rounded-md font-bold bg-white text-indigo-600 shadow-sm">Bất kỳ</button>
-                <button onclick="setFilterBeds(1)" class="bed-chip px-2.5 py-1 rounded-md text-gray-600 hover:text-gray-900">1+</button>
-                <button onclick="setFilterBeds(2)" class="bed-chip px-2.5 py-1 rounded-md text-gray-600 hover:text-gray-900">2+</button>
-                <button onclick="setFilterBeds(3)" class="bed-chip px-2.5 py-1 rounded-md text-gray-600 hover:text-gray-900">3+</button>
-                <button onclick="setFilterBeds(4)" class="bed-chip px-2.5 py-1 rounded-md text-gray-600 hover:text-gray-900">4+</button>
+              <!-- 4. Khoảng diện tích -->
+              <div>
+                <label class="block text-[11px] font-bold text-gray-700 uppercase mb-1">📐 Diện tích</label>
+                <select id="f_areaRange" onchange="handleAreaRangeSelect(this.value)"
+                  class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-xl text-xs font-medium outline-none cursor-pointer">
+                  <option value="">Tất cả diện tích</option>
+                  <option value="0-30">Dưới 30 m²</option>
+                  <option value="30-50">30 - 50 m²</option>
+                  <option value="50-80">50 - 80 m²</option>
+                  <option value="80-120">80 - 120 m²</option>
+                  <option value="120-200">120 - 200 m²</option>
+                  <option value="200-99999">Trên 200 m²</option>
+                </select>
               </div>
             </div>
 
-            <!-- Số phòng tắm -->
-            <div class="flex items-center gap-2">
-              <span class="text-xs text-gray-500 font-medium">Số phòng tắm:</span>
-              <div class="inline-flex rounded-lg border border-gray-200 bg-gray-50 p-0.5 text-xs" id="bathRadioGroup">
-                <button onclick="setFilterBaths(0)" class="bath-chip px-2.5 py-1 rounded-md font-bold bg-white text-indigo-600 shadow-sm">Bất kỳ</button>
-                <button onclick="setFilterBaths(1)" class="bath-chip px-2.5 py-1 rounded-md text-gray-600 hover:text-gray-900">1+</button>
-                <button onclick="setFilterBaths(2)" class="bath-chip px-2.5 py-1 rounded-md text-gray-600 hover:text-gray-900">2+</button>
-                <button onclick="setFilterBaths(3)" class="bath-chip px-2.5 py-1 rounded-md text-gray-600 hover:text-gray-900">3+</button>
-                <button onclick="setFilterBaths(4)" class="bath-chip px-2.5 py-1 rounded-md text-gray-600 hover:text-gray-900">4+</button>
+            <!-- Hàng 2: Hướng nhà, Pháp lý, Tình trạng nội thất, Dự án -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 mt-3">
+              <!-- 5. Hướng nhà phong thủy -->
+              <div>
+                <label class="block text-[11px] font-bold text-gray-700 uppercase mb-1">🧭 Hướng nhà</label>
+                <select id="f_direction" onchange="executeSearch()"
+                  class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-xl text-xs font-medium outline-none cursor-pointer">
+                  <option value="">Tất cả các hướng</option>
+                  <option value="Đông">Hướng Đông</option>
+                  <option value="Tây">Hướng Tây</option>
+                  <option value="Nam">Hướng Nam</option>
+                  <option value="Bắc">Hướng Bắc</option>
+                  <option value="Đông Nam">Hướng Đông Nam</option>
+                  <option value="Đông Bắc">Hướng Đông Bắc</option>
+                  <option value="Tây Nam">Hướng Tây Nam</option>
+                  <option value="Tây Bắc">Hướng Tây Bắc</option>
+                </select>
+              </div>
+
+              <!-- 6. Giấy tờ pháp lý -->
+              <div>
+                <label class="block text-[11px] font-bold text-gray-700 uppercase mb-1">📑 Giấy tờ pháp lý</label>
+                <select id="f_legal" onchange="executeSearch()"
+                  class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-xl text-xs font-medium outline-none cursor-pointer">
+                  <option value="">Tất cả pháp lý</option>
+                  <option value="Sổ">Đã có Sổ đỏ / Sổ hồng</option>
+                  <option value="Hợp đồng">Hợp đồng mua bán</option>
+                  <option value="Chờ">Đang chờ sổ / Giấy tờ hợp lệ</option>
+                </select>
+              </div>
+
+              <!-- 7. Tình trạng nội thất -->
+              <div>
+                <label class="block text-[11px] font-bold text-gray-700 uppercase mb-1">🛋️ Tình trạng nội thất</label>
+                <select id="f_furniture" onchange="executeSearch()"
+                  class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-xl text-xs font-medium outline-none cursor-pointer">
+                  <option value="">Tất cả nội thất</option>
+                  <option value="nội thất cao cấp">Full nội thất cao cấp</option>
+                  <option value="nội thất">Nội thất cơ bản</option>
+                  <option value="nhà mới">Nhà trống / Bàn giao thô</option>
+                </select>
+              </div>
+
+              <!-- 8. Dự án BĐS -->
+              <div>
+                <label class="block text-[11px] font-bold text-gray-700 uppercase mb-1">🏙️ Dự án BĐS nổi bật</label>
+                <select id="f_project" onchange="executeSearch()"
+                  class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-xl text-xs font-medium outline-none cursor-pointer">
+                  <option value="">Tất cả dự án</option>
+                  <option value="Vinhomes">Vinhomes</option>
+                  <option value="Landmark">Landmark 81</option>
+                  <option value="Ecopark">Ecopark</option>
+                  <option value="Smart City">Smart City</option>
+                  <option value="Riverside">Vinhomes Riverside</option>
+                </select>
               </div>
             </div>
-          </div>
 
-          <div class="flex items-center gap-2">
-            <button onclick="resetFilters()" class="px-3 py-1.5 text-xs text-gray-500 hover:text-gray-800 font-semibold transition-colors">
-              Xóa bộ lọc
-            </button>
-            <button onclick="executeSearch()" class="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-colors shadow-sm flex items-center gap-1">
-              <span class="material-symbols-outlined text-sm">filter_alt</span> Áp dụng
-            </button>
-          </div>
-        </div>
+            <div class="flex items-center justify-between gap-4 mt-4 pt-3 border-t border-gray-100 flex-wrap">
+              <div class="flex items-center gap-4 flex-wrap">
+                <!-- Số phòng ngủ -->
+                <div class="flex items-center gap-2">
+                  <span class="text-xs text-gray-500 font-medium">Số phòng ngủ:</span>
+                  <div class="inline-flex rounded-lg border border-gray-200 bg-gray-50 p-0.5 text-xs"
+                    id="bedRadioGroup">
+                    <button onclick="setFilterBeds(0)"
+                      class="bed-chip px-2.5 py-1 rounded-md font-bold bg-white text-indigo-600 shadow-sm">Bất
+                      kỳ</button>
+                    <button onclick="setFilterBeds(1)"
+                      class="bed-chip px-2.5 py-1 rounded-md text-gray-600 hover:text-gray-900">1+</button>
+                    <button onclick="setFilterBeds(2)"
+                      class="bed-chip px-2.5 py-1 rounded-md text-gray-600 hover:text-gray-900">2+</button>
+                    <button onclick="setFilterBeds(3)"
+                      class="bed-chip px-2.5 py-1 rounded-md text-gray-600 hover:text-gray-900">3+</button>
+                    <button onclick="setFilterBeds(4)"
+                      class="bed-chip px-2.5 py-1 rounded-md text-gray-600 hover:text-gray-900">4+</button>
+                  </div>
+                </div>
+
+                <!-- Số phòng tắm -->
+                <div class="flex items-center gap-2">
+                  <span class="text-xs text-gray-500 font-medium">Số phòng tắm:</span>
+                  <div class="inline-flex rounded-lg border border-gray-200 bg-gray-50 p-0.5 text-xs"
+                    id="bathRadioGroup">
+                    <button onclick="setFilterBaths(0)"
+                      class="bath-chip px-2.5 py-1 rounded-md font-bold bg-white text-indigo-600 shadow-sm">Bất
+                      kỳ</button>
+                    <button onclick="setFilterBaths(1)"
+                      class="bath-chip px-2.5 py-1 rounded-md text-gray-600 hover:text-gray-900">1+</button>
+                    <button onclick="setFilterBaths(2)"
+                      class="bath-chip px-2.5 py-1 rounded-md text-gray-600 hover:text-gray-900">2+</button>
+                    <button onclick="setFilterBaths(3)"
+                      class="bath-chip px-2.5 py-1 rounded-md text-gray-600 hover:text-gray-900">3+</button>
+                    <button onclick="setFilterBaths(4)"
+                      class="bath-chip px-2.5 py-1 rounded-md text-gray-600 hover:text-gray-900">4+</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button onclick="resetFilters()"
+                  class="px-3 py-1.5 text-xs text-gray-500 hover:text-gray-800 font-semibold transition-colors">
+                  Xóa bộ lọc
+                </button>
+                <button onclick="executeSearch()"
+                  class="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-colors shadow-sm flex items-center gap-1">
+                  <span class="material-symbols-outlined text-sm">filter_alt</span> Áp dụng
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -402,20 +482,25 @@
 
   <!-- Banner Giới thiệu Gói Hội viên (Chỉ hiển thị cho Người bán / Cho thuê / Môi giới) -->
   <div id="membershipPackagesBanner" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 hidden">
-    <div class="bg-gradient-to-r from-red-600 via-purple-600 to-indigo-700 rounded-2xl p-4 sm:p-5 text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-md">
+    <div
+      class="bg-gradient-to-r from-red-600 via-purple-600 to-indigo-700 rounded-2xl p-4 sm:p-5 text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-md">
       <div class="flex items-center gap-3.5">
-        <div class="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center text-2xl shrink-0">
+        <div
+          class="w-12 h-12 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center text-2xl shrink-0">
           👑
         </div>
         <div>
           <div class="flex items-center gap-2">
             <span class="font-extrabold text-sm sm:text-base">Gói Hội Viên Bất Động Sản</span>
-            <span class="bg-amber-400 text-gray-900 text-[10px] font-black px-2 py-0.5 rounded-full uppercase">Tiết kiệm đến 39%</span>
+            <span class="bg-amber-400 text-gray-900 text-[10px] font-black px-2 py-0.5 rounded-full uppercase">Tiết kiệm
+              đến 39%</span>
           </div>
-          <p class="text-xs text-white/90 mt-0.5">3 gói từ Cơ bản (467K), Tiêu chuẩn (1.267K) đến Cao cấp (2.200K) • Tối ưu từng tin đăng & lượt đẩy</p>
+          <p class="text-xs text-white/90 mt-0.5">3 gói từ Cơ bản (467K), Tiêu chuẩn (1.267K) đến Cao cấp (2.200K) • Tối
+            ưu từng tin đăng & lượt đẩy</p>
         </div>
       </div>
-      <a href="packages.html" class="shrink-0 px-4 py-2 bg-white text-gray-900 hover:bg-gray-100 rounded-xl text-xs font-bold transition-all shadow flex items-center gap-1">
+      <a href="packages.html"
+        class="shrink-0 px-4 py-2 bg-white text-gray-900 hover:bg-gray-100 rounded-xl text-xs font-bold transition-all shadow flex items-center gap-1">
         <span>Xem các gói</span>
         <span class="material-symbols-outlined text-sm">arrow_forward</span>
       </a>
@@ -429,14 +514,16 @@
         <div>
           <div class="flex items-center gap-2 flex-wrap">
             <h2 class="text-lg font-bold text-gray-900">Đăng tin bất động sản mới</h2>
-            <span id="draftSavedBadge" class="hidden px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 items-center gap-1">
+            <span id="draftSavedBadge"
+              class="hidden px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 items-center gap-1">
               <span class="material-symbols-outlined text-xs">cloud_done</span> Đã lưu nháp
             </span>
           </div>
           <p class="text-xs text-gray-500 mt-0.5">Điền đầy đủ thông tin, cấu hình thời hạn và hẹn giờ hiển thị tin</p>
         </div>
         <div class="flex items-center gap-2">
-          <button type="button" onclick="clearCreateDraft(true)" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-xl text-xs font-semibold transition-colors">
+          <button type="button" onclick="clearCreateDraft(true)"
+            class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-xl text-xs font-semibold transition-colors">
             Xóa nháp
           </button>
           <button onclick="hideCreateForm()" class="text-gray-400 hover:text-gray-600 p-1">
@@ -455,38 +542,46 @@
             <!-- Tab Bán (Sale) -->
             <button type="button" id="tabCreateSale" onclick="selectCreateType('Sale')"
               class="create-type-tab relative p-4 rounded-2xl border-2 transition-all flex items-center gap-3.5 cursor-pointer bg-emerald-50 border-emerald-500 text-emerald-950 shadow-sm text-left">
-              <div class="w-12 h-12 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-2xl shadow-sm shrink-0">
+              <div
+                class="w-12 h-12 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-2xl shadow-sm shrink-0">
                 🏡
               </div>
               <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-2">
                   <span class="font-black text-base">Đăng tin Bán</span>
-                  <span id="badgeSaleActive" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600 text-white">Đang chọn</span>
+                  <span id="badgeSaleActive"
+                    class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600 text-white">Đang chọn</span>
                 </div>
-                <p class="text-xs text-emerald-700 mt-0.5 truncate">Chuyển nhượng nhà phố, căn hộ, biệt thự, đất nền...</p>
+                <p class="text-xs text-emerald-700 mt-0.5 truncate">Chuyển nhượng nhà phố, căn hộ, biệt thự, đất nền...
+                </p>
               </div>
             </button>
 
             <!-- Tab Cho thuê (Rent) -->
             <button type="button" id="tabCreateRent" onclick="selectCreateType('Rent')"
               class="create-type-tab relative p-4 rounded-2xl border-2 transition-all flex items-center gap-3.5 cursor-pointer bg-white border-gray-200 text-gray-600 hover:border-blue-300 hover:bg-blue-50/30 text-left">
-              <div class="w-12 h-12 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center text-2xl shadow-sm shrink-0">
+              <div
+                class="w-12 h-12 rounded-xl bg-blue-100 text-blue-600 flex items-center justify-center text-2xl shadow-sm shrink-0">
                 🔑
               </div>
               <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-2">
                   <span class="font-black text-base text-gray-800">Đăng tin Cho thuê</span>
-                  <span id="badgeRentActive" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-600 text-white hidden">Đang chọn</span>
+                  <span id="badgeRentActive"
+                    class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-600 text-white hidden">Đang
+                    chọn</span>
                 </div>
-                <p class="text-xs text-gray-500 mt-0.5 truncate">Cho thuê căn hộ, nhà nguyên căn, phòng trọ, mặt bằng...</p>
+                <p class="text-xs text-gray-500 mt-0.5 truncate">Cho thuê căn hộ, nhà nguyên căn, phòng trọ, mặt bằng...
+                </p>
               </div>
             </button>
           </div>
-          <p id="roleTypeWarning" class="text-xs text-amber-700 bg-amber-50 p-2.5 rounded-xl border border-amber-200 mt-2 hidden flex items-center gap-1.5 font-medium">
+          <p id="roleTypeWarning"
+            class="text-xs text-amber-700 bg-amber-50 p-2.5 rounded-xl border border-amber-200 mt-2 hidden flex items-center gap-1.5 font-medium">
             <span class="material-symbols-outlined text-base text-amber-600 shrink-0">info</span>
             <span id="roleTypeWarningText"></span>
           </p>
-          <input type="hidden" id="c_type" value="Sale"/>
+          <input type="hidden" id="c_type" value="Sale" />
         </div>
 
         <!-- Tiêu đề tin đăng (Bắt buộc 10-200 ký tự) -->
@@ -499,41 +594,49 @@
           </div>
           <input type="text" id="c_title" minlength="10" maxlength="200"
             oninput="document.getElementById('titleCharCount').textContent = this.value.length + '/200 ký tự (tối thiểu 10)';"
-            placeholder="VD: Bán căn hộ 2PN Vinhomes Central Park view sông Sài Gòn thoáng mát" 
-            class="w-full px-4 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white text-sm font-semibold"/>
+            placeholder="VD: Bán căn hộ 2PN Vinhomes Central Park view sông Sài Gòn thoáng mát"
+            class="w-full px-4 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white text-sm font-semibold" />
         </div>
 
         <!-- Ảnh bất động sản (Bắt buộc ít nhất 1 ảnh — hỗ trợ kéo thả Drag & Drop mượt mà) -->
-        <div id="imageDropZone" class="bg-indigo-50/45 p-4 rounded-2xl border-2 border-dashed border-indigo-200 hover:border-indigo-400 transition-all duration-200">
+        <div id="imageDropZone"
+          class="bg-indigo-50/45 p-4 rounded-2xl border-2 border-dashed border-indigo-200 hover:border-indigo-400 transition-all duration-200">
           <div class="flex items-center justify-between mb-2">
             <label class="block text-xs font-bold text-indigo-900 uppercase">
               Hình ảnh bất động sản <span class="text-red-500">* (Bắt buộc tối thiểu 1 ảnh)</span>
             </label>
-            <span id="imageCountBadge" class="text-xs font-bold text-indigo-600 bg-white px-2.5 py-0.5 rounded-full border border-indigo-200">0 ảnh</span>
+            <span id="imageCountBadge"
+              class="text-xs font-bold text-indigo-600 bg-white px-2.5 py-0.5 rounded-full border border-indigo-200">0
+              ảnh</span>
           </div>
 
-          <div id="imageDropHintBanner" class="mb-2.5 py-2.5 px-3 rounded-xl bg-white/80 border border-dashed border-indigo-200/90 text-center text-xs text-indigo-700/80 font-medium flex items-center justify-center gap-2 transition-all">
+          <div id="imageDropHintBanner"
+            class="mb-2.5 py-2.5 px-3 rounded-xl bg-white/80 border border-dashed border-indigo-200/90 text-center text-xs text-indigo-700/80 font-medium flex items-center justify-center gap-2 transition-all">
             <span class="material-symbols-outlined text-base text-indigo-500">add_photo_alternate</span>
-            <span id="imageDropHintText">Kéo &amp; thả ảnh bất động sản vào khung này, chọn từ máy tính hoặc dán link bên dưới</span>
+            <span id="imageDropHintText">Kéo &amp; thả ảnh bất động sản vào khung này, chọn từ máy tính hoặc dán link
+              bên dưới</span>
           </div>
 
           <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
-            <label class="cursor-pointer px-4 py-2 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 transition-all shadow-sm shrink-0">
+            <label
+              class="cursor-pointer px-4 py-2 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 transition-all shadow-sm shrink-0">
               <span class="material-symbols-outlined text-base">cloud_upload</span> Chọn nhiều ảnh từ máy tính
-              <input type="file" id="imageFileInput" accept="image/*" multiple class="hidden" onchange="handleMultipleFileUpload(event)"/>
+              <input type="file" id="imageFileInput" accept="image/*" multiple class="hidden"
+                onchange="handleMultipleFileUpload(event)" />
             </label>
             <span class="text-xs text-gray-400">hoặc dán thêm link ảnh:</span>
             <div class="flex gap-2 flex-1 w-full">
               <input type="url" id="c_image_input" placeholder="https://domain.com/hinh-anh.jpg"
-                class="flex-1 px-3 py-2 bg-white border border-gray-300 rounded-xl text-xs outline-none focus:ring-2 focus:ring-indigo-500"/>
-              <button type="button" onclick="addUrlImage()" class="px-3 py-2 bg-gray-100 hover:bg-gray-200 active:scale-95 text-gray-700 rounded-xl text-xs font-bold shrink-0 transition-all cursor-pointer">
+                class="flex-1 px-3 py-2 bg-white border border-gray-300 rounded-xl text-xs outline-none focus:ring-2 focus:ring-indigo-500" />
+              <button type="button" onclick="addUrlImage()"
+                class="px-3 py-2 bg-gray-100 hover:bg-gray-200 active:scale-95 text-gray-700 rounded-xl text-xs font-bold shrink-0 transition-all cursor-pointer">
                 + Thêm
               </button>
             </div>
           </div>
 
           <!-- Input ẩn lưu chuỗi danh sách ảnh -->
-          <input type="hidden" id="c_image" value=""/>
+          <input type="hidden" id="c_image" value="" />
 
           <!-- Lưới xem trước danh sách nhiều ảnh -->
           <div id="imageGalleryPreview" class="mt-3 grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2.5 hidden">
@@ -547,7 +650,8 @@
             <label class="block text-xs font-bold text-gray-700 uppercase mb-1">
               Loại bất động sản <span class="text-red-500">*</span>
             </label>
-            <select id="c_category" class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none text-sm font-semibold bg-white cursor-pointer">
+            <select id="c_category"
+              class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none text-sm font-semibold bg-white cursor-pointer">
               <option value="Căn hộ">Căn hộ / Chung cư</option>
               <option value="Nhà phố">Nhà phố / Nhà riêng</option>
               <option value="Biệt thự">Biệt thự cao cấp</option>
@@ -560,8 +664,9 @@
             <label class="block text-xs font-bold text-gray-700 uppercase mb-1" id="lblPrice">
               Giá bán (VNĐ) <span class="text-red-500">*</span>
             </label>
-            <input type="number" id="c_price" min="1000000" step="1" placeholder="VD: 3500000000 (tối thiểu 1.000.000)" oninput="updatePriceHint(this.value)"
-              class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white text-sm font-semibold"/>
+            <input type="number" id="c_price" min="1000000" step="1" placeholder="VD: 3500000000 (tối thiểu 1.000.000)"
+              oninput="updatePriceHint(this.value)"
+              class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white text-sm font-semibold" />
             <p id="priceHint" class="text-xs text-indigo-600 font-semibold mt-1"></p>
           </div>
           <div>
@@ -569,13 +674,14 @@
               Diện tích (m²) <span class="text-red-500">*</span>
             </label>
             <input type="number" id="c_area" min="0.1" step="0.1" placeholder="VD: 75.5 (> 0 m²)"
-              class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white text-sm font-semibold"/>
+              class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white text-sm font-semibold" />
           </div>
           <div>
             <label class="block text-xs font-bold text-gray-700 uppercase mb-1">
               Hướng nhà (Tùy chọn)
             </label>
-            <select id="c_direction" class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none text-sm bg-white font-medium cursor-pointer">
+            <select id="c_direction"
+              class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none text-sm bg-white font-medium cursor-pointer">
               <option value="">-- Không xác định --</option>
               <option value="Đông">Hướng Đông</option>
               <option value="Tây">Hướng Tây</option>
@@ -595,7 +701,8 @@
             <label class="block text-xs font-bold text-gray-700 uppercase mb-1">
               📍 Tỉnh / Thành phố <span class="text-red-500">*</span>
             </label>
-            <select id="c_city" onchange="handleFormCityChange(this.value)" class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-semibold bg-white cursor-pointer">
+            <select id="c_city" onchange="handleFormCityChange(this.value)"
+              class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-semibold bg-white cursor-pointer">
               <option value="">-- Chọn Tỉnh / Thành phố --</option>
               <option value="Hà Nội">Hà Nội</option>
               <option value="Hồ Chí Minh">TP. Hồ Chí Minh</option>
@@ -616,7 +723,8 @@
             <label class="block text-xs font-bold text-gray-700 uppercase mb-1">
               🏘️ Quận / Huyện <span class="text-red-500">*</span>
             </label>
-            <select id="c_district" class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-semibold bg-white cursor-pointer">
+            <select id="c_district"
+              class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-semibold bg-white cursor-pointer">
               <option value="">-- Vui lòng chọn Tỉnh/Thành trước --</option>
             </select>
           </div>
@@ -625,7 +733,7 @@
               🏠 Địa chỉ cụ thể / Tên đường <span class="text-red-500">*</span>
             </label>
             <input type="text" id="c_address" placeholder="VD: 208 Nguyễn Hữu Cảnh, Phường 22"
-              class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-semibold"/>
+              class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-semibold" />
           </div>
         </div>
 
@@ -636,21 +744,21 @@
               Số phòng ngủ (Tùy chọn, mặc định 0)
             </label>
             <input type="number" id="c_bed" placeholder="0" min="0" value="0"
-              class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none text-sm font-medium"/>
+              class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none text-sm font-medium" />
           </div>
           <div>
             <label class="block text-xs font-bold text-gray-700 uppercase mb-1">
               Số phòng tắm/WC (Tùy chọn, mặc định 0)
             </label>
             <input type="number" id="c_bath" placeholder="0" min="0" value="0"
-              class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none text-sm font-medium"/>
+              class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none text-sm font-medium" />
           </div>
           <div>
             <label class="block text-xs font-bold text-gray-700 uppercase mb-1">
               Dự án BĐS (Tùy chọn)
             </label>
             <input type="text" id="c_project" placeholder="VD: Vinhomes, Ecopark..."
-              class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none text-sm font-medium"/>
+              class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none text-sm font-medium" />
           </div>
         </div>
 
@@ -658,70 +766,22 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label class="block text-xs font-bold text-gray-700 uppercase mb-1">📑 Giấy tờ pháp lý (Tùy chọn)</label>
-            <select id="c_legal" class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none text-sm bg-white font-medium cursor-pointer">
+            <select id="c_legal"
+              class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none text-sm bg-white font-medium cursor-pointer">
               <option value="Đã có sổ đỏ / sổ hồng chính chủ">Đã có Sổ đỏ / Sổ hồng chính chủ</option>
               <option value="Hợp đồng mua bán">Hợp đồng mua bán trực tiếp CĐT</option>
               <option value="Đang chờ cấp sổ">Đang chờ cấp sổ / Giấy tờ hợp lệ</option>
             </select>
           </div>
           <div>
-            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">🛋️ Tình trạng nội thất (Tùy chọn)</label>
-            <select id="c_furniture" class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none text-sm bg-white font-medium cursor-pointer">
+            <label class="block text-xs font-bold text-gray-700 uppercase mb-1">🛋️ Tình trạng nội thất (Tùy
+              chọn)</label>
+            <select id="c_furniture"
+              class="w-full px-3 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none text-sm bg-white font-medium cursor-pointer">
               <option value="Full nội thất cao cấp">Full nội thất cao cấp (xách vali vào ở ngay)</option>
               <option value="Nội thất cơ bản">Nội thất cơ bản liền tường</option>
               <option value="Nhà trống bàn giao thô">Nhà mới / Bàn giao thô nguyên bản</option>
             </select>
-          </div>
-        </div>
-
-        <!-- Phân cấp hiển thị Gói tin VIP (Thường / Bạc / Vàng / Kim Cương) -->
-        <div class="p-4 bg-gradient-to-br from-amber-50/80 via-orange-50/40 to-rose-50/40 rounded-2xl border border-amber-200 space-y-3">
-          <div class="flex items-center justify-between flex-wrap gap-2">
-            <div class="flex items-center gap-2">
-              <span class="text-xl">👑</span>
-              <div>
-                <div class="text-xs font-black text-gray-900 uppercase">Chọn cấp độ hiển thị tin (VIP / Thường)</div>
-                <div class="text-[11px] text-gray-500">Xếp theo cấp độ từ cao xuống thấp: VIP Kim Cương → VIP Vàng → VIP Bạc → Tin Thường</div>
-              </div>
-            </div>
-            <label class="inline-flex items-center gap-1.5 text-[11px] font-bold text-indigo-700 bg-white px-2.5 py-1 rounded-lg border border-indigo-200 cursor-pointer">
-              <input type="checkbox" id="c_useWalletForVip" class="rounded text-indigo-600"/>
-              <span>Thanh toán bằng Số dư Ví</span>
-            </label>
-          </div>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <label class="cursor-pointer block">
-              <input type="radio" name="c_vipTier" value="0" checked class="peer sr-only"/>
-              <div class="p-3 rounded-xl border-2 border-gray-200 bg-white hover:-translate-y-0.5 peer-checked:-translate-y-1 peer-checked:scale-[1.015] peer-checked:border-slate-700 peer-checked:bg-slate-50/70 peer-checked:ring-4 peer-checked:ring-slate-300/65 peer-checked:shadow-md transition-all duration-200 h-full">
-                <div class="text-xs font-bold text-gray-800">Tin Thường</div>
-                <div class="text-[11px] font-extrabold text-emerald-700 mt-0.5">Miễn phí (0đ)</div>
-                <div class="text-[10px] text-gray-400 mt-0.5">Hiển thị mặc định bên dưới</div>
-              </div>
-            </label>
-            <label class="cursor-pointer block">
-              <input type="radio" name="c_vipTier" value="1" class="peer sr-only"/>
-              <div class="p-3 rounded-xl border-2 border-sky-200 bg-white hover:-translate-y-0.5 peer-checked:-translate-y-1 peer-checked:scale-[1.015] peer-checked:border-sky-500 peer-checked:bg-sky-50/75 peer-checked:ring-4 peer-checked:ring-sky-200/90 peer-checked:shadow-[0_10px_24px_-8px_rgba(14,165,233,0.42)] transition-all duration-200 h-full">
-                <div class="text-xs font-bold text-sky-700">⭐ VIP Bạc</div>
-                <div class="text-[11px] font-extrabold text-sky-600 mt-0.5">1 lượt / 15.000đ</div>
-                <div class="text-[10px] text-gray-500 mt-0.5">Tiêu đề xanh, trên tin thường</div>
-              </div>
-            </label>
-            <label class="cursor-pointer block">
-              <input type="radio" name="c_vipTier" value="2" class="peer sr-only"/>
-              <div class="p-3 rounded-xl border-2 border-amber-200 bg-white hover:-translate-y-0.5 peer-checked:-translate-y-1 peer-checked:scale-[1.015] peer-checked:border-amber-500 peer-checked:bg-amber-50/80 peer-checked:ring-4 peer-checked:ring-amber-200/90 peer-checked:shadow-[0_10px_24px_-8px_rgba(245,158,11,0.45)] transition-all duration-200 h-full">
-                <div class="text-xs font-extrabold text-amber-700">👑 VIP Vàng</div>
-                <div class="text-[11px] font-extrabold text-amber-600 mt-0.5">2 lượt / 30.000đ</div>
-                <div class="text-[10px] text-gray-500 mt-0.5">Tiêu đề cam, nhóm trên VIP Bạc</div>
-              </div>
-            </label>
-            <label class="cursor-pointer block">
-              <input type="radio" name="c_vipTier" value="3" class="peer sr-only"/>
-              <div class="p-3 rounded-xl border-2 border-rose-200 bg-white hover:-translate-y-0.5 peer-checked:-translate-y-1 peer-checked:scale-[1.015] peer-checked:border-rose-500 peer-checked:bg-rose-50/80 peer-checked:ring-4 peer-checked:ring-rose-200/90 peer-checked:shadow-[0_10px_24px_-8px_rgba(244,63,94,0.45)] transition-all duration-200 h-full">
-                <div class="text-xs font-black text-red-700">💎 VIP Kim Cương</div>
-                <div class="text-[11px] font-extrabold text-red-600 mt-0.5">3 lượt / 50.000đ</div>
-                <div class="text-[10px] text-gray-500 mt-0.5">Ảnh lớn, IN HOA ĐỎ, Top đầu</div>
-              </div>
-            </label>
           </div>
         </div>
 
@@ -732,10 +792,12 @@
               <span class="material-symbols-outlined text-indigo-600 text-xl">schedule_send</span>
               <div>
                 <div class="text-xs font-black text-indigo-950 uppercase">Thời hạn hiển thị &amp; Hẹn giờ đăng tin</div>
-                <div class="text-[11px] text-gray-500">Hỗ trợ đăng ngay hoặc đặt lịch tự động hiển thị đúng khung giờ vàng</div>
+                <div class="text-[11px] text-gray-500">Hỗ trợ đăng ngay hoặc đặt lịch tự động hiển thị đúng khung giờ
+                  vàng</div>
               </div>
             </div>
-            <span id="c_expiresHint" class="text-[11px] font-bold text-indigo-700 bg-white px-2.5 py-1 rounded-lg border border-indigo-200">
+            <span id="c_expiresHint"
+              class="text-[11px] font-bold text-indigo-700 bg-white px-2.5 py-1 rounded-lg border border-indigo-200">
               Dự kiến kết thúc: --
             </span>
           </div>
@@ -746,32 +808,42 @@
               <label class="block text-xs font-bold text-gray-700 mb-1.5">Thời hạn hiển thị tin</label>
               <div class="grid grid-cols-5 gap-1.5">
                 <label class="cursor-pointer">
-                  <input type="radio" name="c_displayDays" value="15" checked onchange="toggleCustomExpiryBox(); updateScheduleExpiryHint()" class="peer sr-only"/>
-                  <div class="py-2 px-1 text-center rounded-xl border border-gray-300 bg-white peer-checked:border-indigo-600 peer-checked:bg-indigo-600 peer-checked:text-white transition-all">
+                  <input type="radio" name="c_displayDays" value="15" checked
+                    onchange="toggleCustomExpiryBox(); updateScheduleExpiryHint()" class="peer sr-only" />
+                  <div
+                    class="py-2 px-1 text-center rounded-xl border border-gray-300 bg-white peer-checked:border-indigo-600 peer-checked:bg-indigo-600 peer-checked:text-white transition-all">
                     <div class="text-[11px] font-black">15 ngày</div>
                   </div>
                 </label>
                 <label class="cursor-pointer">
-                  <input type="radio" name="c_displayDays" value="30" onchange="toggleCustomExpiryBox(); updateScheduleExpiryHint()" class="peer sr-only"/>
-                  <div class="py-2 px-1 text-center rounded-xl border border-gray-300 bg-white peer-checked:border-indigo-600 peer-checked:bg-indigo-600 peer-checked:text-white transition-all">
+                  <input type="radio" name="c_displayDays" value="30"
+                    onchange="toggleCustomExpiryBox(); updateScheduleExpiryHint()" class="peer sr-only" />
+                  <div
+                    class="py-2 px-1 text-center rounded-xl border border-gray-300 bg-white peer-checked:border-indigo-600 peer-checked:bg-indigo-600 peer-checked:text-white transition-all">
                     <div class="text-[11px] font-black">30 ngày</div>
                   </div>
                 </label>
                 <label class="cursor-pointer">
-                  <input type="radio" name="c_displayDays" value="60" onchange="toggleCustomExpiryBox(); updateScheduleExpiryHint()" class="peer sr-only"/>
-                  <div class="py-2 px-1 text-center rounded-xl border border-gray-300 bg-white peer-checked:border-indigo-600 peer-checked:bg-indigo-600 peer-checked:text-white transition-all">
+                  <input type="radio" name="c_displayDays" value="60"
+                    onchange="toggleCustomExpiryBox(); updateScheduleExpiryHint()" class="peer sr-only" />
+                  <div
+                    class="py-2 px-1 text-center rounded-xl border border-gray-300 bg-white peer-checked:border-indigo-600 peer-checked:bg-indigo-600 peer-checked:text-white transition-all">
                     <div class="text-[11px] font-black">60 ngày</div>
                   </div>
                 </label>
                 <label class="cursor-pointer">
-                  <input type="radio" name="c_displayDays" value="0" onchange="toggleCustomExpiryBox(); updateScheduleExpiryHint()" class="peer sr-only"/>
-                  <div class="py-2 px-1 text-center rounded-xl border border-gray-300 bg-white peer-checked:border-emerald-600 peer-checked:bg-emerald-600 peer-checked:text-white transition-all">
+                  <input type="radio" name="c_displayDays" value="0"
+                    onchange="toggleCustomExpiryBox(); updateScheduleExpiryHint()" class="peer sr-only" />
+                  <div
+                    class="py-2 px-1 text-center rounded-xl border border-gray-300 bg-white peer-checked:border-emerald-600 peer-checked:bg-emerald-600 peer-checked:text-white transition-all">
                     <div class="text-[11px] font-black">♾️ Vĩnh viễn</div>
                   </div>
                 </label>
                 <label class="cursor-pointer">
-                  <input type="radio" name="c_displayDays" value="custom" onchange="toggleCustomExpiryBox(); updateScheduleExpiryHint()" class="peer sr-only"/>
-                  <div class="py-2 px-1 text-center rounded-xl border border-gray-300 bg-white peer-checked:border-amber-600 peer-checked:bg-amber-600 peer-checked:text-white transition-all">
+                  <input type="radio" name="c_displayDays" value="custom"
+                    onchange="toggleCustomExpiryBox(); updateScheduleExpiryHint()" class="peer sr-only" />
+                  <div
+                    class="py-2 px-1 text-center rounded-xl border border-gray-300 bg-white peer-checked:border-amber-600 peer-checked:bg-amber-600 peer-checked:text-white transition-all">
                     <div class="text-[11px] font-black">📅 Tự chọn</div>
                   </div>
                 </label>
@@ -779,14 +851,15 @@
               <div id="c_customExpiryBox" class="hidden mt-2 flex items-center gap-2 flex-wrap">
                 <span class="text-[11px] font-semibold text-gray-600">Tự chọn ngày &amp; giờ tự gỡ tin:</span>
                 <input type="datetime-local" id="c_customExpiresAt" onchange="updateScheduleExpiryHint()"
-                  class="flex-1 min-w-[180px] px-2.5 py-1.5 bg-white border border-amber-300 rounded-xl text-xs font-bold text-gray-900 outline-none"/>
+                  class="flex-1 min-w-[180px] px-2.5 py-1.5 bg-white border border-amber-300 rounded-xl text-xs font-bold text-gray-900 outline-none" />
               </div>
             </div>
 
             <!-- Hẹn giờ đăng tin -->
             <div>
               <label class="block text-xs font-bold text-gray-700 mb-1.5">Thời điểm đăng tin</label>
-              <select id="c_scheduleMode" onchange="toggleSchedulePicker()" class="w-full px-3 py-2.5 bg-white border border-gray-300 rounded-xl outline-none text-xs font-bold text-gray-800 cursor-pointer focus:ring-2 focus:ring-indigo-500">
+              <select id="c_scheduleMode" onchange="toggleSchedulePicker()"
+                class="w-full px-3 py-2.5 bg-white border border-gray-300 rounded-xl outline-none text-xs font-bold text-gray-800 cursor-pointer focus:ring-2 focus:ring-indigo-500">
                 <option value="immediate">⚡ Đăng ngay sau khi Quản trị viên duyệt</option>
                 <option value="scheduled">⏰ Hẹn giờ đăng tự động theo lịch</option>
               </select>
@@ -796,24 +869,29 @@
           <div id="c_schedulePickerBox" class="hidden pt-2 border-t border-indigo-200/70 space-y-2">
             <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
               <div class="flex-1">
-                <label class="block text-[11px] font-bold text-indigo-900 mb-1">Chọn Ngày &amp; Giờ bắt đầu hiển thị:</label>
+                <label class="block text-[11px] font-bold text-indigo-900 mb-1">Chọn Ngày &amp; Giờ bắt đầu hiển
+                  thị:</label>
                 <input type="datetime-local" id="c_scheduledAt" onchange="updateScheduleExpiryHint()"
-                  class="w-full px-3 py-2 bg-white border border-indigo-300 rounded-xl text-xs font-bold text-gray-900 outline-none focus:ring-2 focus:ring-indigo-500"/>
+                  class="w-full px-3 py-2 bg-white border border-indigo-300 rounded-xl text-xs font-bold text-gray-900 outline-none focus:ring-2 focus:ring-indigo-500" />
               </div>
               <div class="flex items-center gap-1.5 flex-wrap sm:pt-5">
-                <button type="button" onclick="setQuickSchedule(8)" class="px-2.5 py-1.5 bg-white hover:bg-indigo-600 hover:text-white text-indigo-700 border border-indigo-200 rounded-lg text-[11px] font-bold transition-colors cursor-pointer">
+                <button type="button" onclick="setQuickSchedule(8)"
+                  class="px-2.5 py-1.5 bg-white hover:bg-indigo-600 hover:text-white text-indigo-700 border border-indigo-200 rounded-lg text-[11px] font-bold transition-colors cursor-pointer">
                   Sáng mai 08:00
                 </button>
-                <button type="button" onclick="setQuickSchedule(12)" class="px-2.5 py-1.5 bg-white hover:bg-indigo-600 hover:text-white text-indigo-700 border border-indigo-200 rounded-lg text-[11px] font-bold transition-colors cursor-pointer">
+                <button type="button" onclick="setQuickSchedule(12)"
+                  class="px-2.5 py-1.5 bg-white hover:bg-indigo-600 hover:text-white text-indigo-700 border border-indigo-200 rounded-lg text-[11px] font-bold transition-colors cursor-pointer">
                   Trưa mai 12:00
                 </button>
-                <button type="button" onclick="setQuickSchedule(19)" class="px-2.5 py-1.5 bg-white hover:bg-indigo-600 hover:text-white text-indigo-700 border border-indigo-200 rounded-lg text-[11px] font-bold transition-colors cursor-pointer">
+                <button type="button" onclick="setQuickSchedule(19)"
+                  class="px-2.5 py-1.5 bg-white hover:bg-indigo-600 hover:text-white text-indigo-700 border border-indigo-200 rounded-lg text-[11px] font-bold transition-colors cursor-pointer">
                   Tối nay/mai 19:00
                 </button>
               </div>
             </div>
             <p class="text-[11px] text-indigo-800/80 italic">
-              * Trước giờ hẹn, tin vẫn được gửi cho Quản trị viên kiểm duyệt nhưng chỉ tự động hiển thị với khách tìm nhà từ đúng mốc giờ đã chọn.
+              * Trước giờ hẹn, tin vẫn được gửi cho Quản trị viên kiểm duyệt nhưng chỉ tự động hiển thị với khách tìm
+              nhà từ đúng mốc giờ đã chọn.
             </p>
           </div>
         </div>
@@ -834,7 +912,7 @@
       </div>
 
       <div class="flex items-center gap-3 mt-6 pt-4 border-t border-gray-100 flex-wrap">
-        <button id="btnSubmitListing" onclick="createListing()" 
+        <button id="btnSubmitListing" onclick="createListing()"
           class="px-8 py-3 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 font-bold text-sm shadow-md transition-all flex items-center gap-2 cursor-pointer">
           <span class="material-symbols-outlined text-lg">check_circle</span> Đăng tin ngay
         </button>
@@ -842,7 +920,8 @@
           class="px-5 py-3 bg-amber-50 text-amber-800 border border-amber-200 rounded-xl hover:bg-amber-100 font-bold text-sm transition-colors flex items-center gap-1.5 cursor-pointer">
           <span class="material-symbols-outlined text-lg">visibility</span> Xem trước tin
         </button>
-        <button onclick="hideCreateForm()" class="px-6 py-3 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200 font-semibold text-sm transition-colors">
+        <button onclick="hideCreateForm()"
+          class="px-6 py-3 bg-gray-100 text-gray-700 rounded-xl hover:bg-gray-200 font-semibold text-sm transition-colors">
           Hủy bỏ
         </button>
       </div>
@@ -862,60 +941,64 @@
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
       <button type="button" onclick="filterByRegionCard('Hà Nội')" data-region-card="Hà Nội"
         class="region-city-card group relative h-28 sm:h-32 rounded-2xl overflow-hidden text-left shadow-sm hover:shadow-lg border-2 border-transparent transition-all duration-300 cursor-pointer focus:outline-none">
-        <img src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=700&q=75" alt="BĐS Hà Nội" loading="lazy"
-          onerror="this.onerror=null;this.src='images/login-bg.jpg'"
-          class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"/>
+        <img src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=700&q=75"
+          alt="BĐS Hà Nội" loading="lazy" onerror="this.onerror=null;this.src='images/login-bg.jpg'"
+          class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
         <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/35 to-transparent"></div>
         <div class="relative z-10 h-full p-3.5 flex flex-col justify-end">
           <div class="text-sm sm:text-base font-black text-white leading-tight">Hà Nội</div>
           <div class="flex items-center justify-between mt-1">
             <span id="regionCount_hanoi" class="text-[11px] font-bold text-sky-200">-- tin đăng</span>
-            <span class="w-6 h-6 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center text-white text-xs group-hover:translate-x-0.5 transition-transform">→</span>
+            <span
+              class="w-6 h-6 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center text-white text-xs group-hover:translate-x-0.5 transition-transform">→</span>
           </div>
         </div>
       </button>
 
       <button type="button" onclick="filterByRegionCard('Hồ Chí Minh')" data-region-card="Hồ Chí Minh"
         class="region-city-card group relative h-28 sm:h-32 rounded-2xl overflow-hidden text-left shadow-sm hover:shadow-lg border-2 border-transparent transition-all duration-300 cursor-pointer focus:outline-none">
-        <img src="https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=700&q=75" alt="BĐS TP. Hồ Chí Minh" loading="lazy"
-          onerror="this.onerror=null;this.src='images/login-bg.jpg'"
-          class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"/>
+        <img src="https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=700&q=75"
+          alt="BĐS TP. Hồ Chí Minh" loading="lazy" onerror="this.onerror=null;this.src='images/login-bg.jpg'"
+          class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
         <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/35 to-transparent"></div>
         <div class="relative z-10 h-full p-3.5 flex flex-col justify-end">
           <div class="text-sm sm:text-base font-black text-white leading-tight">TP. Hồ Chí Minh</div>
           <div class="flex items-center justify-between mt-1">
             <span id="regionCount_hcm" class="text-[11px] font-bold text-sky-200">-- tin đăng</span>
-            <span class="w-6 h-6 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center text-white text-xs group-hover:translate-x-0.5 transition-transform">→</span>
+            <span
+              class="w-6 h-6 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center text-white text-xs group-hover:translate-x-0.5 transition-transform">→</span>
           </div>
         </div>
       </button>
 
       <button type="button" onclick="filterByRegionCard('Đà Nẵng')" data-region-card="Đà Nẵng"
         class="region-city-card group relative h-28 sm:h-32 rounded-2xl overflow-hidden text-left shadow-sm hover:shadow-lg border-2 border-transparent transition-all duration-300 cursor-pointer focus:outline-none">
-        <img src="https://images.unsplash.com/photo-1568605117036-5fe5e7bab0b7?auto=format&fit=crop&w=700&q=75" alt="BĐS Đà Nẵng" loading="lazy"
-          onerror="this.onerror=null;this.src='images/login-bg.jpg'"
-          class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"/>
+        <img src="https://images.unsplash.com/photo-1568605117036-5fe5e7bab0b7?auto=format&fit=crop&w=700&q=75"
+          alt="BĐS Đà Nẵng" loading="lazy" onerror="this.onerror=null;this.src='images/login-bg.jpg'"
+          class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
         <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/35 to-transparent"></div>
         <div class="relative z-10 h-full p-3.5 flex flex-col justify-end">
           <div class="text-sm sm:text-base font-black text-white leading-tight">Đà Nẵng</div>
           <div class="flex items-center justify-between mt-1">
             <span id="regionCount_danang" class="text-[11px] font-bold text-sky-200">-- tin đăng</span>
-            <span class="w-6 h-6 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center text-white text-xs group-hover:translate-x-0.5 transition-transform">→</span>
+            <span
+              class="w-6 h-6 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center text-white text-xs group-hover:translate-x-0.5 transition-transform">→</span>
           </div>
         </div>
       </button>
 
       <button type="button" onclick="filterByRegionCard('Hưng Yên')" data-region-card="Hưng Yên"
         class="region-city-card group relative h-28 sm:h-32 rounded-2xl overflow-hidden text-left shadow-sm hover:shadow-lg border-2 border-transparent transition-all duration-300 cursor-pointer focus:outline-none">
-        <img src="https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=700&q=75" alt="BĐS Hưng Yên - Ecopark" loading="lazy"
-          onerror="this.onerror=null;this.src='images/login-bg.jpg'"
-          class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"/>
+        <img src="https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=700&q=75"
+          alt="BĐS Hưng Yên - Ecopark" loading="lazy" onerror="this.onerror=null;this.src='images/login-bg.jpg'"
+          class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
         <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-900/35 to-transparent"></div>
         <div class="relative z-10 h-full p-3.5 flex flex-col justify-end">
           <div class="text-sm sm:text-base font-black text-white leading-tight">Hưng Yên</div>
           <div class="flex items-center justify-between mt-1">
             <span id="regionCount_hungyen" class="text-[11px] font-bold text-sky-200">-- tin đăng</span>
-            <span class="w-6 h-6 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center text-white text-xs group-hover:translate-x-0.5 transition-transform">→</span>
+            <span
+              class="w-6 h-6 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center text-white text-xs group-hover:translate-x-0.5 transition-transform">→</span>
           </div>
         </div>
       </button>
@@ -926,7 +1009,8 @@
   <main id="listingsMainSection" class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
     <div class="flex items-center justify-between mb-3">
       <h2 class="text-base font-bold text-gray-900" id="section-title">Danh sách tin đăng bất động sản</h2>
-      <span id="listings-count" class="text-xs font-semibold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-full border border-indigo-100"></span>
+      <span id="listings-count"
+        class="text-xs font-semibold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-full border border-indigo-100"></span>
     </div>
 
     <!-- Container danh sách: Flex dọc, mỗi tin nằm dưới nhau -->
@@ -952,7 +1036,8 @@
     </div>
 
     <!-- Thanh phân trang mượt mà -->
-    <div id="paginationControls" class="hidden mt-6 flex flex-col sm:flex-row items-center justify-between gap-3 bg-white px-4 py-3.5 rounded-2xl border border-gray-200 shadow-xs">
+    <div id="paginationControls"
+      class="hidden mt-6 flex flex-col sm:flex-row items-center justify-between gap-3 bg-white px-4 py-3.5 rounded-2xl border border-gray-200 shadow-xs">
       <div class="text-xs text-gray-500 font-medium" id="paginationInfo">Hiển thị 1–8</div>
       <div class="flex items-center gap-1.5 flex-wrap justify-center" id="paginationButtons"></div>
     </div>
@@ -961,9 +1046,11 @@
     <div id="empty-state" class="hidden text-center py-16 bg-white rounded-2xl shadow-sm border border-gray-200 mt-2">
       <div class="text-5xl mb-3">🔍</div>
       <h3 class="text-lg font-bold text-gray-800">Không tìm thấy bất động sản phù hợp</h3>
-      <p class="text-xs text-gray-500 mt-1 max-w-sm mx-auto">Vui lòng thử tìm với từ khóa khác hoặc xóa bớt tiêu chí lọc khu vực, mức giá, diện tích.</p>
+      <p class="text-xs text-gray-500 mt-1 max-w-sm mx-auto">Vui lòng thử tìm với từ khóa khác hoặc xóa bớt tiêu chí lọc
+        khu vực, mức giá, diện tích.</p>
       <div class="flex items-center justify-center gap-2 mt-4">
-        <button onclick="resetFilters()" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-xs transition-colors shadow-sm">
+        <button onclick="resetFilters()"
+          class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-xs transition-colors shadow-sm">
           🔄 Xóa bộ lọc & Xem tất cả
         </button>
       </div>
@@ -985,16 +1072,21 @@
             </div>
           </div>
           <p class="text-xs text-gray-500 mt-3 leading-relaxed max-w-sm">
-            Kênh kết nối giao dịch bất động sản trực tuyến minh bạch — hỗ trợ xác minh danh tính KYC, đối chiếu sổ đỏ, so sánh nhiều căn và liên hệ trực tiếp chính chủ hoặc môi giới uy tín.
+            Kênh kết nối giao dịch bất động sản trực tuyến minh bạch — hỗ trợ xác minh danh tính KYC, đối chiếu sổ đỏ,
+            so sánh nhiều căn và liên hệ trực tiếp chính chủ hoặc môi giới uy tín.
           </p>
         </div>
 
         <div class="md:col-span-2">
           <div class="text-xs font-extrabold text-gray-900 uppercase tracking-wider mb-2.5">Khám phá</div>
           <ul class="space-y-1.5 text-xs text-gray-500 font-medium">
-            <li><button type="button" onclick="quickFilterType('Sale'); window.scrollTo({top:320,behavior:'smooth'})" class="hover:text-indigo-600 cursor-pointer">Nhà đất Mua bán</button></li>
-            <li><button type="button" onclick="quickFilterType('Rent'); window.scrollTo({top:320,behavior:'smooth'})" class="hover:text-indigo-600 cursor-pointer">Nhà đất Cho thuê</button></li>
-            <li><button type="button" onclick="handleQuickFilterChip('vip'); window.scrollTo({top:320,behavior:'smooth'})" class="hover:text-indigo-600 cursor-pointer">BĐS Nổi bật</button></li>
+            <li><button type="button" onclick="quickFilterType('Sale'); window.scrollTo({top:320,behavior:'smooth'})"
+                class="hover:text-indigo-600 cursor-pointer">Nhà đất Mua bán</button></li>
+            <li><button type="button" onclick="quickFilterType('Rent'); window.scrollTo({top:320,behavior:'smooth'})"
+                class="hover:text-indigo-600 cursor-pointer">Nhà đất Cho thuê</button></li>
+            <li><button type="button"
+                onclick="handleQuickFilterChip('pushed'); window.scrollTo({top:320,behavior:'smooth'})"
+                class="hover:text-indigo-600 cursor-pointer">BĐS Mới đẩy</button></li>
             <li><a href="packages.html" class="hover:text-indigo-600">Gói Hội viên &amp; Đẩy tin</a></li>
           </ul>
         </div>
@@ -1002,10 +1094,14 @@
         <div class="md:col-span-2">
           <div class="text-xs font-extrabold text-gray-900 uppercase tracking-wider mb-2.5">Khu vực</div>
           <ul class="space-y-1.5 text-xs text-gray-500 font-medium">
-            <li><button type="button" onclick="filterByRegionCard('Hà Nội')" class="hover:text-indigo-600 cursor-pointer">Nhà đất Hà Nội</button></li>
-            <li><button type="button" onclick="filterByRegionCard('Hồ Chí Minh')" class="hover:text-indigo-600 cursor-pointer">Nhà đất TP.HCM</button></li>
-            <li><button type="button" onclick="filterByRegionCard('Đà Nẵng')" class="hover:text-indigo-600 cursor-pointer">Nhà đất Đà Nẵng</button></li>
-            <li><button type="button" onclick="filterByRegionCard('Hưng Yên')" class="hover:text-indigo-600 cursor-pointer">BĐS Hưng Yên</button></li>
+            <li><button type="button" onclick="filterByRegionCard('Hà Nội')"
+                class="hover:text-indigo-600 cursor-pointer">Nhà đất Hà Nội</button></li>
+            <li><button type="button" onclick="filterByRegionCard('Hồ Chí Minh')"
+                class="hover:text-indigo-600 cursor-pointer">Nhà đất TP.HCM</button></li>
+            <li><button type="button" onclick="filterByRegionCard('Đà Nẵng')"
+                class="hover:text-indigo-600 cursor-pointer">Nhà đất Đà Nẵng</button></li>
+            <li><button type="button" onclick="filterByRegionCard('Hưng Yên')"
+                class="hover:text-indigo-600 cursor-pointer">BĐS Hưng Yên</button></li>
           </ul>
         </div>
 
@@ -1013,17 +1109,22 @@
           <div class="text-xs font-extrabold text-gray-900 uppercase tracking-wider mb-2.5">Hỗ trợ khách hàng</div>
           <ul class="space-y-2 text-xs text-gray-500 font-medium">
             <li>
-              <a href="tel:19006868" data-call-name="Tổng đài Hỗ trợ BĐS" class="inline-flex items-center gap-1.5 text-indigo-700 font-bold hover:underline">
+              <a href="tel:19006868" data-call-name="Tổng đài Hỗ trợ BĐS"
+                class="inline-flex items-center gap-1.5 text-indigo-700 font-bold hover:underline">
                 <span class="material-symbols-outlined text-sm">call</span> Hotline: 1900 6868
               </a>
             </li>
-            <li class="flex items-center gap-1.5"><span class="material-symbols-outlined text-sm text-gray-400">mail</span> support@batdongsan.vn</li>
-            <li class="flex items-center gap-1.5"><span class="material-symbols-outlined text-sm text-emerald-500">verified_user</span> Kiểm duyệt &amp; KYC minh bạch</li>
+            <li class="flex items-center gap-1.5"><span
+                class="material-symbols-outlined text-sm text-gray-400">mail</span> support@batdongsan.vn</li>
+            <li class="flex items-center gap-1.5"><span
+                class="material-symbols-outlined text-sm text-emerald-500">verified_user</span> Kiểm duyệt &amp; KYC
+              minh bạch</li>
           </ul>
         </div>
       </div>
 
-      <div class="pt-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-gray-400 font-medium">
+      <div
+        class="pt-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-gray-400 font-medium">
         <div>Mua Bán và Cho Thuê Bất Động Sản</div>
         <div class="flex items-center gap-3">
           <span>🔒 Xác minh KYC</span>
@@ -1037,11 +1138,14 @@
   </footer>
 
   <!-- Thanh So sánh trượt từ đáy màn hình (nằm ngay trên thanh điều hướng dưới cùng) -->
-  <div id="floatingCompareBar" class="fixed bottom-16 left-0 right-0 z-40 px-3 sm:px-6 pointer-events-none transition-all duration-300 translate-y-full opacity-0">
-    <div class="max-w-5xl mx-auto pointer-events-auto bg-white/95 backdrop-blur-md border-2 border-purple-200 rounded-t-2xl sm:rounded-2xl shadow-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 mb-1.5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+  <div id="floatingCompareBar"
+    class="fixed bottom-16 left-0 right-0 z-40 px-3 sm:px-6 pointer-events-none transition-all duration-300 translate-y-full opacity-0">
+    <div
+      class="max-w-5xl mx-auto pointer-events-auto bg-white/95 backdrop-blur-md border-2 border-purple-200 rounded-t-2xl sm:rounded-2xl shadow-2xl px-3.5 py-2.5 sm:px-4 sm:py-3 mb-1.5 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
       <div id="floatingCompareItems" class="flex items-center gap-2 overflow-x-auto flex-1 min-w-0"></div>
       <div class="flex items-center justify-end gap-2 shrink-0">
-        <button type="button" onclick="clearCompare()" class="px-2.5 py-2 text-xs font-bold text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors cursor-pointer">
+        <button type="button" onclick="clearCompare()"
+          class="px-2.5 py-2 text-xs font-bold text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-xl transition-colors cursor-pointer">
           Xóa hết
         </button>
         <button type="button" id="floatingCompareGoBtn" onclick="openCompareModal()"
@@ -1054,26 +1158,33 @@
   </div>
 
   <!-- Bottom Nav (Kính mờ + Nút tròn Tin đã lưu nổi giữa phát sáng nhẹ & badge + Chấm tròn trượt active) -->
-  <nav id="bdsBottomNav" class="fixed bottom-0 w-full backdrop-blur-md bg-white/90 border-t border-gray-200/80 z-50 shadow-[0_-6px_24px_rgba(15,23,42,0.06)]">
-    <div id="bdsBottomNavInner" class="relative flex justify-around items-center h-16 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+  <nav id="bdsBottomNav"
+    class="fixed bottom-0 w-full backdrop-blur-md bg-white/90 border-t border-gray-200/80 z-50 shadow-[0_-6px_24px_rgba(15,23,42,0.06)]">
+    <div id="bdsBottomNavInner"
+      class="relative flex justify-around items-center h-16 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
       <a href="home_property_search.html" data-nav-tab="explore" onclick="return handleBottomNavExplore(event)"
         class="group relative flex flex-col items-center justify-center min-w-[78px] py-1 text-indigo-600 transition-colors duration-200">
-        <span class="bds-nav-icon material-symbols-outlined text-[24px] transition-transform duration-200 group-hover:-translate-y-0.5">travel_explore</span>
+        <span
+          class="bds-nav-icon material-symbols-outlined text-[24px] transition-transform duration-200 group-hover:-translate-y-0.5">travel_explore</span>
         <span class="bds-nav-label text-[11px] mt-0.5 font-extrabold transition-colors">Khám phá</span>
       </a>
 
       <a id="navSavedBtn" href="#" data-nav-tab="saved" onclick="handleBottomNavSaved(event); return false;"
         class="group relative flex flex-col items-center justify-center min-w-[84px] py-1 text-gray-500 hover:text-red-500 transition-colors duration-200">
-        <div id="bdsNavSavedCircle" class="bds-saved-nav-circle relative w-11 h-11 bg-red-50 text-red-500 rounded-full flex items-center justify-center -mt-4 shadow-md border border-red-200/90 hover:bg-red-100/90 hover:border-red-300">
+        <div id="bdsNavSavedCircle"
+          class="bds-saved-nav-circle relative w-11 h-11 bg-red-50 text-red-500 rounded-full flex items-center justify-center -mt-4 shadow-md border border-red-200/90 hover:bg-red-100/90 hover:border-red-300">
           <span id="bdsNavSavedIcon" class="material-symbols-outlined text-[22px]">favorite</span>
-          <span id="bdsNavSavedBadge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-black flex items-center justify-center ring-2 ring-white shadow-sm">0</span>
+          <span id="bdsNavSavedBadge"
+            class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-black flex items-center justify-center ring-2 ring-white shadow-sm">0</span>
         </div>
         <span class="bds-nav-label text-[11px] mt-0.5 font-semibold transition-colors">Tin đã lưu</span>
       </a>
 
-      <a href="user_profile.html" id="mobileProfileLink" data-nav-tab="profile" onclick="if(typeof updateBottomNavActive==='function') updateBottomNavActive('profile', true);"
+      <a href="user_profile.html" id="mobileProfileLink" data-nav-tab="profile"
+        onclick="if(typeof updateBottomNavActive==='function') updateBottomNavActive('profile', true);"
         class="group relative flex flex-col items-center justify-center min-w-[78px] py-1 text-gray-500 hover:text-indigo-600 transition-colors duration-200">
-        <span class="bds-nav-icon material-symbols-outlined text-[24px] transition-transform duration-200 group-hover:-translate-y-0.5">account_circle</span>
+        <span
+          class="bds-nav-icon material-symbols-outlined text-[24px] transition-transform duration-200 group-hover:-translate-y-0.5">account_circle</span>
         <span class="bds-nav-label text-[11px] mt-0.5 font-semibold transition-colors">Hồ sơ</span>
       </a>
 
@@ -1109,7 +1220,7 @@
           const p = parseJwt(token);
           const uid = p?.sub || p?.nameid || p?.email;
           if (uid) return 'fav_listings_' + uid;
-        } catch {}
+        } catch { }
       }
       return 'fav_listings_guest';
     }
@@ -1239,7 +1350,7 @@
           if (adminLink) adminLink.classList.remove('hidden');
         }
       })
-      .catch(() => {});
+      .catch(() => { });
 
     // Định dạng giá tiền chuẩn tiếng Việt
     function formatPrice(price) {
@@ -1273,6 +1384,20 @@
       const files = Array.from(fileList || []).filter(f => f && (!f.type || f.type.startsWith('image/')));
       if (files.length === 0) return;
 
+      if (files.length > 10) {
+        showUiToast(`⚠️ Chỉ được tải lên tối đa 10 ảnh mỗi lần (bạn đang chọn ${files.length} ảnh).`, 'error');
+        return;
+      }
+      if (uploadedImagesList.length + files.length > 20) {
+        showUiToast(`⚠️ Mỗi tin đăng tối đa 20 hình ảnh (hiện đã có ${uploadedImagesList.length} ảnh).`, 'error');
+        return;
+      }
+      const oversized = files.find(f => f.size > 5 * 1024 * 1024);
+      if (oversized) {
+        showUiToast(`⚠️ Ảnh '${oversized.name}' vượt quá dung lượng tối đa 5MB.`, 'error');
+        return;
+      }
+
       const formData = new FormData();
       for (let i = 0; i < files.length; i++) {
         formData.append('files', files[i]);
@@ -1282,13 +1407,14 @@
       if (badge) badge.textContent = 'Đang tải lên...';
 
       try {
+        const freshToken = localStorage.getItem('accessToken') || token;
         const res = await fetch('/api/listings/upload', {
           method: 'POST',
-          headers: { 'Authorization': 'Bearer ' + token },
+          headers: { 'Authorization': 'Bearer ' + freshToken },
           body: formData
         });
 
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         if (res.ok && data.urls && data.urls.length > 0) {
           uploadedImagesList.push(...data.urls);
           updateImageGalleryPreview();
@@ -1296,11 +1422,11 @@
             window.showUiToast(`✓ Đã tải lên ${data.urls.length} ảnh thành công`, 'success');
           }
         } else {
-          alert('Lỗi tải ảnh: ' + (data.message || 'Không thể tải ảnh'));
+          showUiToast('⚠️ ' + (data.message || 'Không thể tải ảnh'), 'error');
           updateImageGalleryPreview();
         }
       } catch (err) {
-        alert('Lỗi khi tải ảnh lên máy chủ');
+        showUiToast('⚠️ Lỗi khi tải ảnh lên máy chủ', 'error');
         updateImageGalleryPreview();
       }
     }
@@ -1447,7 +1573,7 @@
       const next = mode === 'grid' ? 'grid' : 'list';
       if (currentViewMode === next) return;
       currentViewMode = next;
-      try { localStorage.setItem('bds_view_mode', next); } catch {}
+      try { localStorage.setItem('bds_view_mode', next); } catch { }
       syncViewModeButtons();
       if (currentActiveTab !== 'my' && allCurrentListings && allCurrentListings.length > 0) {
         renderListings(allCurrentListings, 1, { fromPagination: true });
@@ -1793,81 +1919,66 @@
           `;
         }
 
-        const vipTier = Number(l.vipTier ?? (l.isVip ? 2 : 0));
+        const parseIsoUtcMs = (iso) => {
+          if (!iso) return 0;
+          const s = String(iso).trim();
+          if (!s) return 0;
+          const t = new Date(/(Z|[+-]\d{2}:\d{2})$/i.test(s) ? s : s + 'Z').getTime();
+          return isNaN(t) ? 0 : t;
+        };
         const pushedTs = l.pushedAt || l.priorityTime;
-        const pushedMs = pushedTs ? new Date(pushedTs).getTime() : 0;
-        const createdMs = l.createdAt ? new Date(l.createdAt).getTime() : 0;
-        const isRecentlyPushed = Boolean(pushedMs && ((Date.now() - pushedMs) <= 48 * 60 * 60 * 1000 || (pushedMs - createdMs) > 60 * 1000));
+        const pushedMs = parseIsoUtcMs(pushedTs);
+        // Chỉ gắn nhãn "Vừa đẩy • Vừa cập nhật" cho tin thực sự mới được đẩy trong vòng 48 giờ gần nhất
+        const isRecentlyPushed = Boolean(pushedMs && (Date.now() - pushedMs) <= 48 * 60 * 60 * 1000);
 
-        let cardWrapCls = 'border border-gray-200 bg-white hover:border-indigo-300 shadow-sm';
-        let imgColCls = 'w-full md:w-72 lg:w-80 h-52 sm:h-60 md:h-auto';
-        let titleCls = 'text-base font-bold text-gray-900 group-hover:text-indigo-600';
-        let cardMediaHtml = imgHtml;
+        const vipExpMs = parseIsoUtcMs(l.vipExpiresAt);
+        const isFeaturedVip = (Number(l.vipTier) > 0 || Boolean(l.isVip)) && (!vipExpMs || vipExpMs > Date.now());
 
-        if (vipTier >= 3) {
-          cardWrapCls = 'bds-vip-card-shine border border-rose-300/85 bg-rose-50/30 shadow-sm hover:border-rose-400';
-          imgColCls = 'w-full md:w-[340px] lg:w-[400px] h-56 sm:h-64 md:min-h-[230px] md:h-auto';
-          titleCls = 'text-lg sm:text-xl font-black text-rose-700 uppercase tracking-tight group-hover:text-rose-800';
-          if (imgCount > 0) {
-            const m0 = optimizeThumbUrl(imgList[0], 600);
-            const m1 = imgList[1] ? optimizeThumbUrl(imgList[1], 360) : m0;
-            const m2 = imgList[2] ? optimizeThumbUrl(imgList[2], 360) : (imgList[1] ? optimizeThumbUrl(imgList[1], 360) : m0);
-            cardMediaHtml = `
-              <div class="grid grid-cols-3 grid-rows-2 gap-0.5 w-full h-full">
-                <div class="col-span-2 row-span-2 overflow-hidden bg-gray-200">
-                  <img src="${m0}" alt="${l.title}" ${loadAttr} class="bds-card-img w-full h-full object-cover"/>
-                </div>
-                <div class="col-span-1 row-span-1 overflow-hidden bg-gray-200">
-                  <img src="${m1}" alt="${l.title} - ảnh 2" loading="lazy" decoding="async" class="bds-card-img w-full h-full object-cover"/>
-                </div>
-                <div class="col-span-1 row-span-1 overflow-hidden bg-gray-200 relative">
-                  <img src="${m2}" alt="${l.title} - ảnh 3" loading="lazy" decoding="async" class="bds-card-img w-full h-full object-cover"/>
-                  ${imgCount > 3 ? `<div class="absolute inset-0 bg-black/45 flex items-center justify-center text-white text-xs font-black">+${imgCount - 3} ảnh</div>` : ''}
-                </div>
-              </div>`;
-          }
-        } else if (vipTier === 2) {
-          cardWrapCls = 'bds-vip-card-shine border border-amber-300/80 shadow-sm bg-amber-50/15 hover:border-amber-400';
-          titleCls = 'text-base font-extrabold text-amber-700 group-hover:text-amber-800';
-        } else if (vipTier === 1) {
-          cardWrapCls = 'border border-sky-300/85 bg-sky-50/10 shadow-sm hover:border-sky-400';
-          titleCls = 'text-base font-bold text-sky-700 group-hover:text-sky-800';
-        }
+        const cardWrapCls = isFeaturedVip
+          ? 'bds-vip-card-shine border border-amber-300/90 bg-gradient-to-br from-amber-50/45 via-white to-white hover:border-amber-400 shadow-sm'
+          : 'border border-gray-200 bg-white hover:border-indigo-300 shadow-sm';
+        const imgColCls = 'w-full md:w-72 lg:w-80 h-52 sm:h-60 md:h-auto';
+        const titleCls = isFeaturedVip
+          ? 'text-base font-extrabold text-amber-950 group-hover:text-amber-700'
+          : 'text-base font-bold text-gray-900 group-hover:text-indigo-600';
+        const cardMediaHtml = imgHtml;
 
-        // Nhãn "Vừa đẩy" kèm chấm xanh nhấp nháy (Pulse dot) để phân biệt rõ với huy hiệu VIP
-        const newlyPushedBadge = isRecentlyPushed
-          ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-2xs" title="Tin vừa được đẩy ưu tiên hiển thị">
-              <span class="relative flex h-2 w-2">
-                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-              </span>
-              Vừa đẩy • Vừa cập nhật
-            </span>`
+        const featuredBadgeHtml = isFeaturedVip
+          ? `<span class="bds-vip-sheen-soft inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100/90 text-amber-800 border border-amber-300 shadow-2xs" title="Tin Nổi bật ưu tiên hiển thị đầu trang">⭐ Tin Nổi bật</span>`
           : '';
-        const callNowBtnHtml = vipTier >= 3
-          ? (l.ownerPhone
-              ? `<a href="tel:${l.ownerPhone}" data-call-name="${(l.ownerName || 'Người đăng tin').replace(/"/g, '&quot;')}" onclick="event.stopPropagation()" class="px-3 py-1.5 rounded-xl bg-[#DC2626] hover:bg-red-700 text-white font-bold text-xs shadow-sm flex items-center gap-1 transition-colors">📞 Gọi ngay</a>`
-              : `<button type="button" onclick="event.stopPropagation(); viewDetail(${l.id})" class="px-3 py-1.5 rounded-xl bg-[#DC2626] hover:bg-red-700 text-white font-bold text-xs shadow-sm flex items-center gap-1 transition-colors">📞 Gọi ngay</button>`)
-          : '';
+
+        // Nhãn "Vừa đẩy" kèm chấm xanh nhấp nháy (Pulse dot) cho tin vừa được đẩy ưu tiên
+        const newlyPushedBadge = [
+          featuredBadgeHtml,
+          isRecentlyPushed
+            ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-2xs" title="Tin vừa được đẩy ưu tiên hiển thị">
+                <span class="relative flex h-2 w-2">
+                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                  <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                </span>
+                Vừa đẩy • Vừa cập nhật
+              </span>`
+            : ''
+        ].filter(Boolean).join('');
+        const callNowBtnHtml = '';
 
         if (isGrid) {
           const isRentItem = l.type === 'Rent' || l.type === 1;
           const unitPriceStr = (l.price && l.area && l.area > 0)
             ? (isRentItem
-                ? `${Math.round((l.price / l.area) / 1000).toLocaleString('vi-VN')}k/m²`
-                : `${(l.price / l.area / 1000000).toFixed(1)} tr/m²`)
+              ? `${Math.round((l.price / l.area) / 1000).toLocaleString('vi-VN')}k/m²`
+              : `${(l.price / l.area / 1000000).toFixed(1)} tr/m²`)
             : '';
           return `
             <article class="listing-card-opt bds-listing-card bds-scroll-reveal ${cardWrapCls} rounded-2xl overflow-hidden cursor-pointer group flex flex-col justify-between relative" onclick="viewDetail(${l.id})">
               <div>
                 <div class="relative w-full h-48 overflow-hidden bg-gray-100" onclick="event.stopPropagation(); openCardQuickGallery(${l.id})">
                   ${imgHtml}
-                  <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-bold shadow-md pointer-events-none ${
-                    l.status === 'Sold' ? 'bg-purple-700 text-white'
-                    : l.status === 'Rented' ? 'bg-blue-700 text-white'
-                    : l.status === 'Closed' ? 'bg-gray-700 text-white'
-                    : (isRentItem ? 'bg-blue-600 text-white' : 'bg-emerald-600 text-white')
-                  }">
+                  <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-bold shadow-md pointer-events-none ${l.status === 'Sold' ? 'bg-purple-700 text-white'
+              : l.status === 'Rented' ? 'bg-blue-700 text-white'
+                : l.status === 'Closed' ? 'bg-gray-700 text-white'
+                  : (isRentItem ? 'bg-blue-600 text-white' : 'bg-emerald-600 text-white')
+            }">
                     ${l.status === 'Sold' ? '🟣 Đã bán' : l.status === 'Rented' ? '🔵 Đã cho thuê' : l.status === 'Closed' ? '🔒 Đã đóng' : (isRentItem ? 'Cho thuê' : 'Cần bán')}
                   </span>
                   ${imgCount > 0 ? `
@@ -2050,8 +2161,8 @@
     function findListingById(id) {
       const numId = Number(id);
       return (allCurrentListings || []).find(x => Number(x.id) === numId)
-          || (cachedAllListings || []).find(x => Number(x.id) === numId)
-          || null;
+        || (cachedAllListings || []).find(x => Number(x.id) === numId)
+        || null;
     }
 
     function openCardMap(id) {
@@ -2221,8 +2332,8 @@
           slotsHtml += `
             <div class="flex items-center gap-2 bg-purple-50/90 border border-purple-200 rounded-xl p-1.5 pr-2 shrink-0 max-w-[205px]">
               ${thumb
-                ? `<img src="${thumb}" class="w-11 h-9 rounded-lg object-cover shrink-0 bg-gray-200"/>`
-                : `<div class="w-11 h-9 rounded-lg bg-indigo-100 flex items-center justify-center text-sm shrink-0">🏠</div>`}
+              ? `<img src="${thumb}" class="w-11 h-9 rounded-lg object-cover shrink-0 bg-gray-200"/>`
+              : `<div class="w-11 h-9 rounded-lg bg-indigo-100 flex items-center justify-center text-sm shrink-0">🏠</div>`}
               <div class="min-w-0 flex-1">
                 <div class="text-[11px] font-bold text-gray-900 truncate">${shortTitle}</div>
                 <div class="text-[10px] font-black text-red-600">${priceStr}</div>
@@ -2459,14 +2570,14 @@
                     Tiêu chí so sánh
                   </th>
                   ${items.map(it => {
-                    const thumb = it.imageUrls ? optimizeThumbUrl(it.imageUrls.split(',')[0], 320) : '';
-                    const safeTitle = escapeCompareHtml(it.title || 'Bất động sản');
-                    return `
+          const thumb = it.imageUrls ? optimizeThumbUrl(it.imageUrls.split(',')[0], 320) : '';
+          const safeTitle = escapeCompareHtml(it.title || 'Bất động sản');
+          return `
                       <th class="p-3 border-b border-r last:border-r-0 border-gray-200 text-center align-top min-w-[210px] max-w-[260px]">
                         <a href="property_detail.html?id=${it.id}" target="_blank" class="block overflow-hidden rounded-xl mb-2 bg-gray-100 border border-gray-200/80 group">
                           ${thumb
-                            ? `<img src="${thumb}" alt="${safeTitle}" class="w-full h-24 object-cover group-hover:scale-105 transition-transform duration-300"/>`
-                            : `<div class="w-full h-24 flex items-center justify-center text-2xl bg-indigo-50 text-indigo-400">🏠</div>`}
+              ? `<img src="${thumb}" alt="${safeTitle}" class="w-full h-24 object-cover group-hover:scale-105 transition-transform duration-300"/>`
+              : `<div class="w-full h-24 flex items-center justify-center text-2xl bg-indigo-50 text-indigo-400">🏠</div>`}
                         </a>
                         <div class="font-extrabold text-[13px] text-gray-900 line-clamp-2 leading-snug">${safeTitle}</div>
                         <div class="mt-1.5 flex items-center justify-center gap-2.5 text-[11px] font-medium">
@@ -2476,18 +2587,18 @@
                         </div>
                       </th>
                     `;
-                  }).join('')}
+        }).join('')}
                 </tr>
               </thead>
               <tbody class="divide-y divide-gray-200 bg-white">
                 <tr>
                   <td class="p-3 border-r border-gray-200 font-bold bg-gray-50/90 text-gray-700">🏷️ Loại hình & GD</td>
                   ${items.map((it, idx) => {
-                    const m = metas[idx];
-                    const txBadge = m.isRent
-                      ? '<span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-700">Cho thuê</span>'
-                      : '<span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Cần bán</span>';
-                    return `
+          const m = metas[idx];
+          const txBadge = m.isRent
+            ? '<span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-700">Cho thuê</span>'
+            : '<span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Cần bán</span>';
+          return `
                       <td class="p-3 border-r last:border-r-0 border-gray-200 text-center">
                         <div class="flex flex-wrap items-center justify-center gap-1.5">
                           ${txBadge}
@@ -2495,32 +2606,32 @@
                         </div>
                       </td>
                     `;
-                  }).join('')}
+        }).join('')}
                 </tr>
                 <tr>
                   <td class="p-3 border-r border-gray-200 font-bold bg-gray-50/90 text-gray-700">💰 Mức giá</td>
                   ${items.map((it, idx) => {
-                    const m = metas[idx];
-                    const isBestPrice = allSameType && minPriceVal !== null && Number(it.price) === minPriceVal;
-                    return `
+          const m = metas[idx];
+          const isBestPrice = allSameType && minPriceVal !== null && Number(it.price) === minPriceVal;
+          return `
                       <td class="p-3 border-r last:border-r-0 border-gray-200 text-center">
                         <div class="font-black text-red-600 text-sm">${formatPrice(it.price)}${m.isRent ? '<span class="text-[11px] font-bold text-red-500">/tháng</span>' : ''}</div>
                         ${isBestPrice ? '<span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">✓ Giá tốt nhất</span>' : ''}
                       </td>
                     `;
-                  }).join('')}
+        }).join('')}
                 </tr>
                 <tr>
                   <td class="p-3 border-r border-gray-200 font-bold bg-gray-50/90 text-gray-700">📐 Diện tích</td>
                   ${items.map(it => {
-                    const isLargest = maxAreaVal !== null && Number(it.area) === maxAreaVal;
-                    return `
+          const isLargest = maxAreaVal !== null && Number(it.area) === maxAreaVal;
+          return `
                       <td class="p-3 border-r last:border-r-0 border-gray-200 text-center">
                         <div class="font-bold text-gray-900">${it.area ? it.area + ' m²' : '--'}</div>
                         ${isLargest ? '<span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">Rộng nhất</span>' : ''}
                       </td>
                     `;
-                  }).join('')}
+        }).join('')}
                 </tr>
                 <tr>
                   <td class="p-3 border-r border-gray-200 font-bold bg-gray-50/90 text-gray-700">📊 Đơn giá / m²</td>
@@ -2529,15 +2640,15 @@
                 <tr>
                   <td class="p-3 border-r border-gray-200 font-bold bg-gray-50/90 text-gray-700">📜 Pháp lý / Sổ đỏ</td>
                   ${items.map((it, idx) => {
-                    const m = metas[idx];
-                    return `
+          const m = metas[idx];
+          return `
                       <td class="p-3 border-r last:border-r-0 border-gray-200 text-center">
                         <span class="inline-block px-2.5 py-1 rounded-lg border text-[11px] font-bold ${legalBadgeClass(m.legalTone)}">
                           ${escapeCompareHtml(m.legalLabel)}
                         </span>
                       </td>
                     `;
-                  }).join('')}
+        }).join('')}
                 </tr>
                 <tr>
                   <td class="p-3 border-r border-gray-200 font-bold bg-gray-50/90 text-gray-700">🛋️ Nội thất</td>
@@ -2560,33 +2671,33 @@
                 <tr>
                   <td class="p-3 border-r border-gray-200 font-bold bg-gray-50/90 text-gray-700">📍 Vị trí</td>
                   ${items.map((it, idx) => {
-                    const areaText = `${it.district ? it.district + ', ' : ''}${it.city || ''}` || 'Đang cập nhật';
-                    const project = metas[idx].project;
-                    return `
+          const areaText = `${it.district ? it.district + ', ' : ''}${it.city || ''}` || 'Đang cập nhật';
+          const project = metas[idx].project;
+          return `
                       <td class="p-3 border-r last:border-r-0 border-gray-200 text-center">
                         <div class="font-bold text-gray-800">${escapeCompareHtml(areaText)}</div>
                         ${it.address ? `<div class="text-[11px] text-gray-500 mt-0.5 line-clamp-2">${escapeCompareHtml(it.address)}</div>` : ''}
                         ${project ? `<div class="text-[10px] font-semibold text-indigo-600 mt-0.5">KĐT / Dự án: ${escapeCompareHtml(project)}</div>` : ''}
                       </td>
                     `;
-                  }).join('')}
+        }).join('')}
                 </tr>
                 <tr>
                   <td class="p-3 border-r border-gray-200 font-bold bg-gray-50/90 text-gray-700">👤 Môi giới / Chủ tin</td>
                   ${items.map((it, idx) => {
-                    const m = metas[idx];
-                    const safeName = escapeCompareHtml(it.ownerName || 'Thành viên BĐS');
-                    const safePhone = escapeCompareHtml(it.ownerPhone || '');
-                    const verifiedBadge = it.isOwnerVerified
-                      ? '<span class="material-symbols-outlined text-[15px] text-blue-600 align-middle" title="Đã xác minh KYC">verified</span>'
-                      : '';
-                    const otherCount = Array.isArray(it.otherListings)
-                      ? it.otherListings.length
-                      : Math.max(0, Number(it.totalProviders || 1) - 1);
-                    const nameHtml = m.isAdmin
-                      ? `<span class="font-bold text-gray-900">${safeName}</span>`
-                      : `<a href="user_profile.html?userId=${it.ownerId}" target="_blank" class="font-bold text-gray-900 hover:text-indigo-600 hover:underline">${safeName}</a>`;
-                    return `
+          const m = metas[idx];
+          const safeName = escapeCompareHtml(it.ownerName || 'Thành viên BĐS');
+          const safePhone = escapeCompareHtml(it.ownerPhone || '');
+          const verifiedBadge = it.isOwnerVerified
+            ? '<span class="material-symbols-outlined text-[15px] text-blue-600 align-middle" title="Đã xác minh KYC">verified</span>'
+            : '';
+          const otherCount = Array.isArray(it.otherListings)
+            ? it.otherListings.length
+            : Math.max(0, Number(it.totalProviders || 1) - 1);
+          const nameHtml = m.isAdmin
+            ? `<span class="font-bold text-gray-900">${safeName}</span>`
+            : `<a href="user_profile.html?userId=${it.ownerId}" target="_blank" class="font-bold text-gray-900 hover:text-indigo-600 hover:underline">${safeName}</a>`;
+          return `
                       <td class="p-3 border-r last:border-r-0 border-gray-200 text-center align-top">
                         <div class="inline-flex items-center justify-center gap-1 flex-wrap">
                           ${nameHtml}
@@ -2604,7 +2715,7 @@
                         ${otherCount > 0 ? `<div class="text-[10px] text-purple-600 font-semibold mt-1">+${otherCount} nguồn chào khác</div>` : ''}
                       </td>
                     `;
-                  }).join('')}
+        }).join('')}
                 </tr>
               </tbody>
             </table>
@@ -2644,7 +2755,7 @@
           fetch('/api/listings/my-listings', { headers: { 'Authorization': 'Bearer ' + token } }),
           new Promise(r => setTimeout(r, 150))
         ]);
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         if (typeof window.animateCountUp === 'function') {
           window.animateCountUp(countEl, data.length, { suffix: ' tin của bạn', duration: 550 });
         } else {
@@ -2691,13 +2802,50 @@
           }, 400);
         }
 
-        container.innerHTML = rejectedBannerHtml + data.map(l => {
+        const parseHomeUtc = (iso) => {
+          if (!iso) return null;
+          const s = String(iso).trim();
+          const d = new Date(/(Z|[+-]\d{2}:\d{2})$/i.test(s) ? s : s + 'Z');
+          return isNaN(d.getTime()) ? null : d;
+        };
+        const homeEligibleBulk = data.filter(l => {
+          if (!l || l.status !== 'Approved' || l.isScheduled || l.isExpired) return false;
+          const sd = parseHomeUtc(l.scheduledAt);
+          if (sd && sd.getTime() > Date.now()) return false;
+          const ed = parseHomeUtc(l.expiresAt);
+          if (ed && ed.getTime() <= Date.now()) return false;
+          return true;
+        });
+        window.homeEligibleBulkCount = homeEligibleBulk.length;
+
+        const bulkActionBarHtml = homeEligibleBulk.length > 0 ? `
+          <div class="mb-3 p-3.5 bg-indigo-50/80 border border-indigo-200 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-2xs">
+            <div class="text-xs text-indigo-900">
+              <strong class="font-extrabold">Quản lý nhanh tin đang hiển thị:</strong> Bạn có <strong>${homeEligibleBulk.length}</strong> tin đủ điều kiện đẩy lên đầu danh sách.
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" onclick="pushAllListingsHome()" class="px-3.5 py-2 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white rounded-xl text-xs font-bold shadow-sm active:scale-95 transition-all cursor-pointer flex items-center gap-1.5">
+                🚀 Đẩy tất cả tin đang hiển thị (${homeEligibleBulk.length})
+              </button>
+              <a href="user_profile.html" class="px-3 py-2 bg-white hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-bold transition-colors">
+                Hẹn đẩy / Sửa tin ↗
+              </a>
+            </div>
+          </div>
+        ` : '';
+
+        container.innerHTML = bulkActionBarHtml + rejectedBannerHtml + data.map(l => {
           let statusBadge = '';
           let rejectBoxHtml = '';
           const safeDataStr = encodeURIComponent(JSON.stringify(l));
+          const schedDt = parseHomeUtc(l.scheduledAt);
+          const expDt = parseHomeUtc(l.expiresAt);
+          const isFutureSched = Boolean(l.isScheduled) || (schedDt && schedDt.getTime() > Date.now());
+          const isExpiredItem = l.status === 'Expired' || Boolean(l.isExpired) || (expDt && expDt.getTime() <= Date.now());
 
-          if (l.status === 'Approved') statusBadge = '<span class="px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-full text-xs font-bold">🟢 Đã duyệt (Đang hiển thị)</span>';
+          if (l.status === 'Approved' && !isExpiredItem) statusBadge = '<span class="px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-full text-xs font-bold">🟢 Đã duyệt (Đang hiển thị)</span>';
           else if (l.status === 'Pending') statusBadge = '<span class="px-2.5 py-1 bg-amber-100 text-amber-800 rounded-full text-xs font-bold">🟡 Chờ Admin duyệt</span>';
+          else if (isExpiredItem) statusBadge = '<span class="px-2.5 py-1 bg-rose-100 text-rose-700 rounded-full text-xs font-bold">⌛ Đã hết hạn</span>';
           else if (l.status === 'Rejected') {
             statusBadge = `<button onclick="showRejectedNoticeModalHome('${safeDataStr}')" class="px-2.5 py-1 bg-red-100 text-red-800 hover:bg-red-200 rounded-full text-xs font-bold flex items-center gap-1 transition-colors">🔴 Bị từ chối (Xem lý do)</button>`;
             rejectBoxHtml = `
@@ -2755,11 +2903,21 @@
             }
           }
 
+          const homeVipExpDt = parseHomeUtc(l.vipExpiresAt);
+          const isHomeFeaturedVip = (Number(l.vipTier) > 0 || Boolean(l.isVip)) && (!homeVipExpDt || homeVipExpDt.getTime() > Date.now());
+          const safeHomeTitleEnc = encodeURIComponent(l.title || ('Tin #BDS-' + l.id));
+
           let pushButtonHtml = '';
           if (l.status === 'Rejected' || l.status === 'Sold' || l.status === 'Rented' || l.status === 'Closed') {
             pushButtonHtml = `
               <button disabled class="flex-1 md:flex-none px-4 py-2 bg-gray-200 text-gray-400 rounded-xl text-xs font-bold flex items-center justify-center gap-1 cursor-not-allowed opacity-50 pointer-events-none select-none">
                 <span class="material-symbols-outlined text-xs">block</span> Đã đóng đẩy tin
+              </button>
+            `;
+          } else if (isExpiredItem) {
+            pushButtonHtml = `
+              <button disabled class="flex-1 md:flex-none px-4 py-2 bg-rose-50 text-rose-400 border border-rose-200 rounded-xl text-xs font-bold flex items-center justify-center gap-1 cursor-not-allowed opacity-75 pointer-events-none select-none" title="Tin đã hết hạn hiển thị">
+                <span class="material-symbols-outlined text-xs">timer_off</span> Đã hết hạn
               </button>
             `;
           } else if (l.status === 'Pending') {
@@ -2768,12 +2926,20 @@
                 <span class="material-symbols-outlined text-xs">hourglass_empty</span> Chờ duyệt
               </button>
             `;
-          } else {
-            const safeTitlePu = encodeURIComponent(l.title || '');
-            const curTierPu = Number(l.vipTier ?? (l.isVip ? 2 : 0));
+          } else if (isFutureSched) {
             pushButtonHtml = `
-              <button onclick="openPushUpgradeModal(${l.id}, decodeURIComponent('${safeTitlePu}'), ${curTierPu})" class="flex-1 md:flex-none px-4 py-2 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1 shadow-sm cursor-pointer">
-                🚀 Đẩy tin / Nâng gói
+              <button onclick="publishListingNowHome(${l.id})" class="flex-1 md:flex-none px-4 py-2 bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-300 rounded-xl text-xs font-bold flex items-center justify-center gap-1 cursor-pointer" title="Hủy hẹn giờ và hiển thị công khai ngay">
+                ⚡ Đăng ngay
+              </button>
+            `;
+          } else {
+            pushButtonHtml = `
+              <button onclick="pushListing(${l.id})" class="flex-1 md:flex-none px-4 py-2 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-700 hover:to-blue-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1 shadow-sm cursor-pointer" title="Đẩy tin lên đầu phân hạng (Trừ 1 lượt đẩy hoặc 15.000đ Ví)">
+                🚀 Đẩy tin
+              </button>
+              <button onclick="openFeaturedUpgradeModal({ id: ${l.id}, title: decodeURIComponent('${safeHomeTitleEnc}'), isVip: ${isHomeFeaturedVip}, vipExpiresAt: '${l.vipExpiresAt || ''}', token: token, onSuccess: () => loadMyListingsTab() })"
+                class="bds-vip-sheen-soft flex-1 md:flex-none px-4 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 rounded-xl text-xs font-bold flex items-center justify-center gap-1 shadow-2xs cursor-pointer" title="Nâng cấp Tin Nổi bật ưu tiên hiển thị đầu trang (7/15/30 ngày)">
+                ⭐ ${isHomeFeaturedVip ? 'Gia hạn Nổi bật' : 'Nâng Nổi bật'}
               </button>
             `;
           }
@@ -2798,15 +2964,21 @@
             }
           }
 
-          const homeVipTier = Number(l.vipTier ?? (l.isVip ? 2 : 0));
+          const homeVipBadge = isHomeFeaturedVip
+            ? `<span class="bds-vip-sheen-soft px-2 py-0.5 bg-amber-100 text-amber-900 border border-amber-300 rounded-full text-[10px] font-extrabold">⭐ Tin Nổi bật${homeVipExpDt ? ' (đến ' + homeVipExpDt.toLocaleDateString('vi-VN') + ')' : ''}</span>`
+            : '';
           const homeAutoBadge = l.autoPushEnabled
             ? `<span class="px-2 py-0.5 bg-amber-50 text-amber-800 border border-amber-200 rounded-full text-[10px] font-bold">🤖 Tự đẩy: ${l.autoPushTimes || ''}</span>`
+            : '';
+          const homeSchedBadge = (isFutureSched && schedDt)
+            ? `<span class="px-2 py-0.5 bg-indigo-100 text-indigo-800 border border-indigo-200 rounded-full text-[10px] font-bold">⏰ Hẹn giờ: ${schedDt.toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</span>`
             : '';
           const homeReportBadge = (l.pendingReportCount || 0) > 0
             ? `<span class="px-2 py-0.5 bg-rose-600 text-white rounded-full text-[10px] font-black">🚨 Bị báo cáo (${l.pendingReportCount})</span>`
             : '';
-          const homePushedStr = l.priorityTime
-            ? ` • 🚀 Đẩy gần nhất: <strong class="text-indigo-600">${new Date(l.priorityTime).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })}</strong>`
+          const homePushedDt = parseHomeUtc(l.priorityTime);
+          const homePushedStr = homePushedDt
+            ? ` • 🚀 Đẩy gần nhất: <strong class="text-indigo-600">${homePushedDt.toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })}</strong>`
             : '';
 
           return `
@@ -2817,6 +2989,8 @@
               <div class="flex-1 min-w-0">
                 <div class="flex flex-wrap items-center gap-2 mb-1">
                   ${statusBadge}
+                  ${homeVipBadge}
+                  ${homeSchedBadge}
                   ${homeReportBadge}
                   ${homeAutoBadge}
                   ${counterpartBadge}
@@ -2852,7 +3026,7 @@
         document.getElementById('rejHomeListingPrice').textContent = formatPrice(l.price);
         document.getElementById('rejHomeListingId').textContent = '#BDS-' + l.id;
         document.getElementById('rejHomeReason').textContent = l.rejectReason || 'Nội dung chưa đầy đủ hoặc không đạt tiêu chuẩn kiểm duyệt của sàn';
-        
+
         const modal = document.getElementById('rejectedNoticeModalHome');
         if (modal) modal.classList.remove('hidden');
       } catch (err) {
@@ -2903,6 +3077,77 @@
       }
     }
 
+    async function pushAllListingsHome(useWallet = false) {
+      const cnt = Number(window.homeEligibleBulkCount || 0);
+      if (!useWallet) {
+        if (cnt <= 0) {
+          showUiToast('⚠️ Bạn chưa có tin đăng nào đủ điều kiện đẩy.', 'error');
+          return;
+        }
+        const ok = await openCustomConfirmModal({
+          title: `Đẩy đồng loạt ${cnt} tin đang hiển thị?`,
+          message: `Tất cả ${cnt} tin đã duyệt, đã tới giờ đăng và còn hạn sẽ được đẩy lên đầu danh sách.`,
+          detail: 'Hệ thống sẽ ưu tiên dùng lượt đẩy hiện có trước; nếu thiếu lượt sẽ hỏi xác nhận bù từ Ví BĐS (15.000 đ/tin).',
+          okText: '🚀 Xác nhận đẩy tất cả',
+          cancelText: 'Hủy',
+          tone: 'indigo',
+          icon: 'rocket_launch'
+        });
+        if (!ok) return;
+      }
+      try {
+        const res = await fetch('/api/listings/push-all', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+          body: JSON.stringify({ useWallet: Boolean(useWallet) })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+          showUiToast(data.message || `🚀 Đã đẩy đồng loạt ${data.pushedCount || cnt} tin thành công!`, 'success');
+          loadMyListingsTab();
+        } else if (data.code === 'OUT_OF_PUSHES' && !useWallet && data.canPayWithWallet) {
+          const feeStr = Number(data.walletFee || 0).toLocaleString('vi-VN');
+          const okW = await openCustomConfirmModal({
+            title: 'Không đủ lượt đẩy — Bù bằng Số dư Ví?',
+            message: data.message,
+            detail: `Dùng ${data.usedPushes || 0} lượt còn lại + bù ${feeStr} đ từ Ví cho ${data.shortfallCount || 0} tin còn thiếu.`,
+            okText: 'OK - Dùng lượt & Bù Ví',
+            cancelText: 'Hủy',
+            tone: 'amber',
+            icon: 'account_balance_wallet'
+          });
+          if (okW) return pushAllListingsHome(true);
+        } else {
+          showUiToast('⚠️ ' + (data.message || 'Không thể đẩy đồng loạt tin đăng'), 'error');
+        }
+      } catch {
+        showUiToast('Lỗi kết nối khi đẩy đồng loạt tin đăng', 'error');
+      }
+    }
+
+    async function publishListingNowHome(id) {
+      const ok = await openCustomConfirmModal({
+        title: 'Đăng công khai ngay bây giờ?',
+        message: 'Hủy lịch hẹn giờ và cho phép tin đăng này hiển thị công khai ngay lập tức?',
+        okText: '⚡ Đăng ngay',
+        cancelText: 'Hủy',
+        tone: 'emerald',
+        icon: 'bolt'
+      });
+      if (!ok) return;
+      try {
+        const res = await fetch('/api/listings/' + id + '/publish-now', {
+          method: 'PUT',
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const data = await res.json().catch(() => ({}));
+        showUiToast(data.message || 'Đã cập nhật lịch đăng tin!', res.ok ? 'success' : 'error');
+        if (res.ok) loadMyListingsTab();
+      } catch {
+        showUiToast('Lỗi kết nối khi hủy hẹn giờ tin đăng', 'error');
+      }
+    }
+
     // Đổi trạng thái tin (Hiện 1 khung xác nhận rồi bấm OK)
     async function markStatus(id, newStatus, title = '') {
       const isSale = newStatus === 'Sold';
@@ -2928,7 +3173,7 @@
           headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
           body: JSON.stringify({ status: newStatus })
         });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         showUiToast(data.message || `Đã đánh dấu ${label} thành công!`, res.ok ? 'success' : 'error');
         loadMyListingsTab();
       } catch (err) {
@@ -3118,7 +3363,7 @@
       const tagsContainer = document.getElementById('activeFiltersContainer');
       const tagsList = document.getElementById('activeFilterTags');
       const badge = document.getElementById('filterCountBadge');
-      
+
       const tags = [];
       const keyword = document.getElementById('searchInput')?.value?.trim();
       const city = document.getElementById('f_city')?.value?.trim();
@@ -3282,11 +3527,11 @@
       let effectiveMaxPrice = selectedMaxPrice;
       let effectiveMinBeds = selectedBeds > 0 ? selectedBeds : null;
       let effectiveMaxBeds = null;
-      let effectiveIsVip = false;
+      let effectiveOnlyPushed = false;
 
       // Áp dụng bộ lọc từ Quick Filter Chip
-      if (currentQuickChip === 'vip') {
-        effectiveIsVip = true;
+      if (currentQuickChip === 'pushed') {
+        effectiveOnlyPushed = true;
         params.append('isVip', 'true');
       } else if (currentQuickChip === 'most_viewed') {
         sortBy = 'views_desc';
@@ -3318,10 +3563,23 @@
       if (sortBy) params.append('sortBy', sortBy);
 
       // Hàm tiện ích lọc đồng bộ Client-side
+      const parseFilterUtcMs = (iso) => {
+        if (!iso) return 0;
+        const s = String(iso).trim();
+        if (!s) return 0;
+        const t = new Date(/(Z|[+-]\d{2}:\d{2})$/i.test(s) ? s : s + 'Z').getTime();
+        return isNaN(t) ? 0 : t;
+      };
       const applyClientFilters = (list) => {
         let res = list || [];
-        if (effectiveIsVip) {
-          res = res.filter(l => l.isVip === true);
+        if (effectiveOnlyPushed) {
+          const cutoff = Date.now() - 48 * 60 * 60 * 1000;
+          res = res.filter(l => {
+            const pts = l.pushedAt || l.priorityTime;
+            const vExp = parseFilterUtcMs(l.vipExpiresAt);
+            const isVipActive = (Number(l.vipTier) > 0 || Boolean(l.isVip)) && (!vExp || vExp > Date.now());
+            return isVipActive || parseFilterUtcMs(pts) >= cutoff;
+          });
         }
         if (currentQuickChip === 'hanoi') {
           res = res.filter(l => (l.city || '').toLowerCase().includes('hà nội'));
@@ -3362,6 +3620,19 @@
         }
         if (sortBy === 'views_desc') {
           res = [...res].sort((a, b) => (Number(b.viewCount) || 0) - (Number(a.viewCount) || 0));
+        } else if (sortBy === 'priority') {
+          const vipRankOf = (item) => {
+            const vExp = parseFilterUtcMs(item.vipExpiresAt);
+            return ((Number(item.vipTier) > 0 || Boolean(item.isVip)) && (!vExp || vExp > Date.now())) ? 1 : 0;
+          };
+          res = [...res].sort((a, b) => {
+            const va = vipRankOf(a), vb = vipRankOf(b);
+            if (vb !== va) return vb - va;
+            const pa = parseFilterUtcMs(a.pushedAt || a.priorityTime || a.createdAt);
+            const pb = parseFilterUtcMs(b.pushedAt || b.priorityTime || b.createdAt);
+            if (pb !== pa) return pb - pa;
+            return (Number(b.id) || 0) - (Number(a.id) || 0);
+          });
         }
         return res;
       };
@@ -3376,7 +3647,7 @@
           new Promise(r => setTimeout(r, 150))
         ]);
         if (!res.ok) throw new Error('API search error');
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         if (isFullCatalog || !queryString) {
           cachedAllListings = data;
           updateHeroAndRegionStats(data);
@@ -3386,7 +3657,7 @@
               cachedAllListings = full;
               updateHeroAndRegionStats(full);
             }
-          }).catch(() => {});
+          }).catch(() => { });
         }
         renderListings(applyClientFilters(data), 1);
       } catch (err) {
@@ -3412,7 +3683,7 @@
       window.location.href = 'property_detail.html?id=' + id;
     }
 
-        // =========================================================================
+    // =========================================================================
     // QUẢN LÝ TAB LOẠI GIAO DỊCH (BÁN / CHO THUÊ) VÀ PHÂN QUYỀN ROLE
     // =========================================================================
     let currentCreateType = 'Sale';
@@ -3449,7 +3720,7 @@
         }
         selectCreateType('Sale');
         if (warningEl && warningText) {
-          warningText.textContent = 'Tài khoản của bạn là Người bán (Seller) nên chỉ đăng được tin Bán. Để đăng tin Cho thuê, vui lòng nâng cấp/đăng ký tài khoản Cho thuê hoặc Môi giới.';
+          warningText.innerHTML = 'Tài khoản của bạn hiện chỉ có vai trò <b>Người bán (Seller)</b> nên chỉ đăng được tin Bán. Để đăng thêm tin Cho thuê, vui lòng vào <a href="user_profile.html" class="underline font-bold text-indigo-700 hover:text-indigo-900">Hồ sơ cá nhân → Đổi vai trò</a> để bật thêm quyền Cho thuê hoặc Môi giới.';
           warningEl.classList.remove('hidden');
         }
       } else if (isLandlord && !isSeller) {
@@ -3461,7 +3732,7 @@
         }
         selectCreateType('Rent');
         if (warningEl && warningText) {
-          warningText.textContent = 'Tài khoản của bạn là Người cho thuê (Landlord) nên chỉ đăng được tin Cho thuê. Để đăng tin Bán, vui lòng nâng cấp/đăng ký tài khoản Người bán hoặc Môi giới.';
+          warningText.innerHTML = 'Tài khoản của bạn hiện chỉ có vai trò <b>Người cho thuê (Landlord)</b> nên chỉ đăng được tin Cho thuê. Để đăng thêm tin Bán, vui lòng vào <a href="user_profile.html" class="underline font-bold text-indigo-700 hover:text-indigo-900">Hồ sơ cá nhân → Đổi vai trò</a> để bật thêm quyền Người bán hoặc Môi giới.';
           warningEl.classList.remove('hidden');
         }
       } else {
@@ -3510,11 +3781,11 @@
       }
     }
 
-function showCreateForm() {
-      const isPoster = currentUserRole.includes('Seller') || 
-                       currentUserRole.includes('Landlord') || 
-                       currentUserRole.includes('Agent') || 
-                       currentUserRole.includes('Broker');
+    function showCreateForm() {
+      const isPoster = currentUserRole.includes('Seller') ||
+        currentUserRole.includes('Landlord') ||
+        currentUserRole.includes('Agent') ||
+        currentUserRole.includes('Broker');
       if (!isPoster) {
         alert('Tài khoản của bạn chưa có quyền đăng tin.\n\nTương tự như sàn Shopee, muốn đăng tin bạn cần tạo hoặc chuyển sang tài khoản Người bán (Seller), Cho thuê (Landlord) hoặc Môi giới (Agent)!');
         return;
@@ -3570,13 +3841,13 @@ function showCreateForm() {
     // Danh sách Quận/Huyện tương ứng theo Tỉnh/Thành phố
     const cityDistrictsMap = {
       'Hà Nội': [
-        'Ba Đình', 'Cầu Giấy', 'Đống Đa', 'Hai Bà Trưng', 'Hoàn Kiếm', 'Hoàng Mai', 
-        'Long Biên', 'Nam Từ Liêm', 'Bắc Từ Liêm', 'Tây Hồ', 'Thanh Xuân', 'Hà Đông', 
+        'Ba Đình', 'Cầu Giấy', 'Đống Đa', 'Hai Bà Trưng', 'Hoàn Kiếm', 'Hoàng Mai',
+        'Long Biên', 'Nam Từ Liêm', 'Bắc Từ Liêm', 'Tây Hồ', 'Thanh Xuân', 'Hà Đông',
         'Gia Lâm', 'Đông Anh', 'Thanh Trì', 'Hoài Đức', 'Đan Phượng', 'Sơn Tây', 'Khác'
       ],
       'Hồ Chí Minh': [
-        'Quận 1', 'Quận 3', 'Quận 4', 'Quận 5', 'Quận 6', 'Quận 7', 'Quận 8', 'Quận 10', 
-        'Quận 11', 'Quận 12', 'Bình Thạnh', 'Gò Vấp', 'Phú Nhuận', 'Tân Bình', 'Tân Phú', 
+        'Quận 1', 'Quận 3', 'Quận 4', 'Quận 5', 'Quận 6', 'Quận 7', 'Quận 8', 'Quận 10',
+        'Quận 11', 'Quận 12', 'Bình Thạnh', 'Gò Vấp', 'Phú Nhuận', 'Tân Bình', 'Tân Phú',
         'TP. Thủ Đức', 'Bình Chánh', 'Hóc Môn', 'Nhà Bè', 'Củ Chi', 'Khác'
       ],
       'Đà Nẵng': [
@@ -3624,7 +3895,7 @@ function showCreateForm() {
     async function createListing() {
       const msgEl = document.getElementById('create-msg');
       const submitBtn = document.getElementById('btnSubmitListing');
-      
+
       const currentType = document.getElementById('c_type')?.value || currentCreateType;
       const title = document.getElementById('c_title').value.trim();
       const city = document.getElementById('c_city').value.trim();
@@ -3644,7 +3915,7 @@ function showCreateForm() {
       // Phân quyền Role trên client
       const isSeller = currentUserRole.includes('Seller');
       const isLandlord = currentUserRole.includes('Landlord');
-      const isAgent = currentUserRole.includes('Agent') || currentUserRole.includes('Broker') || currentUserRole.includes('Admin') || (isSeller && isLandlord);
+      const isAgent = currentUserRole.includes('Agent') || currentUserRole.includes('Broker') || (isSeller && isLandlord);
       if (!isAgent) {
         if (isSeller && currentType !== 'Sale') {
           alert('🚫 Tài khoản Người bán (Seller) chỉ được phép đăng tin Bán!');
@@ -3683,6 +3954,11 @@ function showCreateForm() {
         document.getElementById('c_address').focus();
         return;
       }
+      if (address.length > 500) {
+        alert('⚠️ Địa chỉ chi tiết không được vượt quá 500 ký tự!');
+        document.getElementById('c_address').focus();
+        return;
+      }
 
       // 5. Kiểm tra Mức giá (số nguyên >= 1.000.000 VNĐ)
       if (!priceRaw || isNaN(price) || price < 1000000 || price % 1 !== 0) {
@@ -3698,14 +3974,14 @@ function showCreateForm() {
         return;
       }
 
-      // 7. Kiểm tra Mô tả chi tiết (tối thiểu 30 ký tự)
-      if (!customDesc || customDesc.length < 30) {
-        alert('⚠️ Nội dung mô tả chi tiết bắt buộc phải có tối thiểu 30 ký tự để cung cấp đủ thông tin cho người xem (Hiện có ' + (customDesc ? customDesc.length : 0) + ' ký tự)!');
+      // 7. Kiểm tra Mô tả chi tiết (30 - 2.000 ký tự)
+      if (!customDesc || customDesc.length < 30 || customDesc.length > 2000) {
+        alert('⚠️ Nội dung mô tả chi tiết bắt buộc từ 30 đến 2.000 ký tự (Hiện có ' + (customDesc ? customDesc.length : 0) + ' ký tự)!');
         document.getElementById('c_desc').focus();
         return;
       }
 
-      // 8. BẮT BUỘC ÍT NHẤT 1 ẢNH THỰC TẾ
+      // 8. BẮT BUỘC ÍT NHẤT 1 ẢNH THỰC TẾ & KIỂM TRA ĐỘ DÀI ImageUrls
       const rawImageVal = document.getElementById('c_image').value.trim();
       const finalImages = (uploadedImagesList && uploadedImagesList.length > 0)
         ? uploadedImagesList.join(',')
@@ -3714,6 +3990,25 @@ function showCreateForm() {
       if (!finalImages) {
         alert('⚠️ Tin đăng bắt buộc phải có ít nhất 1 hình ảnh thực tế của bất động sản!\nVui lòng tải ảnh lên từ máy tính hoặc dán link ảnh trực tiếp.');
         document.getElementById('imageFileInput')?.focus();
+        return;
+      }
+      if (finalImages.length > 1000) {
+        alert('⚠️ Danh sách đường dẫn ảnh vượt quá giới hạn tối đa 1.000 ký tự (tối đa ~20 ảnh). Vui lòng bỏ bớt ảnh!');
+        return;
+      }
+
+      const schedModeVal = document.getElementById('c_scheduleMode')?.value || 'immediate';
+      const schedInputVal = document.getElementById('c_scheduledAt')?.value || '';
+      if (schedModeVal === 'scheduled' && !schedInputVal) {
+        alert('⚠️ Vui lòng chọn ngày và giờ hẹn công khai tin đăng!');
+        document.getElementById('c_scheduledAt')?.focus();
+        return;
+      }
+      const dispModeVal = document.querySelector('input[name="c_displayDays"]:checked')?.value || '15';
+      const customExpInputVal = document.getElementById('c_customExpiresAt')?.value || '';
+      if (dispModeVal === 'custom' && !customExpInputVal) {
+        alert('⚠️ Vui lòng chọn ngày/giờ kết thúc hiển thị khi chọn thời hạn Tùy chỉnh!');
+        document.getElementById('c_customExpiresAt')?.focus();
         return;
       }
 
@@ -3747,12 +4042,17 @@ function showCreateForm() {
         if (detailsList.length > 0) {
           fullDesc = (customDesc ? customDesc + '\n\n' : '') + '[Thông tin chi tiết]:\n' + detailsList.join('\n');
         }
+        if (fullDesc.length > 2000) {
+          alert(`⚠️ Nội dung mô tả (gồm thông tin bổ sung) vượt quá giới hạn 2.000 ký tự (hiện tại ${fullDesc.length} ký tự). Vui lòng rút gọn bớt mô tả!`);
+          msgEl.textContent = '';
+          return;
+        }
 
         const res = await fetch('/api/listings', {
           method: 'POST',
-          headers: { 
-            'Content-Type': 'application/json', 
-            'Authorization': 'Bearer ' + currentToken 
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + currentToken
           },
           body: JSON.stringify({
             title: title,
@@ -3771,10 +4071,10 @@ function showCreateForm() {
             bedrooms: parseInt(document.getElementById('c_bed').value) || 0,
             bathrooms: parseInt(document.getElementById('c_bath').value) || 0,
             imageUrls: finalImages,
-            vipTier: parseInt(document.querySelector('input[name="c_vipTier"]:checked')?.value || '0'),
-            isVip: parseInt(document.querySelector('input[name="c_vipTier"]:checked')?.value || '0') > 0,
-            useWalletForVip: document.getElementById('c_useWalletForVip')?.checked || false,
-            displayDays: (function() {
+            vipTier: 0,
+            isVip: false,
+            useWalletForVip: false,
+            displayDays: (function () {
               const v = document.querySelector('input[name="c_displayDays"]:checked')?.value || '15';
               return v === 'custom' ? 1 : parseInt(v);
             })(),
@@ -3792,7 +4092,7 @@ function showCreateForm() {
         if (res.ok) {
           alert('⏳ ' + (data.message || 'Tin đăng đã gửi và đang chờ duyệt! Ban quản trị sẽ kiểm duyệt tin trước khi hiển thị.'));
           clearCreateDraft(false);
-          
+
           // Reset form
           document.getElementById('c_title').value = '';
           document.getElementById('c_desc').value = '';
@@ -3806,8 +4106,6 @@ function showCreateForm() {
           document.getElementById('c_image').value = '';
           document.getElementById('c_direction').value = '';
           if (document.getElementById('c_project')) document.getElementById('c_project').value = '';
-          const vipZero = document.querySelector('input[name="c_vipTier"][value="0"]'); if (vipZero) vipZero.checked = true;
-          if (document.getElementById('c_useWalletForVip')) document.getElementById('c_useWalletForVip').checked = false;
           if (document.getElementById('c_scheduleMode')) document.getElementById('c_scheduleMode').value = 'immediate';
           if (document.getElementById('c_scheduledAt')) document.getElementById('c_scheduledAt').value = '';
           toggleSchedulePicker();
@@ -3817,11 +4115,11 @@ function showCreateForm() {
           uploadedImagesList = [];
           updateImageGalleryPreview();
 
-          hideCreateForm(); 
+          hideCreateForm();
           msgEl.textContent = '';
           if (typeof window.fireCelebrationConfetti === 'function') window.fireCelebrationConfetti('listing');
           showUiToast('🎉 Đăng tin bất động sản thành công!', 'success');
-          loadListings(); 
+          loadListings();
         } else if (res.status === 403) {
           alert('🚫 ' + (data.message || 'Tài khoản Người mua không có quyền đăng tin!'));
           hideCreateForm();
@@ -3880,17 +4178,20 @@ function showCreateForm() {
   </script>
 
   <!-- MODAL SO SÁNH BẤT ĐỘNG SẢN -->
-  <div id="compareModal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3 sm:p-4 hidden backdrop-blur-sm">
+  <div id="compareModal"
+    class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-3 sm:p-4 hidden backdrop-blur-sm">
     <div class="bg-white rounded-3xl max-w-5xl w-full p-4 sm:p-6 shadow-2xl max-h-[92vh] flex flex-col">
       <div class="flex items-center justify-between pb-4 border-b">
         <div class="flex items-center gap-2">
           <span class="material-symbols-outlined text-purple-600 text-2xl">balance</span>
           <div>
             <h3 class="font-extrabold text-gray-900 text-lg">Bảng So Sánh Bất Động Sản</h3>
-            <p class="text-xs text-gray-500">Đối chiếu mức giá, diện tích, pháp lý sổ đỏ, nội thất và thông tin môi giới</p>
+            <p class="text-xs text-gray-500">Đối chiếu mức giá, diện tích, pháp lý sổ đỏ, nội thất và thông tin môi giới
+            </p>
           </div>
         </div>
-        <button onclick="closeCompareModal()" class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-600 font-bold">✕</button>
+        <button onclick="closeCompareModal()"
+          class="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-600 font-bold">✕</button>
       </div>
 
       <div id="compareTableContent" class="py-4 overflow-y-auto flex-1">
@@ -3898,17 +4199,20 @@ function showCreateForm() {
       </div>
 
       <div class="flex items-center justify-between pt-4 border-t">
-        <button onclick="clearCompare()" class="px-4 py-2 text-xs font-bold text-red-600 hover:bg-red-50 rounded-xl transition-colors">
+        <button onclick="clearCompare()"
+          class="px-4 py-2 text-xs font-bold text-red-600 hover:bg-red-50 rounded-xl transition-colors">
           Xóa danh sách so sánh
         </button>
-        <button onclick="closeCompareModal()" class="px-6 py-2.5 bg-gray-900 hover:bg-black text-white text-xs font-bold rounded-xl shadow">
+        <button onclick="closeCompareModal()"
+          class="px-6 py-2.5 bg-gray-900 hover:bg-black text-white text-xs font-bold rounded-xl shadow">
           Đóng lại
         </button>
       </div>
     </div>
   </div>
   <!-- MODAL THÔNG BÁO TIN ĐĂNG BỊ TỪ CHỐI BỞI ADMIN -->
-  <div id="rejectedNoticeModalHome" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+  <div id="rejectedNoticeModalHome"
+    class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
     <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl relative">
       <div class="flex items-center justify-between pb-3 border-b mb-4">
         <div class="flex items-center gap-2">
@@ -3920,7 +4224,8 @@ function showCreateForm() {
             <p class="text-[11px] text-gray-400">Từ Ban quản trị hệ thống BĐS</p>
           </div>
         </div>
-        <button onclick="closeRejectedNoticeModalHome()" class="text-gray-400 hover:text-gray-600 font-bold text-lg">✕</button>
+        <button onclick="closeRejectedNoticeModalHome()"
+          class="text-gray-400 hover:text-gray-600 font-bold text-lg">✕</button>
       </div>
 
       <div class="space-y-3 text-xs">
@@ -3937,7 +4242,8 @@ function showCreateForm() {
           <div class="flex items-center gap-1.5 text-red-700 font-extrabold uppercase text-[11px] mb-1">
             <span class="material-symbols-outlined text-base">cancel</span> Lý do từ chối của Quản trị viên:
           </div>
-          <p id="rejHomeReason" class="text-xs text-red-800 leading-relaxed font-semibold bg-white p-2.5 rounded-lg border border-red-100">
+          <p id="rejHomeReason"
+            class="text-xs text-red-800 leading-relaxed font-semibold bg-white p-2.5 rounded-lg border border-red-100">
             --
           </p>
         </div>
@@ -3951,7 +4257,8 @@ function showCreateForm() {
       </div>
 
       <div class="flex items-center justify-end gap-2 mt-5 pt-3 border-t">
-        <button onclick="closeRejectedNoticeModalHome()" class="w-full py-2.5 bg-gray-900 hover:bg-black text-white text-xs font-bold rounded-xl shadow transition-all">
+        <button onclick="closeRejectedNoticeModalHome()"
+          class="w-full py-2.5 bg-gray-900 hover:bg-black text-white text-xs font-bold rounded-xl shadow transition-all">
           Tôi đã hiểu
         </button>
       </div>
@@ -3959,134 +4266,65 @@ function showCreateForm() {
   </div>
 
   <!-- MODAL RÀO CHẮN XÁC MINH DANH TÍNH (KYC GATEKEEPING MODAL) -->
-  <div id="kycGatekeepingModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl relative border border-gray-100 text-center animate-in fade-in zoom-in duration-200">
-      <div class="w-16 h-16 rounded-3xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-4 shadow-md shadow-amber-500/20">
+  <div id="kycGatekeepingModal"
+    class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div
+      class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl relative border border-gray-100 text-center animate-in fade-in zoom-in duration-200">
+      <div
+        class="w-16 h-16 rounded-3xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-4 shadow-md shadow-amber-500/20">
         <span class="material-symbols-outlined text-3xl">verified_user</span>
       </div>
-      
+
       <h3 class="text-lg font-black text-gray-900 tracking-tight">Xác minh danh tính để bắt đầu đăng tin</h3>
-      
+
       <p class="text-xs text-gray-600 mt-2 leading-relaxed">
         Bạn chưa hoàn tất xác minh tài khoản. Vui lòng cập nhật hồ sơ để bắt đầu đăng tin!
       </p>
 
       <!-- Badge trạng thái hiện tại -->
-      <div id="gatekeepingStatusBadge" class="mt-3.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-900 border border-amber-200">
+      <div id="gatekeepingStatusBadge"
+        class="mt-3.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-900 border border-amber-200">
         <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
         <span id="gatekeepingStatusText">Trạng thái: Chưa hoàn tất KYC</span>
       </div>
 
       <div class="mt-6 flex flex-col gap-2.5">
-        <button type="button" onclick="goToKycVerification()" class="w-full py-3 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-bold text-xs rounded-xl shadow-lg shadow-teal-500/25 transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+        <button type="button" onclick="goToKycVerification()"
+          class="w-full py-3 bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-bold text-xs rounded-xl shadow-lg shadow-teal-500/25 transition-all flex items-center justify-center gap-1.5 cursor-pointer">
           <span class="material-symbols-outlined text-base">badge</span>
           <span>Chuyển tới trang Xác minh</span>
         </button>
-        <button type="button" onclick="closeGatekeepingModal()" class="w-full py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold text-xs rounded-xl transition-all cursor-pointer">
+        <button type="button" onclick="closeGatekeepingModal()"
+          class="w-full py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold text-xs rounded-xl transition-all cursor-pointer">
           Để sau / Đóng
         </button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL ĐẨY TIN & NÂNG CẤP GÓI HIỂN THỊ (XANH / VÀNG / ĐỎ) KÈM XEM TRƯỚC -->
-  <div id="pushUpgradeModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[60] flex items-center justify-center p-4 hidden">
-    <div class="bg-white rounded-3xl max-w-xl w-full p-5 sm:p-6 shadow-2xl relative border border-gray-100 max-h-[92vh] overflow-y-auto">
-      <div class="flex items-center justify-between pb-3 border-b border-gray-100 mb-4">
-        <div>
-          <h3 class="font-black text-gray-900 text-base flex items-center gap-1.5">
-            <span>🚀</span> Đẩy tin &amp; Chọn gói hiển thị
-          </h3>
-          <p id="pu_listingTitle" class="text-xs text-gray-500 mt-0.5 truncate max-w-md">--</p>
-        </div>
-        <button type="button" onclick="closePushUpgradeModal()" class="text-gray-400 hover:text-gray-600 font-bold text-lg px-2 cursor-pointer">✕</button>
-      </div>
-
-      <!-- Khối 1: Đẩy tin ngay -->
-      <div class="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-        <div>
-          <div class="text-xs font-black text-indigo-950">Đẩy tin ngay (Trừ 1 lượt đẩy hoặc 15.000đ Ví)</div>
-          <div class="text-[11px] text-indigo-700 mt-0.5">Cập nhật thời gian đẩy mới nhất để tin nhảy lên đầu phân hạng hiện tại.</div>
-        </div>
-        <button type="button" onclick="submitQuickPushNow()" class="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm shrink-0 cursor-pointer">
-          🚀 Đẩy tin ngay
-        </button>
-      </div>
-
-      <!-- Khối 2: Nâng cấp màu sắc / Gói hiển thị -->
-      <div class="space-y-3 border-t pt-4">
-        <div class="text-xs font-black text-gray-900 uppercase">Hoặc nâng cấp màu sắc &amp; cấp độ hiển thị</div>
-        <div class="grid grid-cols-3 gap-2">
-          <label class="cursor-pointer">
-            <input type="radio" name="pu_tier" value="1" onchange="updatePushUpgradePreview()" class="peer sr-only"/>
-            <div class="p-2.5 rounded-xl border-2 border-gray-200 bg-white peer-checked:border-[#3B82F6] peer-checked:bg-blue-50/40 text-center transition-all">
-              <div class="text-xs font-bold text-[#1D4ED8]">Gói Xanh (Bạc)</div>
-              <div class="text-[10px] text-gray-500 mt-0.5">Viền xanh #3B82F6</div>
-            </div>
-          </label>
-          <label class="cursor-pointer">
-            <input type="radio" name="pu_tier" value="2" checked onchange="updatePushUpgradePreview()" class="peer sr-only"/>
-            <div class="p-2.5 rounded-xl border-2 border-gray-200 bg-white peer-checked:border-amber-500 peer-checked:bg-amber-50/40 text-center transition-all">
-              <div class="text-xs font-extrabold text-amber-700">Gói Vàng</div>
-              <div class="text-[10px] text-gray-500 mt-0.5">Nổi bật top 2</div>
-            </div>
-          </label>
-          <label class="cursor-pointer">
-            <input type="radio" name="pu_tier" value="3" onchange="updatePushUpgradePreview()" class="peer sr-only"/>
-            <div class="p-2.5 rounded-xl border-2 border-gray-200 bg-white peer-checked:border-[#DC2626] peer-checked:bg-[#FEF2F2] text-center transition-all">
-              <div class="text-xs font-black text-[#B91C1C]">Gói Đỏ (Kim Cương)</div>
-              <div class="text-[10px] text-gray-500 mt-0.5">Ảnh 1+2, IN HOA ĐỎ</div>
-            </div>
-          </label>
-        </div>
-
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-1.5 text-xs">
-            <span class="font-bold text-gray-700">Số ngày:</span>
-            <label class="cursor-pointer"><input type="radio" name="pu_days" value="7" checked onchange="updatePushUpgradePreview()" class="peer sr-only"/><span class="px-3 py-1 rounded-lg border border-gray-300 bg-white peer-checked:bg-gray-900 peer-checked:text-white font-bold inline-block">7 ngày</span></label>
-            <label class="cursor-pointer"><input type="radio" name="pu_days" value="15" onchange="updatePushUpgradePreview()" class="peer sr-only"/><span class="px-3 py-1 rounded-lg border border-gray-300 bg-white peer-checked:bg-gray-900 peer-checked:text-white font-bold inline-block">15 ngày</span></label>
-            <label class="cursor-pointer"><input type="radio" name="pu_days" value="30" onchange="updatePushUpgradePreview()" class="peer sr-only"/><span class="px-3 py-1 rounded-lg border border-gray-300 bg-white peer-checked:bg-gray-900 peer-checked:text-white font-bold inline-block">30 ngày</span></label>
-          </div>
-          <label class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-700 cursor-pointer">
-            <input type="checkbox" id="pu_useWallet" onchange="updatePushUpgradePreview()" class="rounded accent-indigo-600"/>
-            <span>Trừ bằng Số dư Ví</span>
-          </label>
-        </div>
-
-        <div id="pu_costSummary" class="text-xs font-bold text-gray-800 bg-gray-100 px-3 py-2 rounded-xl">Chi phí: --</div>
-
-        <!-- Live Preview thẻ hiển thị -->
-        <div>
-          <span class="text-[10px] uppercase font-bold text-gray-400 block mb-1">Xem trước (Preview) màu thẻ trên trang tìm kiếm:</span>
-          <div id="pu_previewCard"></div>
-        </div>
-
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closePushUpgradeModal()" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-bold cursor-pointer">Đóng</button>
-          <button type="button" onclick="submitUpgradeTier()" class="px-5 py-2 bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 text-white rounded-xl text-xs font-bold shadow cursor-pointer">Áp dụng nâng cấp gói</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- MODAL XEM TRƯỚC TIN ĐĂNG TRƯỚC KHI GỬI (TRƯỢT MƯỢT) -->
-  <div id="previewListingModal" onclick="if(event.target === this) closeCreatePreviewModal()" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden opacity-0 transition-opacity duration-300">
-    <div id="previewListingDialog" class="bg-white rounded-3xl max-w-xl w-full p-5 sm:p-6 shadow-2xl relative border border-gray-100 max-h-[92vh] overflow-y-auto transform translate-y-6 scale-95 opacity-0 transition-all duration-300 ease-out">
+  <div id="previewListingModal" onclick="if(event.target === this) closeCreatePreviewModal()"
+    class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden opacity-0 transition-opacity duration-300">
+    <div id="previewListingDialog"
+      class="bg-white rounded-3xl max-w-xl w-full p-5 sm:p-6 shadow-2xl relative border border-gray-100 max-h-[92vh] overflow-y-auto transform translate-y-6 scale-95 opacity-0 transition-all duration-300 ease-out">
       <div class="flex items-center justify-between pb-3 border-b border-gray-100 mb-4">
         <div class="flex items-center gap-2">
           <span class="material-symbols-outlined text-indigo-600">visibility</span>
           <h3 class="text-base font-black text-gray-900">Xem trước thẻ tin &amp; lịch hiển thị</h3>
         </div>
-        <button type="button" onclick="closeCreatePreviewModal()" class="text-gray-400 hover:text-gray-600 cursor-pointer">
+        <button type="button" onclick="closeCreatePreviewModal()"
+          class="text-gray-400 hover:text-gray-600 cursor-pointer">
           <span class="material-symbols-outlined">close</span>
         </button>
       </div>
       <div id="previewListingCardBody" class="space-y-3"></div>
       <div class="mt-5 pt-3 border-t flex items-center justify-end gap-2">
-        <button type="button" onclick="closeCreatePreviewModal()" class="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-bold cursor-pointer">
+        <button type="button" onclick="closeCreatePreviewModal()"
+          class="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-bold cursor-pointer">
           Tiếp tục chỉnh sửa
         </button>
-        <button type="button" onclick="closeCreatePreviewModal(); createListing();" class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow cursor-pointer">
+        <button type="button" onclick="closeCreatePreviewModal(); createListing();"
+          class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow cursor-pointer">
           Xác nhận đăng tin
         </button>
       </div>
@@ -4180,7 +4418,6 @@ function showCreateForm() {
           bath: document.getElementById('c_bath')?.value || '0',
           project: document.getElementById('c_project')?.value || '',
           desc: document.getElementById('c_desc')?.value || '',
-          vipTier: parseInt(document.querySelector('input[name="c_vipTier"]:checked')?.value || '0'),
           displayDays: document.querySelector('input[name="c_displayDays"]:checked')?.value || '15',
           scheduleMode: document.getElementById('c_scheduleMode')?.value || 'immediate',
           scheduledAt: document.getElementById('c_scheduledAt')?.value || ''
@@ -4190,7 +4427,7 @@ function showCreateForm() {
           const b = document.getElementById('draftSavedBadge');
           if (b) { b.classList.remove('hidden'); b.classList.add('inline-flex'); }
         }
-      } catch (e) {}
+      } catch (e) { }
     }
 
     function clearCreateDraft(confirmClear) {
@@ -4215,8 +4452,6 @@ function showCreateForm() {
       const address = document.getElementById('c_address')?.value?.trim() || '';
       const bed = document.getElementById('c_bed')?.value || 0;
       const bath = document.getElementById('c_bath')?.value || 0;
-      const vipTierPrev = parseInt(document.querySelector('input[name="c_vipTier"]:checked')?.value || '0');
-      const isVip = vipTierPrev > 0;
       const val = document.querySelector('input[name="c_displayDays"]:checked')?.value || '15';
       const durationText = val === '0' ? '♾️ Vĩnh viễn' : (val === 'custom' ? `Tới ${new Date(document.getElementById('c_customExpiresAt')?.value || Date.now()).toLocaleString('vi-VN')}` : `${val} ngày`);
       const mode = document.getElementById('c_scheduleMode')?.value || 'immediate';
@@ -4230,21 +4465,8 @@ function showCreateForm() {
       const schedInfo = (mode === 'scheduled' && schedVal)
         ? `⏰ Hẹn giờ công khai: <strong>${new Date(schedVal).toLocaleString('vi-VN')}</strong>`
         : '⚡ Đăng ngay sau khi QTV duyệt';
-      const vipBadge = vipTierPrev === 3
-        ? '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-red-600 text-white">💎 VIP KIM CƯƠNG</span>'
-        : (vipTierPrev === 2
-          ? '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500 text-white">👑 VIP VÀNG</span>'
-          : (vipTierPrev === 1
-            ? '<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-600 text-white">⭐ VIP BẠC</span>'
-            : ''));
       const mediaHtml = previewImgs.length > 0
-        ? (vipTierPrev === 3 && previewImgs.length >= 3
-          ? `<div class="w-full h-full grid grid-cols-3 grid-rows-2 gap-0.5">
-               <img src="${previewImgs[0]}" class="col-span-2 row-span-2 w-full h-full object-cover"/>
-               <img src="${previewImgs[1]}" class="w-full h-full object-cover"/>
-               <img src="${previewImgs[2]}" class="w-full h-full object-cover"/>
-             </div>`
-          : `<img src="${previewImgs[0]}" class="w-full h-full object-cover"/>`)
+        ? `<img src="${previewImgs[0]}" class="w-full h-full object-cover"/>`
         : `<div class="w-full h-full flex flex-col items-center justify-center bg-gray-100 border-b border-dashed border-gray-300 px-4 text-center">
              <span class="material-symbols-outlined text-4xl text-gray-300 mb-1">hide_image</span>
              <span class="text-xs font-bold text-gray-500">Chưa có hình ảnh bất động sản</span>
@@ -4260,7 +4482,6 @@ function showCreateForm() {
             ${mediaHtml}
             <div class="absolute top-3 left-3 flex gap-1.5">
               <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${type === 'Sale' ? 'bg-emerald-600' : 'bg-blue-600'} text-white">${type === 'Sale' ? 'Nhà đất Bán' : 'Cho thuê'}</span>
-              ${vipBadge}
             </div>
             ${imgCountBadge}
           </div>
@@ -4302,126 +4523,9 @@ function showCreateForm() {
       }, 280);
     }
 
-    let puTargetId = null;
-    let puTargetTitle = '';
-    const PU_COST_TABLE = {
-      1: { 7: [1, 15000], 15: [2, 25000], 30: [3, 45000] },
-      2: { 7: [2, 30000], 15: [3, 50000], 30: [5, 90000] },
-      3: { 7: [3, 50000], 15: [5, 85000], 30: [8, 150000] }
-    };
-
-    function openPushUpgradeModal(id, title, currentTier) {
-      puTargetId = id;
-      puTargetTitle = title || ('Tin #BDS-' + id);
-      document.getElementById('pu_listingTitle').textContent = puTargetTitle;
-      const defaultTier = (currentTier >= 1 && currentTier <= 3) ? String(currentTier) : '2';
-      const rTier = document.querySelector(`input[name="pu_tier"][value="${defaultTier}"]`);
-      if (rTier) rTier.checked = true;
-      updatePushUpgradePreview();
-      document.getElementById('pushUpgradeModal').classList.remove('hidden');
-    }
-    function closePushUpgradeModal() {
-      document.getElementById('pushUpgradeModal').classList.add('hidden');
-    }
-    function updatePushUpgradePreview() {
-      const tier = parseInt(document.querySelector('input[name="pu_tier"]:checked')?.value || '2');
-      const days = parseInt(document.querySelector('input[name="pu_days"]:checked')?.value || '7');
-      const useWallet = document.getElementById('pu_useWallet')?.checked || false;
-      const [pushes, fee] = (PU_COST_TABLE[tier] && PU_COST_TABLE[tier][days]) || [2, 30000];
-      const costEl = document.getElementById('pu_costSummary');
-      if (costEl) {
-        costEl.textContent = useWallet
-          ? `Chi phí thanh toán Ví: ${fee.toLocaleString('vi-VN')} đ (${days} ngày)`
-          : `Chi phí trừ lượt đẩy: ${pushes} lượt đẩy (hoặc ${fee.toLocaleString('vi-VN')} đ từ Ví) • ${days} ngày`;
-      }
-      const prevEl = document.getElementById('pu_previewCard');
-      if (!prevEl) return;
-      const safeT = puTargetTitle || 'Biệt thự mặt tiền trung tâm khu đô thị cao cấp';
-      if (tier === 3) {
-        prevEl.innerHTML = `
-          <div class="border-2 border-[#DC2626] bg-[#FEF2F2] rounded-2xl p-3 shadow-lg flex gap-3 items-stretch">
-            <div class="w-32 h-20 grid grid-cols-3 grid-rows-2 gap-0.5 rounded-lg overflow-hidden shrink-0">
-              <div class="col-span-2 row-span-2 bg-red-200 flex items-center justify-center text-lg">🏠</div>
-              <div class="bg-red-100 flex items-center justify-center text-[10px]">🖼️</div>
-              <div class="bg-red-100 flex items-center justify-center text-[10px]">🖼️</div>
-            </div>
-            <div class="flex-1 min-w-0 flex flex-col justify-between">
-              <div>
-                <span class="px-2 py-0.5 rounded-full text-[9px] font-black bg-[#DC2626] text-white">NỔI BẬT</span>
-                <div class="text-sm font-black text-[#B91C1C] uppercase truncate mt-1">${safeT}</div>
-              </div>
-              <div class="flex items-center justify-end gap-2 text-[10px] font-bold">
-                <span class="px-2 py-0.5 rounded bg-[#DC2626] text-white">📞 Gọi ngay</span>
-                <span class="text-indigo-600">Chi tiết →</span>
-              </div>
-            </div>
-          </div>`;
-      } else if (tier === 2) {
-        prevEl.innerHTML = `
-          <div class="border-2 border-amber-400 bg-amber-50/20 rounded-2xl p-3 shadow-md flex gap-3 items-center">
-            <div class="w-24 h-16 bg-amber-100 rounded-lg flex items-center justify-center text-xl shrink-0">🏠</div>
-            <div class="flex-1 min-w-0">
-              <span class="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-amber-500 text-white">👑 VIP VÀNG</span>
-              <div class="text-xs font-extrabold text-amber-700 truncate mt-1">${safeT}</div>
-            </div>
-          </div>`;
-      } else {
-        prevEl.innerHTML = `
-          <div class="border-2 border-[#3B82F6] bg-white rounded-2xl p-3 shadow-sm flex gap-3 items-center">
-            <div class="w-24 h-16 bg-blue-50 rounded-lg flex items-center justify-center text-xl shrink-0">🏠</div>
-            <div class="flex-1 min-w-0">
-              <div class="text-xs font-bold text-[#1D4ED8] truncate">${safeT}</div>
-              <div class="text-[10px] text-gray-400 mt-0.5">Viền xanh #3B82F6 • Nền trắng</div>
-            </div>
-          </div>`;
-      }
-    }
-    async function submitQuickPushNow() {
-      if (!puTargetId) return;
-      const useWallet = document.getElementById('pu_useWallet')?.checked || false;
-      closePushUpgradeModal();
-      await pushListing(puTargetId, useWallet);
-    }
-    async function submitUpgradeTier(forceWallet = null) {
-      if (!puTargetId) return;
-      const tier = parseInt(document.querySelector('input[name="pu_tier"]:checked')?.value || '2');
-      const days = parseInt(document.querySelector('input[name="pu_days"]:checked')?.value || '7');
-      const useWallet = forceWallet !== null ? forceWallet : (document.getElementById('pu_useWallet')?.checked || false);
-      try {
-        const res = await fetch('/api/listings/' + puTargetId + '/upgrade-tier', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-          body: JSON.stringify({ vipTier: tier, days, useWallet })
-        });
-        const data = await res.json().catch(() => ({}));
-        if (res.ok) {
-          if (typeof window.fireCelebrationConfetti === 'function') window.fireCelebrationConfetti('vip');
-          showUiToast('✅ ' + (data.message || 'Nâng cấp gói thành công!'), 'success');
-          closePushUpgradeModal();
-          loadMyListingsTab();
-        } else if (data.code === 'OUT_OF_PUSHES' && data.canPayWithWallet) {
-          const okWallet = await openCustomConfirmModal({
-            title: 'Không đủ lượt đẩy trong gói',
-            message: data.message + ' Bạn có muốn trừ trực tiếp từ Số dư Ví ngay không?',
-            okText: 'OK - Thanh toán Ví',
-            cancelText: 'Hủy',
-            tone: 'indigo',
-            icon: 'account_balance_wallet'
-          });
-          if (okWallet) {
-            return submitUpgradeTier(true);
-          }
-        } else {
-          showUiToast('⚠️ ' + (data.message || 'Không thể nâng cấp gói'), 'error');
-        }
-      } catch {
-        showUiToast('Lỗi kết nối khi nâng cấp gói', 'error');
-      }
-    }
-
     (function initCreateFormEnhancements() {
       updateScheduleExpiryHint();
-      ['c_title','c_price','c_area','c_address','c_project','c_desc','c_scheduledAt'].forEach(id => {
+      ['c_title', 'c_price', 'c_area', 'c_address', 'c_project', 'c_desc', 'c_scheduledAt'].forEach(id => {
         document.getElementById(id)?.addEventListener('input', saveCreateDraft);
       });
       try {
@@ -4437,8 +4541,9 @@ function showCreateForm() {
           const b = document.getElementById('draftSavedBadge');
           if (b && (d.title || d.price || d.desc)) { b.classList.remove('hidden'); b.classList.add('inline-flex'); }
         }
-      } catch (e) {}
+      } catch (e) { }
     })();
   </script>
 </body>
+
 </html>

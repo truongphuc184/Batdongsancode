@@ -1,52 +1,114 @@
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
-  <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ban Quản Trị - Kiểm Duyệt Tin Đăng</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com"/>
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-  <link rel="preconnect" href="https://images.unsplash.com"/>
-  <link rel="dns-prefetch" href="https://cdn.tailwindcss.com"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://images.unsplash.com" />
+  <link rel="dns-prefetch" href="https://cdn.tailwindcss.com" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@400,0" rel="stylesheet"/>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800;900&display=swap"
+    rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@400,0" rel="stylesheet" />
   <style>
-    html{scroll-behavior:smooth;}
-    body{font-family:'Be Vietnam Pro','Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;}
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+    }
+
     @keyframes adminFadeUp {
-      from { opacity: 0; transform: translateY(16px); }
-      to { opacity: 1; transform: translateY(0); }
+      from {
+        opacity: 0;
+        transform: translateY(16px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
     }
+
     @keyframes adminBtnShake {
-      0%, 100% { transform: translateX(0); }
-      20% { transform: translateX(-4px); }
-      40% { transform: translateX(4px); }
-      60% { transform: translateX(-3px); }
-      80% { transform: translateX(3px); }
+
+      0%,
+      100% {
+        transform: translateX(0);
+      }
+
+      20% {
+        transform: translateX(-4px);
+      }
+
+      40% {
+        transform: translateX(4px);
+      }
+
+      60% {
+        transform: translateX(-3px);
+      }
+
+      80% {
+        transform: translateX(3px);
+      }
     }
+
     @keyframes adminPendingBarPulse {
-      0%, 100% { opacity: 1; box-shadow: 0 0 12px rgba(244, 63, 94, 0.55); }
-      50% { opacity: 0.35; box-shadow: 0 0 2px rgba(244, 63, 94, 0.15); }
+
+      0%,
+      100% {
+        opacity: 1;
+        box-shadow: 0 0 12px rgba(244, 63, 94, 0.55);
+      }
+
+      50% {
+        opacity: 0.35;
+        box-shadow: 0 0 2px rgba(244, 63, 94, 0.15);
+      }
     }
+
     @keyframes adminKycStampSlam {
-      0% { opacity: 0; transform: scale(2.6) rotate(-19deg); }
-      55% { opacity: 1; transform: scale(0.92) rotate(-10deg); }
-      78% { transform: scale(1.04) rotate(-11.5deg); }
-      100% { opacity: 1; transform: scale(1) rotate(-11deg); }
+      0% {
+        opacity: 0;
+        transform: scale(2.6) rotate(-19deg);
+      }
+
+      55% {
+        opacity: 1;
+        transform: scale(0.92) rotate(-10deg);
+      }
+
+      78% {
+        transform: scale(1.04) rotate(-11.5deg);
+      }
+
+      100% {
+        opacity: 1;
+        transform: scale(1) rotate(-11deg);
+      }
     }
+
     .admin-stagger-item {
       opacity: 0;
       animation: adminFadeUp 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
+
     .admin-btn-shake {
       animation: adminBtnShake 0.36s ease-in-out;
     }
+
     .admin-pending-report-pulse {
       position: relative;
       overflow: hidden;
       padding-left: 1.25rem !important;
     }
+
     .admin-pending-report-pulse::before {
       content: "";
       position: absolute;
@@ -58,12 +120,14 @@
       animation: adminPendingBarPulse 1.9s ease-in-out infinite;
       pointer-events: none;
     }
+
     .admin-card-muted {
       filter: grayscale(72%) !important;
       opacity: 0.66 !important;
       transform: scale(0.992);
       transition: filter 0.45s ease, opacity 0.45s ease, transform 0.35s ease, border-color 0.35s ease !important;
     }
+
     .admin-kyc-stamp-overlay {
       position: absolute;
       inset: 0;
@@ -75,6 +139,7 @@
       justify-content: center;
       pointer-events: none;
     }
+
     .admin-kyc-stamp-seal {
       padding: 12px 26px;
       border: 4px double #059669;
@@ -88,9 +153,11 @@
       box-shadow: 0 12px 30px rgba(5, 150, 105, 0.25);
       animation: adminKycStampSlam 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
+
     .admin-user-row {
       transition: background-color 0.2s ease, box-shadow 0.2s ease;
     }
+
     .admin-user-row:hover {
       background-color: rgba(238, 242, 255, 0.85) !important;
       box-shadow: inset 3px 0 0 #4f46e5;
@@ -98,27 +165,31 @@
   </style>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script src="js/ui_helpers.js?v=20261211b"></script>
-  <link rel="stylesheet" href="css/christmas-snow.css?v=20261211"/>
+  <link rel="stylesheet" href="css/christmas-snow.css?v=20261211" />
   <script src="js/christmas-snow.js?v=20261211" defer></script>
 </head>
+
 <body class="bg-gray-100 min-h-screen pb-20 text-gray-800">
   <!-- Header -->
   <header class="bg-gray-900 text-white shadow-md sticky top-0 z-50">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
       <div class="flex items-center gap-2.5 sm:gap-3">
-        <div class="w-9 h-9 sm:w-10 sm:h-10 bg-amber-500 rounded-xl flex items-center justify-center font-bold text-gray-900 shadow shrink-0">
+        <div
+          class="w-9 h-9 sm:w-10 sm:h-10 bg-amber-500 rounded-xl flex items-center justify-center font-bold text-gray-900 shadow shrink-0">
           🛡️
         </div>
         <div>
           <h1 class="text-base sm:text-lg font-bold leading-tight flex items-center gap-1.5 sm:gap-2">
             Hệ Thống Quản Trị
-            <span class="text-[9px] sm:text-[10px] bg-red-600 text-white px-2 py-0.5 rounded font-bold uppercase tracking-wider">Admin</span>
+            <span
+              class="text-[9px] sm:text-[10px] bg-red-600 text-white px-2 py-0.5 rounded font-bold uppercase tracking-wider">Admin</span>
           </h1>
           <p class="text-[10px] sm:text-xs text-gray-400">Kiểm duyệt tin đăng & Quản trị hệ thống</p>
         </div>
       </div>
       <div class="flex items-center gap-2 sm:gap-3">
-        <a href="home_property_search.html" class="px-2.5 sm:px-3.5 py-1.5 bg-gray-800 hover:bg-gray-700 rounded-xl text-xs font-semibold text-gray-200 transition-colors flex items-center gap-1 shrink-0">
+        <a href="home_property_search.html"
+          class="px-2.5 sm:px-3.5 py-1.5 bg-gray-800 hover:bg-gray-700 rounded-xl text-xs font-semibold text-gray-200 transition-colors flex items-center gap-1 shrink-0">
           <span class="material-symbols-outlined text-sm">home</span> <span class="hidden sm:inline">Về trang chủ</span>
         </a>
       </div>
@@ -128,7 +199,8 @@
   <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 sm:mt-6">
     <!-- Thống kê nhanh 5 cột: Doanh thu, Tin chờ duyệt, Tin đã duyệt, Báo cáo vi phạm, Admin -->
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4 mb-6">
-      <div onclick="switchAdminTab('articles')" title="Bấm để xem biểu đồ doanh thu gói VIP" class="bg-gradient-to-br from-indigo-600 to-blue-700 p-5 rounded-2xl shadow-sm text-white col-span-2 sm:col-span-1 cursor-pointer hover:shadow-md hover:-translate-y-0.5 transition-all">
+      <div onclick="switchAdminTab('articles')" title="Bấm để xem biểu đồ doanh thu gói dịch vụ"
+        class="bg-gradient-to-br from-indigo-600 to-blue-700 p-5 rounded-2xl shadow-sm text-white col-span-2 sm:col-span-1 cursor-pointer hover:shadow-md hover:-translate-y-0.5 transition-all">
         <div class="flex items-center justify-between">
           <span class="text-xs font-black uppercase text-indigo-100">Tổng thu gói tin</span>
           <span class="material-symbols-outlined text-white">payments</span>
@@ -176,35 +248,40 @@
 
     <!-- Thanh chuyển tab nghiệp vụ Quản trị hệ thống (Theo phân quyền Quản trị viên) -->
     <div class="flex items-center gap-2 mb-4 flex-wrap">
-      <button onclick="switchAdminTab('pending')" id="tabBtnPending" 
+      <button onclick="switchAdminTab('pending')" id="tabBtnPending"
         class="px-5 py-2.5 rounded-xl font-bold text-xs bg-indigo-600 text-white shadow-sm flex items-center gap-1.5 transition-all">
-        <span class="material-symbols-outlined text-base">checklist</span> Tin chờ duyệt (<span id="tabCountPending">0</span>)
+        <span class="material-symbols-outlined text-base">checklist</span> Tin chờ duyệt (<span
+          id="tabCountPending">0</span>)
       </button>
-      <button onclick="switchAdminTab('approved')" id="tabBtnApproved" 
+      <button onclick="switchAdminTab('approved')" id="tabBtnApproved"
         class="px-5 py-2.5 rounded-xl font-semibold text-xs bg-white text-gray-600 hover:bg-gray-50 border border-gray-200 flex items-center gap-1.5 transition-all">
-        <span class="material-symbols-outlined text-base text-emerald-600">verified</span> Tin đã duyệt (<span id="tabCountApproved">0</span>)
+        <span class="material-symbols-outlined text-base text-emerald-600">verified</span> Tin đã duyệt (<span
+          id="tabCountApproved">0</span>)
       </button>
-      <button onclick="switchAdminTab('reports')" id="tabBtnReports" 
+      <button onclick="switchAdminTab('reports')" id="tabBtnReports"
         class="px-5 py-2.5 rounded-xl font-semibold text-xs bg-white text-gray-600 hover:bg-gray-50 border border-gray-200 flex items-center gap-1.5 transition-all">
-        <span class="material-symbols-outlined text-base text-red-500">flag</span> Báo cáo vi phạm (<span id="tabCountReports">0</span>)
+        <span class="material-symbols-outlined text-base text-red-500">flag</span> Báo cáo vi phạm (<span
+          id="tabCountReports">0</span>)
       </button>
-      <button onclick="switchAdminTab('kyc')" id="tabBtnKyc" 
+      <button onclick="switchAdminTab('kyc')" id="tabBtnKyc"
         class="px-5 py-2.5 rounded-xl font-semibold text-xs bg-white text-gray-600 hover:bg-gray-50 border border-gray-200 flex items-center gap-1.5 transition-all">
-        <span class="material-symbols-outlined text-base text-teal-600">verified_user</span> Xác minh KYC (<span id="tabCountKyc">0</span>)
+        <span class="material-symbols-outlined text-base text-teal-600">verified_user</span> Xác minh KYC (<span
+          id="tabCountKyc">0</span>)
       </button>
-      <button onclick="switchAdminTab('users')" id="tabBtnUsers" 
+      <button onclick="switchAdminTab('users')" id="tabBtnUsers"
         class="px-5 py-2.5 rounded-xl font-semibold text-xs bg-white text-gray-600 hover:bg-gray-50 border border-gray-200 flex items-center gap-1.5 transition-all">
         <span class="material-symbols-outlined text-base text-blue-600">group</span> Người dùng, Danh mục & Dự án
       </button>
-      <button onclick="switchAdminTab('articles')" id="tabBtnArticles" 
+      <button onclick="switchAdminTab('articles')" id="tabBtnArticles"
         class="px-5 py-2.5 rounded-xl font-semibold text-xs bg-white text-gray-600 hover:bg-gray-50 border border-gray-200 flex items-center gap-1.5 transition-all">
         <span class="material-symbols-outlined text-base text-purple-600">article</span> Bài viết & Thanh toán
       </button>
-      <button onclick="switchAdminTab('withdrawals')" id="tabBtnWithdrawals" 
+      <button onclick="switchAdminTab('withdrawals')" id="tabBtnWithdrawals"
         class="px-5 py-2.5 rounded-xl font-semibold text-xs bg-white text-gray-600 hover:bg-gray-50 border border-gray-200 flex items-center gap-1.5 transition-all">
-        <span class="material-symbols-outlined text-base text-emerald-600">account_balance</span> Duyệt rút tiền (<span id="tabCountWithdrawals">0</span>)
+        <span class="material-symbols-outlined text-base text-emerald-600">account_balance</span> Duyệt rút tiền (<span
+          id="tabCountWithdrawals">0</span>)
       </button>
-      <button onclick="switchAdminTab('trends')" id="tabBtnTrends" 
+      <button onclick="switchAdminTab('trends')" id="tabBtnTrends"
         class="px-5 py-2.5 rounded-xl font-semibold text-xs bg-white text-gray-600 hover:bg-gray-50 border border-gray-200 flex items-center gap-1.5 transition-all">
         <span class="material-symbols-outlined text-base text-amber-600">trending_up</span> Biểu đồ Xu hướng BĐS
       </button>
@@ -217,15 +294,22 @@
           <h2 class="text-base font-bold text-gray-900 flex items-center gap-2">
             Danh sách tin đăng chờ duyệt
           </h2>
-          <p class="text-xs text-gray-500">Các tin do Người bán, Người cho thuê, Môi giới đăng lên hệ thống (hỗ trợ duyệt trước tin hẹn giờ)</p>
+          <p class="text-xs text-gray-500">Các tin do Người bán, Người cho thuê, Môi giới đăng lên hệ thống (hỗ trợ
+            duyệt trước tin hẹn giờ)</p>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
           <div id="pendingFilterBar" class="flex items-center gap-1 text-[11px] font-bold">
-            <button type="button" onclick="setPendingFilter('all')" data-pf="all" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white cursor-pointer">Tất cả</button>
-            <button type="button" onclick="setPendingFilter('scheduled')" data-pf="scheduled" class="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer">⏰ Hẹn giờ</button>
-            <button type="button" onclick="setPendingFilter('immediate')" data-pf="immediate" class="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer">⚡ Đăng ngay</button>
+            <button type="button" onclick="setPendingFilter('all')" data-pf="all"
+              class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white cursor-pointer">Tất cả</button>
+            <button type="button" onclick="setPendingFilter('scheduled')" data-pf="scheduled"
+              class="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer">⏰ Hẹn
+              giờ</button>
+            <button type="button" onclick="setPendingFilter('immediate')" data-pf="immediate"
+              class="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer">⚡ Đăng
+              ngay</button>
           </div>
-          <button onclick="loadPendingListings()" class="px-3.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-semibold text-gray-700 flex items-center gap-1 cursor-pointer">
+          <button onclick="loadPendingListings()"
+            class="px-3.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-semibold text-gray-700 flex items-center gap-1 cursor-pointer">
             <span class="material-symbols-outlined text-sm">refresh</span> Làm mới
           </button>
         </div>
@@ -243,15 +327,22 @@
           <h2 class="text-base font-bold text-gray-900 flex items-center gap-2">
             Danh sách tin đăng đã duyệt
           </h2>
-          <p class="text-xs text-gray-500">Bao gồm cả tin đang hiển thị công khai và tin đã duyệt trước đang chờ đúng giờ hẹn</p>
+          <p class="text-xs text-gray-500">Bao gồm cả tin đang hiển thị công khai và tin đã duyệt trước đang chờ đúng
+            giờ hẹn</p>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
           <div id="approvedFilterBar" class="flex items-center gap-1 text-[11px] font-bold">
-            <button type="button" onclick="setApprovedFilter('all')" data-af="all" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white cursor-pointer">Tất cả</button>
-            <button type="button" onclick="setApprovedFilter('live')" data-af="live" class="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer">🟢 Đang hiển thị</button>
-            <button type="button" onclick="setApprovedFilter('scheduled')" data-af="scheduled" class="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer">⏰ Đã duyệt chờ giờ</button>
+            <button type="button" onclick="setApprovedFilter('all')" data-af="all"
+              class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white cursor-pointer">Tất cả</button>
+            <button type="button" onclick="setApprovedFilter('live')" data-af="live"
+              class="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer">🟢 Đang hiển
+              thị</button>
+            <button type="button" onclick="setApprovedFilter('scheduled')" data-af="scheduled"
+              class="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer">⏰ Đã duyệt chờ
+              giờ</button>
           </div>
-          <button onclick="loadApprovedListings()" class="px-3.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-semibold text-gray-700 flex items-center gap-1 cursor-pointer">
+          <button onclick="loadApprovedListings()"
+            class="px-3.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-semibold text-gray-700 flex items-center gap-1 cursor-pointer">
             <span class="material-symbols-outlined text-sm">refresh</span> Làm mới
           </button>
         </div>
@@ -271,7 +362,8 @@
           </h2>
           <p class="text-xs text-gray-500">Xử lý tố cáo về tin giả, sai giá, lừa đảo hoặc vi phạm điều khoản</p>
         </div>
-        <button onclick="loadReports()" class="px-3.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-semibold text-gray-700 flex items-center gap-1">
+        <button onclick="loadReports()"
+          class="px-3.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-semibold text-gray-700 flex items-center gap-1">
           <span class="material-symbols-outlined text-sm">refresh</span> Làm mới
         </button>
       </div>
@@ -290,7 +382,8 @@
           </h2>
           <p class="text-xs text-gray-500">Danh sách tài khoản thành viên hệ thống và cấu trúc danh mục, dự án</p>
         </div>
-        <button onclick="loadUsersList()" class="px-3.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-semibold text-gray-700 flex items-center gap-1">
+        <button onclick="loadUsersList()"
+          class="px-3.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-semibold text-gray-700 flex items-center gap-1">
           <span class="material-symbols-outlined text-sm">refresh</span> Làm mới
         </button>
       </div>
@@ -311,7 +404,9 @@
             </tr>
           </thead>
           <tbody id="usersTableBody" class="divide-y divide-gray-100">
-            <tr><td colspan="8" class="text-center py-8 text-gray-400">Đang tải danh sách người dùng...</td></tr>
+            <tr>
+              <td colspan="8" class="text-center py-8 text-gray-400">Đang tải danh sách người dùng...</td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -399,20 +494,24 @@
       <div class="mb-6">
         <div class="flex items-center justify-between mb-3">
           <h3 class="text-xs font-bold text-gray-800 uppercase flex items-center gap-1.5">
-            <span class="material-symbols-outlined text-indigo-600 text-sm">payments</span> Thống kê Doanh thu & Dòng tiền Gói dịch vụ
+            <span class="material-symbols-outlined text-indigo-600 text-sm">payments</span> Thống kê Doanh thu & Dòng
+            tiền Gói dịch vụ
           </h3>
-          <button onclick="loadAdminRevenue()" class="px-3 py-1 bg-gray-100 hover:bg-gray-200 rounded-lg text-xs font-semibold text-gray-700 flex items-center gap-1">
+          <button onclick="loadAdminRevenue()"
+            class="px-3 py-1 bg-gray-100 hover:bg-gray-200 rounded-lg text-xs font-semibold text-gray-700 flex items-center gap-1">
             <span class="material-symbols-outlined text-xs">refresh</span> Cập nhật doanh thu
           </button>
         </div>
 
         <!-- Khung tổng thu -->
         <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-4">
-          <div class="p-4 bg-gradient-to-br from-emerald-600 to-teal-700 rounded-2xl text-white shadow-sm sm:col-span-2">
+          <div
+            class="p-4 bg-gradient-to-br from-emerald-600 to-teal-700 rounded-2xl text-white shadow-sm sm:col-span-2">
             <span class="text-xs font-black uppercase text-emerald-100">💰 Tổng tiền thu về từ các gói</span>
             <div class="text-3xl font-black mt-1" id="secRevTotal">0 đ</div>
             <p class="text-xs text-emerald-100 mt-1" id="secRevCount">
-              Gói tháng: <span id="secRevMonthly" class="font-bold">0 đ</span> • Gói đẩy lẻ: <span id="secRevRetail" class="font-bold">0 đ</span>
+              Gói tháng: <span id="secRevMonthly" class="font-bold">0 đ</span> • Gói đẩy lẻ: <span id="secRevRetail"
+                class="font-bold">0 đ</span>
             </p>
           </div>
           <div class="p-4 bg-white rounded-2xl border border-gray-200 shadow-sm">
@@ -434,11 +533,12 @@
               <div>
                 <h3 class="text-xs font-black text-gray-800 uppercase flex items-center gap-1.5">
                   <span class="material-symbols-outlined text-indigo-600 text-sm">bar_chart</span>
-                  Biểu đồ Doanh thu &amp; Lượt mua Gói VIP
+                  Biểu đồ Doanh thu &amp; Lượt mua Gói Dịch vụ
                 </h3>
                 <p class="text-[11px] text-gray-400">Cột doanh thu (VNĐ) &amp; đường lượt kích hoạt theo từng gói</p>
               </div>
-              <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100 text-[10px] font-bold">Live</span>
+              <span
+                class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100 text-[10px] font-bold">Live</span>
             </div>
             <div class="relative h-[240px] w-full">
               <canvas id="adminRevenuePkgChart"></canvas>
@@ -450,11 +550,13 @@
               <div>
                 <h3 class="text-xs font-black text-gray-800 uppercase flex items-center gap-1.5">
                   <span class="material-symbols-outlined text-emerald-600 text-sm">show_chart</span>
-                  Xu hướng Doanh thu Gói VIP theo thời gian
+                  Xu hướng Doanh thu Gói Dịch vụ theo thời gian
                 </h3>
                 <p class="text-[11px] text-gray-400">Đường doanh thu lũy tiến vẽ động từ trái sang phải</p>
               </div>
-              <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100 text-[10px] font-bold">Tăng trưởng</span>
+              <span
+                class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100 text-[10px] font-bold">Tăng
+                trưởng</span>
             </div>
             <div class="relative h-[240px] w-full">
               <canvas id="adminRevenueTrendChart"></canvas>
@@ -472,7 +574,8 @@
             <div class="p-4 bg-indigo-50/50 rounded-xl border border-indigo-100">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-bold text-indigo-700 uppercase">Hội viên Cơ bản</span>
-                <span id="countPkgBasic" class="px-2 py-0.5 bg-indigo-100 text-indigo-800 text-[10px] font-black rounded-full">0 lượt</span>
+                <span id="countPkgBasic"
+                  class="px-2 py-0.5 bg-indigo-100 text-indigo-800 text-[10px] font-black rounded-full">0 lượt</span>
               </div>
               <div class="text-2xl font-black text-indigo-900 mt-1">467.000 đ</div>
               <div class="text-xs text-indigo-600 font-bold mt-1">Đã thu: <span id="revPkgBasic">0 đ</span></div>
@@ -481,20 +584,22 @@
             <div class="p-4 bg-amber-50/50 rounded-xl border border-amber-200">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-bold text-amber-700 uppercase">Hội viên Tiêu chuẩn</span>
-                <span id="countPkgStandard" class="px-2 py-0.5 bg-amber-100 text-amber-800 text-[10px] font-black rounded-full">0 lượt</span>
+                <span id="countPkgStandard"
+                  class="px-2 py-0.5 bg-amber-100 text-amber-800 text-[10px] font-black rounded-full">0 lượt</span>
               </div>
               <div class="text-2xl font-black text-amber-900 mt-1">1.267.000 đ</div>
               <div class="text-xs text-amber-600 font-bold mt-1">Đã thu: <span id="revPkgStandard">0 đ</span></div>
-              <p class="text-[11px] text-gray-500 mt-1">30 lượt đẩy tin + 1 tin VIP</p>
+              <p class="text-[11px] text-gray-500 mt-1">30 lượt đẩy tin + Hẹn đẩy tự động</p>
             </div>
             <div class="p-4 bg-purple-50/50 rounded-xl border border-purple-100">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-bold text-purple-700 uppercase">Hội viên Cao cấp</span>
-                <span id="countPkgPremium" class="px-2 py-0.5 bg-purple-100 text-purple-800 text-[10px] font-black rounded-full">0 lượt</span>
+                <span id="countPkgPremium"
+                  class="px-2 py-0.5 bg-purple-100 text-purple-800 text-[10px] font-black rounded-full">0 lượt</span>
               </div>
               <div class="text-2xl font-black text-purple-900 mt-1">2.200.000 đ</div>
               <div class="text-xs text-purple-600 font-bold mt-1">Đã thu: <span id="revPkgPremium">0 đ</span></div>
-              <p class="text-[11px] text-gray-500 mt-1">50 lượt đẩy tin + 3 tin VIP</p>
+              <p class="text-[11px] text-gray-500 mt-1">50 lượt đẩy tin + Đẩy tự động ưu tiên</p>
             </div>
           </div>
         </div>
@@ -509,7 +614,8 @@
             <div class="p-3.5 bg-teal-50/50 rounded-xl border border-teal-200">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-bold text-teal-800 uppercase">Đẩy lẻ 1 lượt</span>
-                <span id="countPkgSingle" class="px-2 py-0.5 bg-teal-100 text-teal-900 text-[10px] font-black rounded-full">0 lượt</span>
+                <span id="countPkgSingle"
+                  class="px-2 py-0.5 bg-teal-100 text-teal-900 text-[10px] font-black rounded-full">0 lượt</span>
               </div>
               <div class="text-xl font-black text-teal-900 mt-1">15.000 đ</div>
               <div class="text-xs text-teal-700 font-bold mt-1">Đã thu: <span id="revPkgSingle">0 đ</span></div>
@@ -518,7 +624,8 @@
             <div class="p-3.5 bg-teal-50/50 rounded-xl border border-teal-200">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-bold text-teal-800 uppercase">Bán nhanh 3 lượt</span>
-                <span id="countPkgQuick3" class="px-2 py-0.5 bg-teal-100 text-teal-900 text-[10px] font-black rounded-full">0 lượt</span>
+                <span id="countPkgQuick3"
+                  class="px-2 py-0.5 bg-teal-100 text-teal-900 text-[10px] font-black rounded-full">0 lượt</span>
               </div>
               <div class="text-xl font-black text-teal-900 mt-1">39.000 đ</div>
               <div class="text-xs text-teal-700 font-bold mt-1">Đã thu: <span id="revPkgQuick3">0 đ</span></div>
@@ -527,7 +634,8 @@
             <div class="p-3.5 bg-orange-50/50 rounded-xl border border-orange-200">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-bold text-orange-800 uppercase">Cuối tuần vàng</span>
-                <span id="countPkgWeekend" class="px-2 py-0.5 bg-orange-100 text-orange-900 text-[10px] font-black rounded-full">0 lượt</span>
+                <span id="countPkgWeekend"
+                  class="px-2 py-0.5 bg-orange-100 text-orange-900 text-[10px] font-black rounded-full">0 lượt</span>
               </div>
               <div class="text-xl font-black text-orange-900 mt-1">49.000 đ</div>
               <div class="text-xs text-orange-700 font-bold mt-1">Đã thu: <span id="revPkgWeekend">0 đ</span></div>
@@ -536,7 +644,8 @@
             <div class="p-3.5 bg-amber-50/60 rounded-xl border-2 border-amber-400">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-black text-amber-900 uppercase">Chính chủ vĩnh viễn</span>
-                <span id="countPkgOwner10" class="px-2 py-0.5 bg-amber-500 text-white text-[10px] font-black rounded-full">0 lượt</span>
+                <span id="countPkgOwner10"
+                  class="px-2 py-0.5 bg-amber-500 text-white text-[10px] font-black rounded-full">0 lượt</span>
               </div>
               <div class="text-xl font-black text-amber-800 mt-1">99.000 đ</div>
               <div class="text-xs text-amber-700 font-bold mt-1">Đã thu: <span id="revPkgOwner10">0 đ</span></div>
@@ -549,7 +658,8 @@
       <!-- Bảng Lịch sử Giao dịch Thanh toán Gói dịch vụ -->
       <div class="mb-6 pt-4 border-t border-gray-100">
         <h3 class="text-xs font-bold text-gray-800 uppercase mb-3 flex items-center gap-1.5">
-          <span class="material-symbols-outlined text-indigo-600 text-sm">receipt_long</span> Lịch sử Giao dịch Thanh toán Gói dịch vụ
+          <span class="material-symbols-outlined text-indigo-600 text-sm">receipt_long</span> Lịch sử Giao dịch Thanh
+          toán Gói dịch vụ
         </h3>
         <div class="overflow-x-auto rounded-xl border border-gray-100">
           <table class="w-full min-w-[920px] text-left text-xs">
@@ -566,7 +676,9 @@
               </tr>
             </thead>
             <tbody id="transactionsTableBody" class="divide-y divide-gray-100">
-              <tr><td colspan="8" class="text-center py-6 text-gray-400">Đang tải lịch sử giao dịch...</td></tr>
+              <tr>
+                <td colspan="8" class="text-center py-6 text-gray-400">Đang tải lịch sử giao dịch...</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -575,29 +687,41 @@
       <!-- Quản lý Bài viết & Tin tức -->
       <div class="pt-4 border-t border-gray-100">
         <h3 class="text-xs font-bold text-gray-800 uppercase mb-3 flex items-center gap-1.5">
-          <span class="material-symbols-outlined text-indigo-600 text-sm">newspaper</span> Danh mục Bài viết & Cẩm nang BĐS
+          <span class="material-symbols-outlined text-indigo-600 text-sm">newspaper</span> Danh mục Bài viết & Cẩm nang
+          BĐS
         </h3>
         <div class="space-y-2">
           <div class="p-3 bg-gray-50 rounded-xl border border-gray-200 flex items-center justify-between">
             <div>
-              <h4 class="text-xs font-bold text-gray-900">Quy trình sang tên sổ đỏ, sổ hồng năm 2026 chi tiết từ A-Z</h4>
-              <p class="text-[11px] text-gray-500 mt-0.5">Chuyên mục: Pháp lý Bất động sản • Tác giả: Ban biên tập BĐS</p>
+              <h4 class="text-xs font-bold text-gray-900">Quy trình sang tên sổ đỏ, sổ hồng năm 2026 chi tiết từ A-Z
+              </h4>
+              <p class="text-[11px] text-gray-500 mt-0.5">Chuyên mục: Pháp lý Bất động sản • Tác giả: Ban biên tập BĐS
+              </p>
             </div>
-            <span class="px-2.5 py-1 bg-emerald-50 text-emerald-700 text-[10px] font-bold rounded-lg border border-emerald-200">Đã xuất bản</span>
+            <span
+              class="px-2.5 py-1 bg-emerald-50 text-emerald-700 text-[10px] font-bold rounded-lg border border-emerald-200">Đã
+              xuất bản</span>
           </div>
           <div class="p-3 bg-gray-50 rounded-xl border border-gray-200 flex items-center justify-between">
             <div>
-              <h4 class="text-xs font-bold text-gray-900">Kinh nghiệm kiểm tra quy hoạch và pháp lý trước khi đặt cọc mua nhà đất</h4>
+              <h4 class="text-xs font-bold text-gray-900">Kinh nghiệm kiểm tra quy hoạch và pháp lý trước khi đặt cọc
+                mua nhà đất</h4>
               <p class="text-[11px] text-gray-500 mt-0.5">Chuyên mục: Cẩm nang mua nhà • Tác giả: Ban biên tập BĐS</p>
             </div>
-            <span class="px-2.5 py-1 bg-emerald-50 text-emerald-700 text-[10px] font-bold rounded-lg border border-emerald-200">Đã xuất bản</span>
+            <span
+              class="px-2.5 py-1 bg-emerald-50 text-emerald-700 text-[10px] font-bold rounded-lg border border-emerald-200">Đã
+              xuất bản</span>
           </div>
           <div class="p-3 bg-gray-50 rounded-xl border border-gray-200 flex items-center justify-between">
             <div>
-              <h4 class="text-xs font-bold text-gray-900">Top 5 xu hướng thiết kế nội thất căn hộ thông minh được ưa chuộng</h4>
-              <p class="text-[11px] text-gray-500 mt-0.5">Chuyên mục: Phong cách sống & Nội thất • Tác giả: Ban biên tập BĐS</p>
+              <h4 class="text-xs font-bold text-gray-900">Top 5 xu hướng thiết kế nội thất căn hộ thông minh được ưa
+                chuộng</h4>
+              <p class="text-[11px] text-gray-500 mt-0.5">Chuyên mục: Phong cách sống & Nội thất • Tác giả: Ban biên tập
+                BĐS</p>
             </div>
-            <span class="px-2.5 py-1 bg-emerald-50 text-emerald-700 text-[10px] font-bold rounded-lg border border-emerald-200">Đã xuất bản</span>
+            <span
+              class="px-2.5 py-1 bg-emerald-50 text-emerald-700 text-[10px] font-bold rounded-lg border border-emerald-200">Đã
+              xuất bản</span>
           </div>
         </div>
       </div>
@@ -611,16 +735,25 @@
             <span class="material-symbols-outlined text-emerald-600">account_balance</span>
             Quản lý Yêu cầu Rút tiền (Ví BĐS)
           </h2>
-          <p class="text-xs text-gray-500">Phê duyệt chuyển khoản rút tiền về ngân hàng hoặc từ chối để tự động hoàn lại tiền vào Tài khoản chính của thành viên</p>
+          <p class="text-xs text-gray-500">Phê duyệt chuyển khoản rút tiền về ngân hàng hoặc từ chối để tự động hoàn lại
+            tiền vào Tài khoản chính của thành viên</p>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
           <div class="flex items-center gap-1 text-[11px] font-bold" id="withdrawFilterBar">
-            <button type="button" onclick="setAdminWithdrawFilter('all')" data-awf="all" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white cursor-pointer">Tất cả</button>
-            <button type="button" onclick="setAdminWithdrawFilter('Chờ duyệt')" data-awf="Chờ duyệt" class="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer">⏳ Chờ duyệt</button>
-            <button type="button" onclick="setAdminWithdrawFilter('Thành công')" data-awf="Thành công" class="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer">✓ Đã duyệt</button>
-            <button type="button" onclick="setAdminWithdrawFilter('Từ chối')" data-awf="Từ chối" class="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer">✕ Từ chối</button>
+            <button type="button" onclick="setAdminWithdrawFilter('all')" data-awf="all"
+              class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white cursor-pointer">Tất cả</button>
+            <button type="button" onclick="setAdminWithdrawFilter('Chờ duyệt')" data-awf="Chờ duyệt"
+              class="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer">⏳ Chờ
+              duyệt</button>
+            <button type="button" onclick="setAdminWithdrawFilter('Thành công')" data-awf="Thành công"
+              class="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer">✓ Đã
+              duyệt</button>
+            <button type="button" onclick="setAdminWithdrawFilter('Từ chối')" data-awf="Từ chối"
+              class="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer">✕ Từ
+              chối</button>
           </div>
-          <button type="button" onclick="loadAdminWithdrawals()" class="px-3.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-semibold text-gray-700 flex items-center gap-1 cursor-pointer">
+          <button type="button" onclick="loadAdminWithdrawals()"
+            class="px-3.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-semibold text-gray-700 flex items-center gap-1 cursor-pointer">
             <span class="material-symbols-outlined text-sm">refresh</span> Làm mới
           </button>
         </div>
@@ -658,9 +791,11 @@
             <span class="material-symbols-outlined text-amber-600">trending_up</span>
             Biểu đồ Xu hướng & Cơ cấu Loại hình Bất động sản (Backend Analytics Dashboard)
           </h2>
-          <p class="text-xs text-gray-500">Xem 100% đầy đủ chi tiết: Loại BĐS đăng nhiều nhất, tỷ lệ thị phần, số tin bán/thuê, tình trạng duyệt và giá trung bình</p>
+          <p class="text-xs text-gray-500">Xem 100% đầy đủ chi tiết: Loại BĐS đăng nhiều nhất, tỷ lệ thị phần, số tin
+            bán/thuê, tình trạng duyệt và giá trung bình</p>
         </div>
-        <button onclick="loadAdminMarketTrends()" class="px-3.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-semibold text-gray-700 flex items-center gap-1">
+        <button onclick="loadAdminMarketTrends()"
+          class="px-3.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-semibold text-gray-700 flex items-center gap-1">
           <span class="material-symbols-outlined text-sm">refresh</span> Cập nhật biểu đồ
         </button>
       </div>
@@ -706,7 +841,9 @@
               </h3>
               <p class="text-[11px] text-gray-400">Cột lượt xem thực tế &amp; đường xu hướng chạy từ trái sang phải</p>
             </div>
-            <span id="trendTotalViewsBadge" class="px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-100 text-[10px] font-black">0 lượt xem</span>
+            <span id="trendTotalViewsBadge"
+              class="px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-100 text-[10px] font-black">0
+              lượt xem</span>
           </div>
           <div class="relative h-[250px] w-full">
             <canvas id="adminViewsTrendChart"></canvas>
@@ -722,7 +859,9 @@
               </h3>
               <p class="text-[11px] text-gray-400">So sánh số lượng tin theo phân khúc &amp; đường thị phần</p>
             </div>
-            <span class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100 text-[10px] font-black">Phân khúc</span>
+            <span
+              class="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100 text-[10px] font-black">Phân
+              khúc</span>
           </div>
           <div class="relative h-[250px] w-full">
             <canvas id="adminTrendsComboChart"></canvas>
@@ -780,10 +919,12 @@
             <span class="material-symbols-outlined text-teal-600">verified_user</span>
             Quản lý & Duyệt hồ sơ Xác minh KYC
           </h2>
-          <p class="text-xs text-gray-500 mt-0.5">Kiểm duyệt CCCD 2 mặt, SĐT (OTP), Mã số thuế và Chứng chỉ hành nghề trước khi cấp quyền Đăng tin BĐS</p>
+          <p class="text-xs text-gray-500 mt-0.5">Kiểm duyệt CCCD 2 mặt, SĐT (OTP), Mã số thuế và Chứng chỉ hành nghề
+            trước khi cấp quyền Đăng tin BĐS</p>
         </div>
         <div class="flex items-center gap-2">
-          <button onclick="loadAdminKycList()" class="px-3.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-semibold text-gray-700 flex items-center gap-1 transition-all">
+          <button onclick="loadAdminKycList()"
+            class="px-3.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-semibold text-gray-700 flex items-center gap-1 transition-all">
             <span class="material-symbols-outlined text-sm">refresh</span> Làm mới
           </button>
         </div>
@@ -814,16 +955,20 @@
       <!-- Bộ lọc trạng thái -->
       <div class="flex items-center gap-2 mb-4 overflow-x-auto pb-1">
         <span class="text-xs font-bold text-gray-500 mr-1">Bộ lọc:</span>
-        <button onclick="filterAdminKyc('PENDING')" id="btnFilterKycPending" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-600 text-white shadow-sm transition-all">
+        <button onclick="filterAdminKyc('PENDING')" id="btnFilterKycPending"
+          class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-600 text-white shadow-sm transition-all">
           ⏳ Chờ duyệt (<span id="filterCountPending">0</span>)
         </button>
-        <button onclick="filterAdminKyc('ALL')" id="btnFilterKycAll" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200 transition-all">
+        <button onclick="filterAdminKyc('ALL')" id="btnFilterKycAll"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200 transition-all">
           Tất cả (<span id="filterCountAll">0</span>)
         </button>
-        <button onclick="filterAdminKyc('APPROVED')" id="btnFilterKycApproved" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200 transition-all">
+        <button onclick="filterAdminKyc('APPROVED')" id="btnFilterKycApproved"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200 transition-all">
           ✅ Đã duyệt (<span id="filterCountApproved">0</span>)
         </button>
-        <button onclick="filterAdminKyc('REJECTED')" id="btnFilterKycRejected" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200 transition-all">
+        <button onclick="filterAdminKyc('REJECTED')" id="btnFilterKycRejected"
+          class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200 transition-all">
           ❌ Bị từ chối (<span id="filterCountRejected">0</span>)
         </button>
       </div>
@@ -896,12 +1041,35 @@
 
     let adminPendingCache = [];
     let pendingFilterMode = 'all';
+    function parseAdminUtc(isoStr) {
+      if (!isoStr) return null;
+      const s = String(isoStr).trim();
+      if (!s) return null;
+      const normalized = /(Z|[+-]\d{2}:\d{2})$/i.test(s) ? s : (s + 'Z');
+      const d = new Date(normalized);
+      return isNaN(d.getTime()) ? null : d;
+    }
+    function formatAdminLocalDt(isoStr) {
+      const d = parseAdminUtc(isoStr);
+      return d ? d.toLocaleString('vi-VN') : '';
+    }
     function getVipBadgeHtml(l) {
-      const t = Number(l.vipTier ?? (l.isVip ? 2 : 0));
-      if (t >= 3) return '<span class="px-2 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-black">💎 VIP Kim Cương</span>';
-      if (t === 2) return '<span class="px-2 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-bold">👑 VIP Vàng</span>';
-      if (t === 1) return '<span class="px-2 py-0.5 rounded-full bg-sky-600 text-white text-[10px] font-bold">⭐ VIP Bạc</span>';
-      return '<span class="px-2 py-0.5 rounded-full bg-gray-200 text-gray-700 text-[10px] font-semibold">Tin Thường</span>';
+      const badges = [];
+      if (l) {
+        const vipExpDt = parseAdminUtc(l.vipExpiresAt);
+        const isFeatured = (Number(l.vipTier) > 0 || Boolean(l.isVip)) && (!vipExpDt || vipExpDt.getTime() > Date.now());
+        if (isFeatured) {
+          badges.push(`<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-extrabold">⭐ Tin Nổi bật${vipExpDt ? ' (đến ' + vipExpDt.toLocaleDateString('vi-VN') + ')' : ''}</span>`);
+        }
+        const pushDt = parseAdminUtc(l.priorityTime);
+        if (pushDt) {
+          const diffH = (Date.now() - pushDt.getTime()) / 3600000;
+          if (diffH >= 0 && diffH <= 48) {
+            badges.push('<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-bold">🚀 Mới đẩy tin</span>');
+          }
+        }
+      }
+      return badges.join(' ');
     }
     function setPendingFilter(mode) {
       pendingFilterMode = mode;
@@ -917,7 +1085,8 @@
       const container = document.getElementById('pendingList');
       const now = new Date();
       const filtered = adminPendingCache.filter(l => {
-        const isSched = Boolean(l.scheduledAt && new Date(l.scheduledAt) > now);
+        const schedDt = parseAdminUtc(l.scheduledAt);
+        const isSched = Boolean(l.isScheduled) || Boolean(schedDt && schedDt > now);
         if (pendingFilterMode === 'scheduled') return isSched;
         if (pendingFilterMode === 'immediate') return !isSched;
         return true;
@@ -933,13 +1102,14 @@
         return;
       }
       container.innerHTML = filtered.map((l, idx) => {
-        const isSched = Boolean(l.scheduledAt && new Date(l.scheduledAt) > now);
+        const schedDt = parseAdminUtc(l.scheduledAt);
+        const isSched = Boolean(l.isScheduled) || Boolean(schedDt && schedDt > now);
         const safeTitleEncoded = encodeURIComponent(l.title || '');
         const ownerLinkHtml = (l.ownerId && !(l.ownerRole || '').includes('Admin'))
           ? `<a href="user_profile.html?userId=${l.ownerId}" target="_blank" class="font-bold text-indigo-700 hover:underline">${cleanVietnamese(l.ownerName) || ('ID: ' + l.ownerId)}</a>`
           : `<span class="font-bold text-gray-700">${cleanVietnamese(l.ownerName) || 'Quản trị'}</span>`;
         const durationLabel = l.displayDays > 0
-          ? (l.expiresAt ? `${l.displayDays} ngày (đến ${new Date(l.expiresAt).toLocaleString('vi-VN')})` : `${l.displayDays} ngày`)
+          ? (l.expiresAt ? `${l.displayDays} ngày (đến ${formatAdminLocalDt(l.expiresAt)})` : `${l.displayDays} ngày`)
           : '♾️ Vĩnh viễn';
         return `
           <div class="admin-stagger-item border border-gray-200 rounded-xl p-4 hover:border-indigo-300 hover:shadow-sm transition-all flex flex-col md:flex-row gap-4 items-start bg-gray-50/50" style="animation-delay: ${Math.min(idx * 55, 440)}ms;">
@@ -966,11 +1136,11 @@
               <p class="text-xs text-gray-500 mt-2 bg-white p-2 rounded border line-clamp-2">📝 ${cleanVietnamese(l.description) || 'Không có mô tả'}</p>
               <div class="flex items-center gap-2 mt-2 flex-wrap">
                 ${isSched
-                  ? `<span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 border border-indigo-200 text-[11px] font-bold">⏰ Xin hẹn giờ đăng: ${new Date(l.scheduledAt).toLocaleString('vi-VN')} (Duyệt trước → tự đăng đúng giờ)</span>`
-                  : `<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">⚡ Công khai ngay khi duyệt</span>`}
+            ? `<span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 border border-indigo-200 text-[11px] font-bold">⏰ Xin hẹn giờ đăng: ${formatAdminLocalDt(l.scheduledAt)} (Duyệt trước → tự đăng đúng giờ)</span>`
+            : `<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">⚡ Công khai ngay khi duyệt</span>`}
                 <span class="px-2 py-0.5 rounded bg-gray-100 text-gray-700 border border-gray-200 text-[11px] font-semibold">📅 Thời hạn: ${durationLabel}</span>
               </div>
-              <div class="text-xs text-gray-400 mt-1.5">Người đăng: ${ownerLinkHtml} • Ngày gửi: ${new Date(l.createdAt).toLocaleString('vi-VN')}</div>
+              <div class="text-xs text-gray-400 mt-1.5">Người đăng: ${ownerLinkHtml} • Ngày gửi: ${formatAdminLocalDt(l.createdAt)}</div>
             </div>
             <div class="flex md:flex-col gap-2 w-full md:w-auto shrink-0 justify-end">
               <button onclick="approveListing(${l.id}, false)" class="flex-1 md:flex-none px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-colors shadow-sm flex items-center justify-center gap-1 cursor-pointer">
@@ -1031,10 +1201,19 @@
     }
 
     async function approveListing(id, publishNow = false) {
-      const promptText = publishNow
-        ? 'Xác nhận DUYỆT và CÔNG KHAI NGAY tin đăng này (bỏ qua giờ hẹn)?'
-        : 'Bạn có đồng ý phê duyệt tin đăng này?';
-      if (!confirm(promptText)) return;
+      const ok = typeof window.openCustomConfirmModal === 'function'
+        ? await window.openCustomConfirmModal({
+          title: publishNow ? 'Duyệt & Công khai ngay?' : 'Phê duyệt tin đăng?',
+          message: publishNow
+            ? 'Xác nhận DUYỆT và CÔNG KHAI NGAY tin đăng này (bỏ qua giờ hẹn)?'
+            : 'Bạn có đồng ý phê duyệt tin đăng này?',
+          okText: publishNow ? '⚡ Duyệt & Công khai' : '✓ Phê duyệt',
+          cancelText: 'Hủy',
+          tone: 'emerald',
+          icon: 'verified'
+        })
+        : confirm(publishNow ? 'Xác nhận DUYỆT và CÔNG KHAI NGAY tin đăng này (bỏ qua giờ hẹn)?' : 'Bạn có đồng ý phê duyệt tin đăng này?');
+      if (!ok) return;
       try {
         const res = await fetch('/api/listings/' + id + '/approve', {
           method: 'PUT',
@@ -1043,14 +1222,17 @@
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
-          alert('❌ ' + (data.message || 'Không thể phê duyệt tin đăng'));
+          if (typeof window.showUiToast === 'function') window.showUiToast('❌ ' + (data.message || 'Không thể phê duyệt tin đăng'), 'error');
+          else alert('❌ ' + (data.message || 'Không thể phê duyệt tin đăng'));
           return;
         }
-        alert('✅ ' + (data.message || 'Đã duyệt tin thành công!'));
+        if (typeof window.showUiToast === 'function') window.showUiToast('✅ ' + (data.message || 'Đã duyệt tin thành công!'), 'success');
+        else alert('✅ ' + (data.message || 'Đã duyệt tin thành công!'));
         await loadPendingListings();
         loadApprovedListings();
       } catch (err) {
-        alert('Lỗi kết nối khi phê duyệt');
+        if (typeof window.showUiToast === 'function') window.showUiToast('⚠️ Lỗi kết nối khi phê duyệt', 'error');
+        else alert('Lỗi kết nối khi phê duyệt');
       }
     }
 
@@ -1079,6 +1261,12 @@
       if (!pendingRejectListingId) return;
       const input = document.getElementById('adminRejectReasonInput');
       const reason = input ? input.value.trim() : '';
+      if (!reason) {
+        if (typeof window.showUiToast === 'function') window.showUiToast('⚠️ Vui lòng nhập lý do từ chối tin đăng!', 'error');
+        else alert('Vui lòng nhập lý do từ chối tin đăng!');
+        if (input) input.focus();
+        return;
+      }
       const btn = document.getElementById('btnConfirmRejectSubmit');
       if (btn) btn.disabled = true;
 
@@ -1088,12 +1276,19 @@
           headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
           body: JSON.stringify({ reason: reason })
         });
-        const data = await res.json();
-        alert(data.message || 'Đã từ chối tin đăng thành công!');
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          if (typeof window.showUiToast === 'function') window.showUiToast('❌ ' + (data.message || 'Không thể từ chối tin đăng'), 'error');
+          else alert('❌ ' + (data.message || 'Không thể từ chối tin đăng'));
+          return;
+        }
+        if (typeof window.showUiToast === 'function') window.showUiToast('✅ ' + (data.message || 'Đã từ chối tin đăng thành công!'), 'success');
+        else alert(data.message || 'Đã từ chối tin đăng thành công!');
         closeRejectModal();
         loadPendingListings();
       } catch (err) {
-        alert('Lỗi khi từ chối tin');
+        if (typeof window.showUiToast === 'function') window.showUiToast('⚠️ Lỗi khi từ chối tin', 'error');
+        else alert('Lỗi khi từ chối tin');
       } finally {
         if (btn) btn.disabled = false;
       }
@@ -1185,7 +1380,7 @@
             canvas.parentNode.querySelectorAll('.admin-chart-tooltip').forEach(el => el.remove());
           }
           window._adminCharts[key].destroy();
-        } catch (_) {}
+        } catch (_) { }
         delete window._adminCharts[key];
       }
     }
@@ -1937,11 +2132,11 @@
               evalBadge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">⚡ Nguồn cung dồi dào</span>';
             }
 
-            const salePriceStr = cat.avgPriceSale > 0 
+            const salePriceStr = cat.avgPriceSale > 0
               ? (cat.avgPriceSale >= 1000000000 ? (cat.avgPriceSale / 1000000000).toLocaleString('vi-VN', { maximumFractionDigits: 1 }) + ' tỷ' : (cat.avgPriceSale / 1000000).toLocaleString('vi-VN') + ' tr')
               : '—';
 
-            const rentPriceStr = cat.avgPriceRent > 0 
+            const rentPriceStr = cat.avgPriceRent > 0
               ? (cat.avgPriceRent >= 1000000 ? (cat.avgPriceRent / 1000000).toLocaleString('vi-VN', { maximumFractionDigits: 0 }) + ' tr/tháng' : cat.avgPriceRent.toLocaleString('vi-VN') + ' đ')
               : '—';
 
@@ -2081,6 +2276,7 @@
               else if (t.packageName.includes('Chính chủ') || t.packageName.includes('vĩnh viễn')) badgeColor = 'bg-amber-100 text-amber-800 border border-amber-300 font-bold';
               else if (t.packageName.includes('Cuối tuần')) badgeColor = 'bg-orange-100 text-orange-800 border border-orange-200';
               else if (t.packageName.includes('Bán nhanh')) badgeColor = 'bg-teal-100 text-teal-800 border border-teal-200';
+              else if (t.packageId === 'upgrade_vip' || t.packageName.includes('Nổi bật')) badgeColor = 'bg-amber-100 text-amber-900 border border-amber-300 font-bold';
               else if (t.packageName.includes('lẻ') || t.packageName.includes('1 lượt')) badgeColor = 'bg-blue-100 text-blue-800 border border-blue-200';
 
               return `
@@ -2123,10 +2319,10 @@
       const roleStr = u.role || '';
       const roleLabel = roleStr.includes('Admin') ? 'Quản trị viên'
         : roleStr.includes('Agent') ? 'Môi giới BĐS'
-        : roleStr.includes('Seller') ? 'Người bán (Chủ nhà)'
-        : roleStr.includes('Landlord') ? 'Người cho thuê'
-        : roleStr.includes('Tenant') ? 'Người thuê'
-        : 'Người mua';
+          : roleStr.includes('Seller') ? 'Người bán (Chủ nhà)'
+            : roleStr.includes('Landlord') ? 'Người cho thuê'
+              : roleStr.includes('Tenant') ? 'Người thuê'
+                : 'Người mua';
 
       const kycRaw = (u.kycStatus || '').toUpperCase();
       const kycBadge = (u.isVerified || kycRaw === 'APPROVED')
@@ -2181,8 +2377,8 @@
           <div class="flex items-center justify-between gap-2">
             <span class="text-gray-500">Số điện thoại:</span>
             ${u.phone
-              ? `<a href="tel:${u.phone}" data-call-name="${fullName.replace(/"/g, '&quot;')}" class="font-bold text-indigo-600 hover:underline flex items-center gap-1">📞 ${u.phone}</a>`
-              : '<span class="text-gray-400 italic">Chưa cập nhật</span>'}
+          ? `<a href="tel:${u.phone}" data-call-name="${fullName.replace(/"/g, '&quot;')}" class="font-bold text-indigo-600 hover:underline flex items-center gap-1">📞 ${u.phone}</a>`
+          : '<span class="text-gray-400 italic">Chưa cập nhật</span>'}
           </div>
           <div class="flex items-center justify-between gap-2">
             <span class="text-gray-500">Mã số thuế:</span>
@@ -2190,7 +2386,7 @@
           </div>
           <div class="flex items-center justify-between gap-2">
             <span class="text-gray-500">Ngày tham gia:</span>
-            <span class="font-semibold text-gray-800">${u.createdAt ? new Date(u.createdAt).toLocaleString('vi-VN') : '--'}</span>
+            <span class="font-semibold text-gray-800">${u.createdAt ? formatAdminLocalDt(u.createdAt) : '--'}</span>
           </div>
         </div>
 
@@ -2199,7 +2395,12 @@
           <a href="user_profile.html?userId=${u.id}" target="_blank"
             class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-sm flex items-center justify-center gap-1.5 transition-all">
             <span class="material-symbols-outlined text-base">open_in_new</span> Xem trang cá nhân công khai
-          </a>` : ''}
+          </a>
+          <button type="button" onclick="toggleAdminUserActive(${u.id}, ${u.isActive !== false ? 'true' : 'false'}, '${fullName.replace(/'/g, "\\'")}')"
+            class="w-full py-2.5 px-4 ${u.isActive !== false ? 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200'} rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer">
+            <span class="material-symbols-outlined text-base">${u.isActive !== false ? 'lock' : 'lock_open'}</span>
+            ${u.isActive !== false ? 'Khóa tài khoản này' : 'Mở khóa tài khoản'}
+          </button>` : ''}
           <button type="button" onclick="closeAdminUserDrawer()"
             class="w-full py-2.5 px-4 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl text-xs font-bold transition-colors cursor-pointer">
             Đóng ngăn kéo
@@ -2221,6 +2422,34 @@
       backdrop.classList.add('opacity-0');
       panel.classList.add('translate-x-full');
       setTimeout(() => backdrop.classList.add('hidden'), 280);
+    }
+
+    async function toggleAdminUserActive(userId, currentlyActive, fullName) {
+      const ok = await openCustomConfirmModal({
+        title: currentlyActive ? `Khóa tài khoản "${fullName}"?` : `Mở khóa tài khoản "${fullName}"?`,
+        message: currentlyActive
+          ? 'Tài khoản bị khóa sẽ bị chặn đăng nhập, vô hiệu hóa mọi phiên JWT hiện hành và tạm dừng đẩy tin tự động.'
+          : 'Tài khoản sẽ được khôi phục quyền đăng nhập và hoạt động trở lại bình thường.',
+        okText: currentlyActive ? 'OK - Khóa tài khoản' : 'OK - Mở khóa',
+        cancelText: 'Hủy',
+        tone: currentlyActive ? 'red' : 'emerald',
+        icon: currentlyActive ? 'lock' : 'lock_open'
+      });
+      if (!ok) return;
+      try {
+        const res = await fetch(`/api/auth/users/${userId}/toggle-active`, {
+          method: 'PUT',
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const data = await res.json().catch(() => ({}));
+        showUiToast(data.message || (res.ok ? 'Đã cập nhật trạng thái tài khoản!' : 'Không thể cập nhật trạng thái tài khoản.'), res.ok ? 'success' : 'error');
+        if (res.ok) {
+          closeAdminUserDrawer();
+          loadUsers();
+        }
+      } catch {
+        showUiToast('Lỗi kết nối khi cập nhật trạng thái tài khoản.', 'error');
+      }
     }
 
     async function loadUsersList() {
@@ -2303,7 +2532,8 @@
       const container = document.getElementById('approvedList');
       const now = new Date();
       const filtered = adminApprovedCache.filter(l => {
-        const isSched = Boolean(l.scheduledAt && new Date(l.scheduledAt) > now);
+        const schedDt = parseAdminUtc(l.scheduledAt);
+        const isSched = Boolean(l.isScheduled) || Boolean(schedDt && schedDt > now);
         if (approvedFilterMode === 'scheduled') return isSched;
         if (approvedFilterMode === 'live') return !isSched;
         return true;
@@ -2319,7 +2549,8 @@
         return;
       }
       container.innerHTML = filtered.map((l, idx) => {
-        const isSched = Boolean(l.scheduledAt && new Date(l.scheduledAt) > now);
+        const schedDt = parseAdminUtc(l.scheduledAt);
+        const isSched = Boolean(l.isScheduled) || Boolean(schedDt && schedDt > now);
         const ownerLinkHtml = (l.ownerId && !(l.ownerRole || '').includes('Admin'))
           ? `<a href="user_profile.html?userId=${l.ownerId}" target="_blank" class="font-bold text-indigo-700 hover:underline">${cleanVietnamese(l.ownerName) || ('ID: ' + l.ownerId)}</a>`
           : `<span class="font-bold text-gray-700">${cleanVietnamese(l.ownerName) || 'Quản trị'}</span>`;
@@ -2334,7 +2565,7 @@
             <div class="flex-1 min-w-0">
               <div class="flex items-start justify-between gap-2">
                 <div>
-                  <div class="flex items-center gap-1.5 flex-wrap mb-1">${getVipBadgeHtml(l)}</div>
+                  ${getVipBadgeHtml(l) ? `<div class="flex items-center gap-1.5 flex-wrap mb-1">${getVipBadgeHtml(l)}</div>` : ''}
                   <h4 class="font-bold text-gray-900 text-sm hover:text-indigo-600">
                     <a href="property_detail.html?id=${l.id}" target="_blank">${cleanVietnamese(l.title)}</a>
                   </h4>
@@ -2346,9 +2577,9 @@
                 <span>Diện tích: <strong>${l.area || '--'} m²</strong></span>
                 <span>Hướng: <strong>${cleanVietnamese(l.direction) || 'Chưa rõ'}</strong></span>
                 <span>Loại: <strong>${l.type === 'Sale' ? 'Bán' : 'Cho thuê'}</strong></span>
-                <span>Thời hạn: <strong>${l.displayDays > 0 ? (l.expiresAt ? 'Đến ' + new Date(l.expiresAt).toLocaleString('vi-VN') : l.displayDays + ' ngày') : '♾️ Vĩnh viễn'}</strong></span>
+                <span>Thời hạn: <strong>${l.displayDays > 0 ? (l.expiresAt ? 'Đến ' + formatAdminLocalDt(l.expiresAt) : l.displayDays + ' ngày') : '♾️ Vĩnh viễn'}</strong></span>
               </div>
-              ${isSched ? `<div class="mt-1.5 inline-block px-2.5 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 text-[11px] font-bold">⏰ Sẽ tự động công khai lúc: ${new Date(l.scheduledAt).toLocaleString('vi-VN')}</div>` : ''}
+              ${isSched ? `<div class="mt-1.5 inline-block px-2.5 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 text-[11px] font-bold">⏰ Sẽ tự động công khai lúc: ${formatAdminLocalDt(l.scheduledAt)}</div>` : ''}
               <div class="text-xs text-gray-400 mt-2">
                 Mã tin: <strong class="text-gray-700">#BDS-${l.id}</strong> • 
                 Người đăng: ${ownerLinkHtml} • 
@@ -2534,7 +2765,7 @@
           headers: { 'Authorization': 'Bearer ' + token }
         });
         const data = await res.json();
-        
+
         const pendingReports = data.filter(r => r.status === 'Pending');
         if (typeof window.animateCountUp === 'function') {
           window.animateCountUp(document.getElementById('stat-reports'), pendingReports.length || 0);
@@ -2558,8 +2789,8 @@
 
         container.innerHTML = data.map((r, idx) => {
           const reportCount = data.filter(x => x.listingId === r.listingId).length;
-          const multiReportBadge = reportCount > 1 
-            ? `<span class="px-2 py-0.5 bg-rose-600 text-white rounded font-black text-[11px] shadow-sm flex items-center gap-1 animate-pulse">🔥 ${reportCount} lượt báo cáo</span>` 
+          const multiReportBadge = reportCount > 1
+            ? `<span class="px-2 py-0.5 bg-rose-600 text-white rounded font-black text-[11px] shadow-sm flex items-center gap-1 animate-pulse">🔥 ${reportCount} lượt báo cáo</span>`
             : '';
 
           const isPending = r.status === 'Pending';
@@ -2644,7 +2875,7 @@
           headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
           body: JSON.stringify({ action: action, adminNote: adminNote })
         });
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         showUiToast(data.message || 'Đã xử lý báo cáo!', res.ok ? 'success' : 'error');
         if (res.ok && action === 'HideListing') {
           const rCard = document.getElementById('report-card-' + reportId);
@@ -3219,11 +3450,11 @@
     async function approveAdminWithdrawal(id, code) {
       const ok = typeof window.showUiConfirm === 'function'
         ? await window.showUiConfirm({
-            title: 'Phê duyệt lệnh rút tiền?',
-            message: `Xác nhận đã chuyển khoản và phê duyệt lệnh rút ${code}? Trạng thái giao dịch sẽ chuyển thành "Thành công".`,
-            confirmText: 'Xác nhận duyệt',
-            confirmStyle: 'success'
-          })
+          title: 'Phê duyệt lệnh rút tiền?',
+          message: `Xác nhận đã chuyển khoản và phê duyệt lệnh rút ${code}? Trạng thái giao dịch sẽ chuyển thành "Thành công".`,
+          confirmText: 'Xác nhận duyệt',
+          confirmStyle: 'success'
+        })
         : confirm(`Phê duyệt lệnh rút ${code}?`);
       if (!ok) return;
 
@@ -3288,7 +3519,8 @@
     loadAdminWithdrawals();
   </script>
   <!-- MODAL TỪ CHỐI TIN ĐĂNG DÀNH CHO ADMIN -->
-  <div id="adminRejectModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+  <div id="adminRejectModal"
+    class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
     <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl relative">
       <div class="flex items-center justify-between pb-3 border-b mb-4">
         <div class="flex items-center gap-2">
@@ -3312,10 +3544,18 @@
         <div>
           <label class="block text-xs font-bold text-gray-700 uppercase mb-1.5">Gợi ý lý do nhanh (Bấm để chọn):</label>
           <div class="flex flex-wrap gap-1.5 text-xs">
-            <button type="button" onclick="setRejectQuickReason(this.innerText)" class="px-2.5 py-1 bg-gray-100 hover:bg-red-50 hover:text-red-700 rounded-lg text-[11px] font-semibold text-gray-700 border transition-all">Sai giá niêm yết (kê giá / giá ảo)</button>
-            <button type="button" onclick="setRejectQuickReason(this.innerText)" class="px-2.5 py-1 bg-gray-100 hover:bg-red-50 hover:text-red-700 rounded-lg text-[11px] font-semibold text-gray-700 border transition-all">Hình ảnh không thực tế hoặc chứa quảng cáo ngoài</button>
-            <button type="button" onclick="setRejectQuickReason(this.innerText)" class="px-2.5 py-1 bg-gray-100 hover:bg-red-50 hover:text-red-700 rounded-lg text-[11px] font-semibold text-gray-700 border transition-all">Địa chỉ bất động sản không chính xác</button>
-            <button type="button" onclick="setRejectQuickReason(this.innerText)" class="px-2.5 py-1 bg-gray-100 hover:bg-red-50 hover:text-red-700 rounded-lg text-[11px] font-semibold text-gray-700 border transition-all">Nội dung mô tả sơ sài, thiếu thông tin pháp lý</button>
+            <button type="button" onclick="setRejectQuickReason(this.innerText)"
+              class="px-2.5 py-1 bg-gray-100 hover:bg-red-50 hover:text-red-700 rounded-lg text-[11px] font-semibold text-gray-700 border transition-all">Sai
+              giá niêm yết (kê giá / giá ảo)</button>
+            <button type="button" onclick="setRejectQuickReason(this.innerText)"
+              class="px-2.5 py-1 bg-gray-100 hover:bg-red-50 hover:text-red-700 rounded-lg text-[11px] font-semibold text-gray-700 border transition-all">Hình
+              ảnh không thực tế hoặc chứa quảng cáo ngoài</button>
+            <button type="button" onclick="setRejectQuickReason(this.innerText)"
+              class="px-2.5 py-1 bg-gray-100 hover:bg-red-50 hover:text-red-700 rounded-lg text-[11px] font-semibold text-gray-700 border transition-all">Địa
+              chỉ bất động sản không chính xác</button>
+            <button type="button" onclick="setRejectQuickReason(this.innerText)"
+              class="px-2.5 py-1 bg-gray-100 hover:bg-red-50 hover:text-red-700 rounded-lg text-[11px] font-semibold text-gray-700 border transition-all">Nội
+              dung mô tả sơ sài, thiếu thông tin pháp lý</button>
           </div>
         </div>
 
@@ -3323,17 +3563,20 @@
           <label class="block text-xs font-bold text-gray-700 uppercase mb-1">
             Lý do từ chối cụ thể <span class="text-gray-400 font-normal lowercase">(có thể sửa hoặc để trống)</span>:
           </label>
-          <textarea id="adminRejectReasonInput" rows="3" placeholder="Nhập lý do chi tiết từ chối tin đăng..." 
+          <textarea id="adminRejectReasonInput" rows="3" placeholder="Nhập lý do chi tiết từ chối tin đăng..."
             class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none text-xs text-gray-800 focus:ring-2 focus:ring-red-500 font-medium"></textarea>
-          <p class="text-[11px] text-gray-400 mt-1">💡 Nếu để trống, hệ thống sẽ tự áp dụng lý do: <em>"Không đạt tiêu chuẩn kiểm duyệt nội dung của sàn"</em>.</p>
+          <p class="text-[11px] text-gray-400 mt-1">💡 Nếu để trống, hệ thống sẽ tự áp dụng lý do: <em>"Không đạt tiêu
+              chuẩn kiểm duyệt nội dung của sàn"</em>.</p>
         </div>
       </div>
 
       <div class="flex items-center justify-end gap-2 mt-5 pt-3 border-t">
-        <button onclick="closeRejectModal()" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold rounded-xl transition-all">
+        <button onclick="closeRejectModal()"
+          class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold rounded-xl transition-all">
           Hủy bỏ
         </button>
-        <button onclick="confirmSubmitReject()" id="btnConfirmRejectSubmit" class="px-5 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl shadow transition-all flex items-center gap-1">
+        <button onclick="confirmSubmitReject()" id="btnConfirmRejectSubmit"
+          class="px-5 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl shadow transition-all flex items-center gap-1">
           <span class="material-symbols-outlined text-sm">check</span> Xác nhận từ chối
         </button>
       </div>
@@ -3341,33 +3584,46 @@
   </div>
 
   <!-- MODAL LIGHTBOX PHÓNG TO ẢNH CCCD / CCHN (ZOOM CON LĂN CHUỘT + XOAY 90° + KÉO XEM) -->
-  <div id="adminKycZoomModal" class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-5 hidden" onclick="closeKycZoomModal()">
-    <div class="bg-slate-900 rounded-2xl max-w-4xl w-full p-4 shadow-2xl relative border border-slate-700 flex flex-col max-h-[92vh]" onclick="event.stopPropagation()">
+  <div id="adminKycZoomModal"
+    class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-5 hidden"
+    onclick="closeKycZoomModal()">
+    <div
+      class="bg-slate-900 rounded-2xl max-w-4xl w-full p-4 shadow-2xl relative border border-slate-700 flex flex-col max-h-[92vh]"
+      onclick="event.stopPropagation()">
       <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-700 mb-3">
         <h4 id="adminKycZoomTitle" class="font-bold text-white text-sm flex items-center gap-2 truncate">
           <span class="material-symbols-outlined text-teal-400">badge</span> Ảnh giấy tờ xác minh
         </h4>
         <div class="flex items-center gap-1.5 flex-wrap">
           <div class="inline-flex items-center gap-1 bg-slate-800 border border-slate-700 rounded-xl p-1">
-            <button type="button" onclick="rotateKycPhoto(-90)" title="Xoay trái 90°" class="px-2 py-1 rounded-lg hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1 cursor-pointer">
+            <button type="button" onclick="rotateKycPhoto(-90)" title="Xoay trái 90°"
+              class="px-2 py-1 rounded-lg hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1 cursor-pointer">
               <span class="material-symbols-outlined text-sm">rotate_left</span> -90°
             </button>
             <span id="adminKycRotateDeg" class="text-[11px] font-mono font-bold text-teal-300 px-1.5">0°</span>
-            <button type="button" onclick="rotateKycPhoto(90)" title="Xoay phải 90°" class="px-2 py-1 rounded-lg hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1 cursor-pointer">
+            <button type="button" onclick="rotateKycPhoto(90)" title="Xoay phải 90°"
+              class="px-2 py-1 rounded-lg hover:bg-slate-700 text-slate-200 text-xs font-bold flex items-center gap-1 cursor-pointer">
               <span class="material-symbols-outlined text-sm">rotate_right</span> +90°
             </button>
           </div>
           <div class="inline-flex items-center gap-1 bg-slate-800 border border-slate-700 rounded-xl p-1">
-            <button type="button" onclick="adjustKycZoom(-0.25)" title="Thu nhỏ" class="w-7 h-7 rounded-lg hover:bg-slate-700 text-white font-black text-base flex items-center justify-center cursor-pointer">−</button>
-            <button type="button" id="adminKycZoomPct" onclick="resetKycZoom()" title="Đặt lại 100% & 0°" class="px-2 h-7 rounded-lg bg-slate-700/80 hover:bg-slate-600 text-indigo-200 text-[11px] font-bold cursor-pointer">100%</button>
-            <button type="button" onclick="adjustKycZoom(0.25)" title="Phóng to" class="w-7 h-7 rounded-lg hover:bg-slate-700 text-white font-black text-base flex items-center justify-center cursor-pointer">+</button>
+            <button type="button" onclick="adjustKycZoom(-0.25)" title="Thu nhỏ"
+              class="w-7 h-7 rounded-lg hover:bg-slate-700 text-white font-black text-base flex items-center justify-center cursor-pointer">−</button>
+            <button type="button" id="adminKycZoomPct" onclick="resetKycZoom()" title="Đặt lại 100% & 0°"
+              class="px-2 h-7 rounded-lg bg-slate-700/80 hover:bg-slate-600 text-indigo-200 text-[11px] font-bold cursor-pointer">100%</button>
+            <button type="button" onclick="adjustKycZoom(0.25)" title="Phóng to"
+              class="w-7 h-7 rounded-lg hover:bg-slate-700 text-white font-black text-base flex items-center justify-center cursor-pointer">+</button>
           </div>
-          <button type="button" onclick="closeKycZoomModal()" class="w-8 h-8 rounded-full bg-rose-600/90 hover:bg-rose-600 text-white font-bold text-base flex items-center justify-center cursor-pointer">✕</button>
+          <button type="button" onclick="closeKycZoomModal()"
+            class="w-8 h-8 rounded-full bg-rose-600/90 hover:bg-rose-600 text-white font-bold text-base flex items-center justify-center cursor-pointer">✕</button>
         </div>
       </div>
-      <div id="adminKycZoomStage" class="w-full flex-1 flex items-center justify-center bg-black/70 rounded-xl overflow-hidden p-3 min-h-[340px] relative select-none">
-        <img id="adminKycZoomImg" src="" alt="Ảnh giấy tờ" draggable="false" class="max-h-[68vh] w-auto max-w-full object-contain rounded-lg shadow-xl" />
-        <div class="absolute bottom-2.5 left-1/2 -translate-x-1/2 bg-slate-900/80 border border-white/15 text-slate-300 text-[11px] px-3 py-1 rounded-full pointer-events-none">
+      <div id="adminKycZoomStage"
+        class="w-full flex-1 flex items-center justify-center bg-black/70 rounded-xl overflow-hidden p-3 min-h-[340px] relative select-none">
+        <img id="adminKycZoomImg" src="" alt="Ảnh giấy tờ" draggable="false"
+          class="max-h-[68vh] w-auto max-w-full object-contain rounded-lg shadow-xl" />
+        <div
+          class="absolute bottom-2.5 left-1/2 -translate-x-1/2 bg-slate-900/80 border border-white/15 text-slate-300 text-[11px] px-3 py-1 rounded-full pointer-events-none">
           🔍 Cuộn con lăn chuột để zoom • Nhấp đúp phóng to • Kéo để di chuyển • Bấm xoay ±90°
         </div>
       </div>
@@ -3375,21 +3631,28 @@
   </div>
 
   <!-- NGĂN KÉO TRƯỢT TỪ PHẢI (SLIDE-OVER DRAWER) CHI TIẾT THÀNH VIÊN -->
-  <div id="adminUserDrawerBackdrop" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden opacity-0 transition-opacity duration-300" onclick="closeAdminUserDrawer()">
-    <aside id="adminUserDrawerPanel" class="fixed top-0 right-0 h-full w-full max-w-md bg-white shadow-2xl border-l border-gray-200 flex flex-col transform translate-x-full transition-transform duration-300 ease-out" onclick="event.stopPropagation()">
-      <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-gradient-to-r from-indigo-50/80 to-white">
+  <div id="adminUserDrawerBackdrop"
+    class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden opacity-0 transition-opacity duration-300"
+    onclick="closeAdminUserDrawer()">
+    <aside id="adminUserDrawerPanel"
+      class="fixed top-0 right-0 h-full w-full max-w-md bg-white shadow-2xl border-l border-gray-200 flex flex-col transform translate-x-full transition-transform duration-300 ease-out"
+      onclick="event.stopPropagation()">
+      <div
+        class="px-5 py-4 border-b border-gray-100 flex items-center justify-between bg-gradient-to-r from-indigo-50/80 to-white">
         <div class="flex items-center gap-2">
           <span class="material-symbols-outlined text-indigo-600">badge</span>
           <h3 class="font-black text-gray-900 text-sm uppercase tracking-wide">Hồ sơ chi tiết thành viên</h3>
         </div>
-        <button type="button" onclick="closeAdminUserDrawer()" class="w-8 h-8 rounded-full hover:bg-gray-100 text-gray-500 hover:text-gray-800 flex items-center justify-center font-bold cursor-pointer">✕</button>
+        <button type="button" onclick="closeAdminUserDrawer()"
+          class="w-8 h-8 rounded-full hover:bg-gray-100 text-gray-500 hover:text-gray-800 flex items-center justify-center font-bold cursor-pointer">✕</button>
       </div>
       <div id="adminUserDrawerBody" class="p-5 overflow-y-auto flex-1"></div>
     </aside>
   </div>
 
   <!-- MODAL TỪ CHỐI HỒ SƠ KYC DÀNH CHO ADMIN -->
-  <div id="adminKycRejectModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+  <div id="adminKycRejectModal"
+    class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
     <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl relative">
       <div class="flex items-center justify-between pb-3 border-b mb-4">
         <div class="flex items-center gap-2">
@@ -3411,12 +3674,21 @@
         </div>
 
         <div>
-          <label class="block text-xs font-bold text-gray-700 uppercase mb-1.5">Gợi ý lý do từ chối nhanh (Bấm để chọn):</label>
+          <label class="block text-xs font-bold text-gray-700 uppercase mb-1.5">Gợi ý lý do từ chối nhanh (Bấm để
+            chọn):</label>
           <div class="flex flex-wrap gap-1.5 text-xs">
-            <button type="button" onclick="setKycRejectReason(this.innerText)" class="px-2.5 py-1 bg-gray-100 hover:bg-rose-50 hover:text-rose-700 rounded-lg text-[11px] font-semibold text-gray-700 border transition-all">Ảnh CCCD bị mờ, lóa sáng hoặc mất góc</button>
-            <button type="button" onclick="setKycRejectReason(this.innerText)" class="px-2.5 py-1 bg-gray-100 hover:bg-rose-50 hover:text-rose-700 rounded-lg text-[11px] font-semibold text-gray-700 border transition-all">Số CCCD không trùng khớp với ảnh chụp giấy tờ</button>
-            <button type="button" onclick="setKycRejectReason(this.innerText)" class="px-2.5 py-1 bg-gray-100 hover:bg-rose-50 hover:text-rose-700 rounded-lg text-[11px] font-semibold text-gray-700 border transition-all">Họ và tên không khớp với họ tên trên CCCD</button>
-            <button type="button" onclick="setKycRejectReason(this.innerText)" class="px-2.5 py-1 bg-gray-100 hover:bg-rose-50 hover:text-rose-700 rounded-lg text-[11px] font-semibold text-gray-700 border transition-all">Chứng chỉ hành nghề môi giới không hợp lệ / hết hạn</button>
+            <button type="button" onclick="setKycRejectReason(this.innerText)"
+              class="px-2.5 py-1 bg-gray-100 hover:bg-rose-50 hover:text-rose-700 rounded-lg text-[11px] font-semibold text-gray-700 border transition-all">Ảnh
+              CCCD bị mờ, lóa sáng hoặc mất góc</button>
+            <button type="button" onclick="setKycRejectReason(this.innerText)"
+              class="px-2.5 py-1 bg-gray-100 hover:bg-rose-50 hover:text-rose-700 rounded-lg text-[11px] font-semibold text-gray-700 border transition-all">Số
+              CCCD không trùng khớp với ảnh chụp giấy tờ</button>
+            <button type="button" onclick="setKycRejectReason(this.innerText)"
+              class="px-2.5 py-1 bg-gray-100 hover:bg-rose-50 hover:text-rose-700 rounded-lg text-[11px] font-semibold text-gray-700 border transition-all">Họ
+              và tên không khớp với họ tên trên CCCD</button>
+            <button type="button" onclick="setKycRejectReason(this.innerText)"
+              class="px-2.5 py-1 bg-gray-100 hover:bg-rose-50 hover:text-rose-700 rounded-lg text-[11px] font-semibold text-gray-700 border transition-all">Chứng
+              chỉ hành nghề môi giới không hợp lệ / hết hạn</button>
           </div>
         </div>
 
@@ -3424,21 +3696,23 @@
           <label class="block text-xs font-bold text-gray-700 uppercase mb-1">
             Lý do từ chối cụ thể:
           </label>
-          <textarea id="adminKycRejectReasonInput" rows="3" placeholder="Nhập lý do chi tiết từ chối hồ sơ..." 
+          <textarea id="adminKycRejectReasonInput" rows="3" placeholder="Nhập lý do chi tiết từ chối hồ sơ..."
             class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-xl outline-none text-xs text-gray-800 focus:ring-2 focus:ring-rose-500 font-medium"></textarea>
         </div>
       </div>
 
       <div class="flex items-center justify-end gap-2 mt-5 pt-3 border-t">
-        <button onclick="closeKycRejectModal()" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold rounded-xl transition-all">
+        <button onclick="closeKycRejectModal()"
+          class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold rounded-xl transition-all">
           Hủy bỏ
         </button>
-        <button onclick="confirmSubmitKycReject()" id="btnConfirmKycReject" class="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl shadow transition-all flex items-center gap-1">
+        <button onclick="confirmSubmitKycReject()" id="btnConfirmKycReject"
+          class="px-5 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-xl shadow transition-all flex items-center gap-1">
           <span class="material-symbols-outlined text-sm">block</span> Xác nhận từ chối
         </button>
       </div>
     </div>
   </div>
 </body>
-</html>
 
+</html>

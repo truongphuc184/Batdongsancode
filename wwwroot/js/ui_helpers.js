@@ -91,16 +91,45 @@
         animation: bdsGlossSweep 4.6s ease-in-out infinite;
         pointer-events: none;
       }
-      .bds-vip-card-shine { position: relative; }
+      @keyframes bdsSoftMetallicSweep {
+        0%, 40% { transform: translateX(-150%) skewX(-22deg); opacity: 0; }
+        50% { opacity: 1; }
+        88% { opacity: 1; }
+        100% { transform: translateX(260%) skewX(-22deg); opacity: 0; }
+      }
+      .bds-vip-card-shine { position: relative; overflow: hidden; }
       .bds-vip-card-shine::before {
         content: "";
         position: absolute;
-        inset: 0;
-        background: linear-gradient(115deg, transparent 38%, rgba(251, 191, 36, 0.055) 50%, transparent 62%);
-        background-size: 240% 100%;
-        animation: bdsSkelWave 5.6s ease-in-out infinite;
+        top: 0; left: 0;
+        width: 42%; height: 100%;
+        background: linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0) 0%,
+          rgba(254, 243, 199, 0.24) 36%,
+          rgba(255, 255, 255, 0.36) 50%,
+          rgba(251, 191, 36, 0.13) 64%,
+          rgba(255, 255, 255, 0) 100%
+        );
+        animation: bdsSoftMetallicSweep 4.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
         pointer-events: none;
-        z-index: 1;
+        z-index: 2;
+      }
+      .bds-vip-sheen-soft { position: relative; overflow: hidden; }
+      .bds-vip-sheen-soft::after {
+        content: "";
+        position: absolute;
+        top: 0; left: 0;
+        width: 46%; height: 100%;
+        background: linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0) 0%,
+          rgba(255, 255, 255, 0.30) 48%,
+          rgba(254, 243, 199, 0.22) 56%,
+          rgba(255, 255, 255, 0) 100%
+        );
+        animation: bdsSoftMetallicSweep 4.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        pointer-events: none;
       }
       .bds-listing-card {
         transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.25s ease !important;
@@ -218,7 +247,7 @@
       activeCallSecTimer = null;
     }
     if (activeAudioCtx) {
-      try { activeAudioCtx.close(); } catch {}
+      try { activeAudioCtx.close(); } catch { }
       activeAudioCtx = null;
     }
   }
@@ -242,7 +271,7 @@
       gain.connect(ctx.destination);
       osc.start();
       osc.stop(ctx.currentTime + 0.88);
-    } catch {}
+    } catch { }
   }
 
   function closeIphoneCallUi() {
@@ -296,7 +325,7 @@
     document.getElementById('bdsIosBtnCopyPhone').onclick = () => {
       try {
         navigator.clipboard.writeText(phone);
-      } catch {}
+      } catch { }
       closeIphoneCallUi();
       window.showUiToast('Đã sao chép số ' + formatted, 'success');
     };
@@ -388,7 +417,7 @@
         <div id="bdsIosMiniKeypad" style="display:none;margin:10px 4px 16px;">
           <div id="bdsIosDialedText" style="text-align:center;font-size:20px;font-weight:700;letter-spacing:2px;min-height:28px;margin-bottom:10px;color:#e2e8f0;"></div>
           <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;justify-items:center;">
-            ${['1','2','3','4','5','6','7','8','9','*','0','#'].map(k => `
+            ${['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'].map(k => `
               <button type="button" data-ios-key="${k}" style="width:54px;height:54px;border-radius:999px;background:rgba(255,255,255,0.16);border:none;color:#fff;font-size:21px;font-weight:600;cursor:pointer;">${k}</button>
             `).join('')}
           </div>
@@ -446,7 +475,7 @@
           if (gridEl) gridEl.style.display = keypadOpen ? 'none' : 'grid';
           if (padEl) padEl.style.display = keypadOpen ? 'block' : 'none';
         } else if (action === 'copy') {
-          try { navigator.clipboard.writeText(phone); } catch {}
+          try { navigator.clipboard.writeText(phone); } catch { }
           window.showUiToast('Đã sao chép số ' + formatted, 'success');
         }
       });
@@ -1096,7 +1125,7 @@
     document.body.appendChild(wrap);
     document.getElementById('bdsCloseMapModalBtn').onclick = closeMap;
     document.getElementById('bdsCopyMapAddrBtn').onclick = () => {
-      try { navigator.clipboard.writeText(address); } catch {}
+      try { navigator.clipboard.writeText(address); } catch { }
       window.showUiToast('Đã sao chép địa chỉ bất động sản', 'success');
     };
   };
@@ -1407,7 +1436,7 @@
 
     const prevTab = inner.dataset.activeTab;
     if (animate && prevTab && prevTab !== activeTab) {
-      try { sessionStorage.setItem('bds_nav_from_tab', prevTab); } catch {}
+      try { sessionStorage.setItem('bds_nav_from_tab', prevTab); } catch { }
     }
     inner.dataset.activeTab = activeTab;
     const items = inner.querySelectorAll('[data-nav-tab]');
@@ -1483,7 +1512,7 @@
     try {
       fromTab = sessionStorage.getItem('bds_nav_from_tab');
       sessionStorage.removeItem('bds_nav_from_tab');
-    } catch {}
+    } catch { }
 
     requestAnimationFrame(() => {
       if (fromTab && fromTab !== initialTab) {
@@ -1538,7 +1567,7 @@
             colors
           });
         }, 210);
-      } catch {}
+      } catch { }
     }
   };
 
@@ -1613,9 +1642,217 @@
     updateBtnState();
   }
 
+  // ==========================================================================
+  // 8. MODAL NÂNG CẤP TIN NỔI BẬT / VIP (2 HẠNG GỌN: 0 = THƯỜNG, 1 = NỔI BẬT)
+  // ==========================================================================
+  window.openFeaturedUpgradeModal = function (opts = {}) {
+    ensureHelperStyles();
+    document.getElementById('bds-featured-upgrade-modal')?.remove();
+
+    const listingId = opts.id;
+    const listingTitle = opts.title || ('Tin #BDS-' + listingId);
+    const isCurrentlyVip = Boolean(opts.isVip);
+    const vipExpiresAt = opts.vipExpiresAt || null;
+    const authToken = opts.token || localStorage.getItem('accessToken') || '';
+    const onSuccess = typeof opts.onSuccess === 'function' ? opts.onSuccess : () => { };
+
+    const pricing = {
+      7: { days: 7, wallet: 150000, pushes: 10, tag: 'Chuẩn' },
+      15: { days: 15, wallet: 270000, pushes: 18, tag: 'Tiết kiệm 16%' },
+      30: { days: 30, wallet: 450000, pushes: 30, tag: 'Tiết kiệm 30%' }
+    };
+
+    let selectedDays = 7;
+    let payMode = 'pushes'; // 'pushes' | 'wallet'
+    let userPushes = null;
+    let userTotalBal = null;
+    let submitting = false;
+
+    const parseUtc = (iso) => {
+      if (!iso) return null;
+      const s = String(iso).trim();
+      const d = new Date(/(Z|[+-]\d{2}:\d{2})$/i.test(s) ? s : s + 'Z');
+      return isNaN(d.getTime()) ? null : d;
+    };
+    const curVipExpObj = parseUtc(vipExpiresAt);
+    const curVipNote = (isCurrentlyVip && curVipExpObj && curVipExpObj.getTime() > Date.now())
+      ? `<div style="margin-top:10px;padding:8px 12px;border-radius:12px;background:#fffbeb;border:1px solid #fcd34d;color:#92400e;font-size:12px;font-weight:600;">⭐ Tin đang ở hạng Nổi bật đến <b>${esc(curVipExpObj.toLocaleString('vi-VN'))}</b> — mua thêm sẽ cộng dồn thời hạn.</div>`
+      : '';
+
+    const wrap = document.createElement('div');
+    wrap.id = 'bds-featured-upgrade-modal';
+    wrap.className = 'bds-fade-in';
+    wrap.style.cssText = 'position:fixed;inset:0;z-index:10015;background:rgba(15,23,42,0.58);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;';
+
+    wrap.innerHTML = `
+      <div style="background:#fff;border-radius:24px;max-width:480px;width:100%;padding:24px;box-shadow:0 24px 60px rgba(0,0,0,0.28);border:1px solid #e2e8f0;max-height:92vh;overflow-y:auto;">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:1px solid #f1f5f9;">
+          <div>
+            <h3 style="margin:0;font-size:16px;font-weight:800;color:#0f172a;display:flex;align-items:center;gap:6px;">
+              <span>⭐</span> Nâng cấp Tin Nổi bật (VIP)
+            </h3>
+            <p style="margin:4px 0 0;font-size:12px;color:#64748b;line-height:1.45;">Hiển thị ưu tiên trên đầu danh sách (trên nhóm Tin Thường) kèm viền sáng & nhãn Tin Nổi bật.</p>
+          </div>
+          <button type="button" id="bdsVipCloseX" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:20px;line-height:1;padding:2px 6px;">✕</button>
+        </div>
+
+        <div style="margin-top:12px;padding:10px 12px;border-radius:12px;background:#f8fafc;border:1px solid #e2e8f0;font-size:12px;color:#1e293b;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+          #BDS-${esc(listingId)} • ${esc(listingTitle)}
+        </div>
+        ${curVipNote}
+
+        <div style="margin-top:16px;">
+          <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#475569;margin-bottom:8px;">1. Chọn thời hạn hiển thị Nổi bật</div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;" id="bdsVipDurationGrid">
+            ${[7, 15, 30].map(d => {
+      const p = pricing[d];
+      return `
+                <button type="button" data-days="${d}" class="bds-vip-dur-btn ${d === 7 ? 'bds-vip-sheen-soft' : ''}" style="padding:10px 8px;border-radius:14px;border:2px solid ${d === 7 ? '#d97706' : '#e2e8f0'};background:${d === 7 ? '#fffbeb' : '#fff'};cursor:pointer;text-align:center;transition:all 0.15s;">
+                  <div style="font-size:13px;font-weight:800;color:#0f172a;">${d} ngày</div>
+                  <div style="font-size:12px;font-weight:800;color:#b45309;margin-top:2px;">${p.wallet.toLocaleString('vi-VN')} đ</div>
+                  <div style="font-size:11px;color:#64748b;margin-top:1px;">hoặc ${p.pushes} lượt</div>
+                </button>
+              `;
+    }).join('')}
+          </div>
+        </div>
+
+        <div style="margin-top:16px;">
+          <div style="font-size:11px;font-weight:800;text-transform:uppercase;color:#475569;margin-bottom:8px;">2. Chọn phương thức thanh toán</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button type="button" id="bdsVipPayPushes" style="padding:10px 12px;border-radius:14px;border:2px solid #4f46e5;background:#eef2ff;cursor:pointer;text-align:left;transition:all 0.15s;">
+              <div style="font-size:12px;font-weight:800;color:#312e81;">🚀 Quy đổi Lượt đẩy</div>
+              <div id="bdsVipAvailPushes" style="font-size:11px;color:#4338ca;margin-top:2px;">Đang tải số lượt...</div>
+            </button>
+            <button type="button" id="bdsVipPayWallet" style="padding:10px 12px;border-radius:14px;border:2px solid #e2e8f0;background:#fff;cursor:pointer;text-align:left;transition:all 0.15s;">
+              <div style="font-size:12px;font-weight:800;color:#0f172a;">💳 Trừ Số dư Ví BĐS</div>
+              <div id="bdsVipAvailWallet" style="font-size:11px;color:#64748b;margin-top:2px;">Đang tải số dư...</div>
+            </button>
+          </div>
+        </div>
+
+        <div id="bdsVipSummaryBox" style="margin-top:14px;padding:12px 14px;border-radius:14px;background:#f8fafc;border:1px solid #cbd5e1;font-size:12px;color:#334155;line-height:1.5;"></div>
+        <div id="bdsVipErrBox" style="display:none;margin-top:10px;padding:10px 12px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:12px;font-weight:700;"></div>
+
+        <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px;padding-top:14px;border-top:1px solid #f1f5f9;">
+          <button type="button" id="bdsVipCancelBtn" style="padding:10px 18px;border-radius:12px;border:1px solid #cbd5e1;background:#fff;color:#475569;font-size:13px;font-weight:700;cursor:pointer;">Hủy</button>
+          <button type="button" id="bdsVipSubmitBtn" class="bds-vip-sheen-soft" style="padding:10px 20px;border-radius:12px;border:none;background:linear-gradient(135deg,#f59e0b,#d97706);color:#fff;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 4px 14px rgba(217,119,6,0.32);">⭐ Xác nhận nâng cấp</button>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(wrap);
+
+    const closeModal = () => wrap.remove();
+    wrap.addEventListener('click', (e) => { if (e.target === wrap && !submitting) closeModal(); });
+    wrap.querySelector('#bdsVipCloseX').onclick = () => { if (!submitting) closeModal(); };
+    wrap.querySelector('#bdsVipCancelBtn').onclick = () => { if (!submitting) closeModal(); };
+
+    const updateUI = () => {
+      const p = pricing[selectedDays];
+      wrap.querySelectorAll('.bds-vip-dur-btn').forEach(btn => {
+        const d = Number(btn.getAttribute('data-days'));
+        const active = d === selectedDays;
+        btn.style.borderColor = active ? '#d97706' : '#e2e8f0';
+        btn.style.background = active ? '#fffbeb' : '#fff';
+        btn.classList.toggle('bds-vip-sheen-soft', active);
+      });
+      const btnP = wrap.querySelector('#bdsVipPayPushes');
+      const btnW = wrap.querySelector('#bdsVipPayWallet');
+      btnP.style.borderColor = payMode === 'pushes' ? '#4f46e5' : '#e2e8f0';
+      btnP.style.background = payMode === 'pushes' ? '#eef2ff' : '#fff';
+      btnW.style.borderColor = payMode === 'wallet' ? '#059669' : '#e2e8f0';
+      btnW.style.background = payMode === 'wallet' ? '#ecfdf5' : '#fff';
+
+      const sumEl = wrap.querySelector('#bdsVipSummaryBox');
+      if (payMode === 'pushes') {
+        const enough = userPushes === null || userPushes >= p.pushes;
+        sumEl.innerHTML = `Chi phí quy đổi: <strong style="color:#4338ca;">${p.pushes} lượt đẩy</strong> • Hiệu lực <strong>${p.days} ngày</strong> (tự động đưa lên Top 1 nhóm Tin Nổi bật; hết hạn tự về Tin Thường).${!enough ? '<div style="margin-top:4px;color:#b45309;font-weight:700;">⚠️ Số lượt đẩy hiện tại chưa đủ — bạn có thể chuyển sang trừ Ví BĐS.</div>' : ''}`;
+      } else {
+        const enough = userTotalBal === null || userTotalBal >= p.wallet;
+        sumEl.innerHTML = `Chi phí Ví BĐS: <strong style="color:#047857;">${p.wallet.toLocaleString('vi-VN')} đ</strong> (ưu tiên trừ TK Khuyến mãi trước) • Hiệu lực <strong>${p.days} ngày</strong>.${!enough ? '<div style="margin-top:4px;color:#b91c1c;font-weight:700;">⚠️ Số dư Ví chưa đủ — vui lòng nạp thêm tại Hồ sơ cá nhân.</div>' : ''}`;
+      }
+      wrap.querySelector('#bdsVipErrBox').style.display = 'none';
+    };
+
+    wrap.querySelectorAll('.bds-vip-dur-btn').forEach(btn => {
+      btn.onclick = () => {
+        selectedDays = Number(btn.getAttribute('data-days'));
+        updateUI();
+      };
+    });
+    wrap.querySelector('#bdsVipPayPushes').onclick = () => { payMode = 'pushes'; updateUI(); };
+    wrap.querySelector('#bdsVipPayWallet').onclick = () => { payMode = 'wallet'; updateUI(); };
+
+    updateUI();
+
+    if (authToken) {
+      fetch('/api/subscriptions/my-status', { headers: { 'Authorization': 'Bearer ' + authToken } })
+        .then(r => r.ok ? r.json() : null)
+        .then(s => {
+          if (!s) return;
+          userPushes = Number(s.remainingPushes || 0);
+          userTotalBal = Number(s.totalBalance !== undefined ? s.totalBalance : ((s.walletBalance || 0) + (s.promoBalance || 0)));
+          const pEl = wrap.querySelector('#bdsVipAvailPushes');
+          const wEl = wrap.querySelector('#bdsVipAvailWallet');
+          if (pEl) pEl.textContent = `Hiện có: ${userPushes} lượt`;
+          if (wEl) wEl.textContent = `Số dư: ${userTotalBal.toLocaleString('vi-VN')} đ`;
+          if (userPushes < pricing[selectedDays].pushes && userTotalBal >= pricing[selectedDays].wallet) {
+            payMode = 'wallet';
+          }
+          updateUI();
+        })
+        .catch(() => { });
+    }
+
+    wrap.querySelector('#bdsVipSubmitBtn').onclick = async () => {
+      if (submitting) return;
+      submitting = true;
+      const btn = wrap.querySelector('#bdsVipSubmitBtn');
+      const errEl = wrap.querySelector('#bdsVipErrBox');
+      btn.disabled = true;
+      btn.textContent = 'Đang xử lý...';
+      errEl.style.display = 'none';
+
+      try {
+        const res = await fetch('/api/listings/' + listingId + '/upgrade-vip', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + authToken },
+          body: JSON.stringify({ vipTier: 1, days: selectedDays, useWallet: payMode === 'wallet' })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok) {
+          closeModal();
+          if (typeof window.showUiToast === 'function') window.showUiToast(data.message || '⭐ Nâng cấp Tin Nổi bật thành công!', 'success');
+          if (typeof window.fireCelebrationConfetti === 'function') window.fireCelebrationConfetti('vip');
+          onSuccess(data);
+        } else {
+          errEl.textContent = '⚠️ ' + (data.message || 'Không thể nâng cấp Tin Nổi bật.');
+          errEl.style.display = 'block';
+          if (data.code === 'OUT_OF_PUSHES' && data.canPayWithWallet) {
+            payMode = 'wallet';
+            updateUI();
+            errEl.textContent = '⚠️ ' + data.message + ' Đã tự động chuyển sang Ví BĐS — bấm Xác nhận lại để thanh toán.';
+            errEl.style.display = 'block';
+          }
+        }
+      } catch {
+        errEl.textContent = '⚠️ Lỗi kết nối máy chủ khi nâng cấp Tin Nổi bật.';
+        errEl.style.display = 'block';
+      } finally {
+        submitting = false;
+        if (document.body.contains(btn)) {
+          btn.disabled = false;
+          btn.textContent = '⭐ Xác nhận nâng cấp';
+        }
+      }
+    };
+  };
+
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initBackToTopButton, { once: true });
+    document.addEventListener('DOMContentLoaded', () => { ensureHelperStyles(); initBackToTopButton(); }, { once: true });
   } else {
+    ensureHelperStyles();
     initBackToTopButton();
   }
 })();

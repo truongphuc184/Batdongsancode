@@ -1,57 +1,87 @@
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
-  <meta charset="UTF-8"/>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Gói Hội Viên - Bất Động Sản</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com"/>
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-  <link rel="dns-prefetch" href="https://cdn.tailwindcss.com"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="dns-prefetch" href="https://cdn.tailwindcss.com" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@400,0" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@400,0" rel="stylesheet" />
   <style>
-    html { scroll-behavior: smooth; }
-    body { font-family: 'Be Vietnam Pro','Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif; }
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Be Vietnam Pro', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+    }
+
     .bg-gradient-header {
       background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%);
     }
+
     @keyframes pkgBestShimmer {
-      0%, 50% { left: -125%; }
-      100% { left: 165%; }
+
+      0%,
+      50% {
+        left: -125%;
+      }
+
+      100% {
+        left: 165%;
+      }
     }
+
     @keyframes pkgTabFadeUp {
-      from { opacity: 0; transform: translateY(14px); }
-      to { opacity: 1; transform: translateY(0); }
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
     }
+
     .pkg-shimmer-badge {
       overflow: hidden;
     }
+
     .pkg-shimmer-badge::after {
       content: "";
       position: absolute;
-      top: 0; left: -125%;
-      width: 58%; height: 100%;
-      background: linear-gradient(120deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.58) 50%, rgba(255,255,255,0) 100%);
+      top: 0;
+      left: -125%;
+      width: 58%;
+      height: 100%;
+      background: linear-gradient(120deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.58) 50%, rgba(255, 255, 255, 0) 100%);
       transform: skewX(-24deg);
       animation: pkgBestShimmer 3.2s ease-in-out infinite;
       pointer-events: none;
     }
+
     .pkg-tab-enter {
       animation: pkgTabFadeUp 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" defer></script>
-  <script src="js/ui_helpers.js?v=20261211b"></script>
-  <link rel="stylesheet" href="css/christmas-snow.css?v=20261211"/>
+  <script src="js/ui_helpers.js?v=20261211c"></script>
+  <link rel="stylesheet" href="css/christmas-snow.css?v=20261211" />
   <script src="js/christmas-snow.js?v=20261211" defer></script>
 </head>
+
 <body class="bg-slate-50 min-h-screen text-gray-800 pb-16">
   <!-- Header kính mờ đồng bộ -->
   <header class="bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-xs sticky top-0 z-50">
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
       <div class="flex items-center gap-2.5 sm:gap-3">
-        <a href="home_property_search.html" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center hover:bg-gray-100 transition-colors">
+        <a href="home_property_search.html"
+          class="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center hover:bg-gray-100 transition-colors">
           <span class="material-symbols-outlined text-xl">arrow_back</span>
         </a>
         <div>
@@ -60,7 +90,8 @@
         </div>
       </div>
       <div class="flex items-center gap-2 sm:gap-3">
-        <a href="user_profile.html?action=topup" title="Xem Ví BĐS & Nạp tiền" class="hidden md:flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 rounded-full transition-colors shrink-0">
+        <a href="user_profile.html?action=topup" title="Xem Ví BĐS & Nạp tiền"
+          class="hidden md:flex items-center gap-1.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 rounded-full transition-colors shrink-0">
           <span class="material-symbols-outlined text-emerald-600 text-sm">account_balance_wallet</span>
           <span class="text-xs font-extrabold text-emerald-800" id="headerWalletDisplay">0 đ</span>
         </a>
@@ -68,7 +99,8 @@
           <span class="text-xs text-gray-400">Gói hiện tại:</span>
           <div class="text-xs font-bold text-indigo-600" id="currentPkgName">Đang tải...</div>
         </div>
-        <div class="bg-indigo-50 border border-indigo-200 px-2.5 sm:px-3 py-1.5 rounded-full flex items-center gap-1 sm:gap-1.5 shrink-0">
+        <div
+          class="bg-indigo-50 border border-indigo-200 px-2.5 sm:px-3 py-1.5 rounded-full flex items-center gap-1 sm:gap-1.5 shrink-0">
           <span class="material-symbols-outlined text-amber-500 text-sm">rocket_launch</span>
           <span class="text-xs font-bold text-indigo-700" id="remainingPushesDisplay">-- lượt</span>
         </div>
@@ -81,27 +113,34 @@
     <div class="text-center max-w-2xl mx-auto mb-8">
       <div class="inline-flex items-center gap-2 mb-2">
         <span class="text-2xl sm:text-3xl font-black text-gray-900">Bảng Giá Gói Dịch Vụ & Đẩy Tin</span>
-        <span class="text-xs font-bold text-red-600 bg-red-50 border border-red-200 px-2.5 py-1 rounded-full">Tiết kiệm đến 39%</span>
+        <span class="text-xs font-bold text-red-600 bg-red-50 border border-red-200 px-2.5 py-1 rounded-full">Tiết kiệm
+          đến 39%</span>
       </div>
-      <h2 class="text-xl sm:text-2xl font-extrabold text-gray-900 tracking-tight">Tối ưu từng tin đăng • Đầu tư đúng nhu cầu thực tế</h2>
-      <p class="text-xs text-gray-500 mt-1.5">Lựa chọn linh hoạt giữa Gói Đẩy Tin Lẻ / Chính Chủ (dành cho người 1-2 năm mới đăng tin) và Gói Hội Viên Tháng (dành cho môi giới chuyên nghiệp).</p>
+      <h2 class="text-xl sm:text-2xl font-extrabold text-gray-900 tracking-tight">Tối ưu từng tin đăng • Đầu tư đúng nhu
+        cầu thực tế</h2>
+      <p class="text-xs text-gray-500 mt-1.5">Lựa chọn linh hoạt giữa Gói Đẩy Tin Lẻ / Chính Chủ (dành cho người 1-2 năm
+        mới đăng tin) và Gói Hội Viên Tháng (dành cho môi giới chuyên nghiệp).</p>
     </div>
 
     <!-- THANH CHUYỂN ĐỔI: TẤT CẢ VS GÓI THÁNG VS GÓI ĐẨY LẺ VS LỊCH SỬ MUA GÓI -->
     <div class="flex items-center justify-center gap-2 sm:gap-3 mb-8 flex-wrap">
-      <button type="button" id="tabBtnAll" onclick="switchPackageTab('all')" class="px-5 sm:px-6 py-3 rounded-2xl font-black text-xs sm:text-sm bg-gray-900 text-white shadow-md flex items-center gap-2 transition-all cursor-pointer">
+      <button type="button" id="tabBtnAll" onclick="switchPackageTab('all')"
+        class="px-5 sm:px-6 py-3 rounded-2xl font-black text-xs sm:text-sm bg-gray-900 text-white shadow-md flex items-center gap-2 transition-all cursor-pointer">
         <span class="material-symbols-outlined text-base">dashboard</span>
         <span>Tất Cả Các Gói</span>
       </button>
-      <button type="button" id="tabBtnMonthly" onclick="switchPackageTab('monthly')" class="px-5 sm:px-6 py-3 rounded-2xl font-bold text-xs sm:text-sm bg-white text-gray-600 hover:bg-gray-50 border border-gray-200 flex items-center gap-2 transition-all cursor-pointer shadow-xs">
+      <button type="button" id="tabBtnMonthly" onclick="switchPackageTab('monthly')"
+        class="px-5 sm:px-6 py-3 rounded-2xl font-bold text-xs sm:text-sm bg-white text-gray-600 hover:bg-gray-50 border border-gray-200 flex items-center gap-2 transition-all cursor-pointer shadow-xs">
         <span class="material-symbols-outlined text-base text-amber-500">workspace_premium</span>
         <span>Gói Hội Viên Tháng (Môi giới)</span>
       </button>
-      <button type="button" id="tabBtnRetail" onclick="switchPackageTab('retail')" class="px-5 sm:px-6 py-3 rounded-2xl font-bold text-xs sm:text-sm bg-white text-gray-600 hover:bg-gray-50 border border-gray-200 flex items-center gap-2 transition-all cursor-pointer shadow-xs">
+      <button type="button" id="tabBtnRetail" onclick="switchPackageTab('retail')"
+        class="px-5 sm:px-6 py-3 rounded-2xl font-bold text-xs sm:text-sm bg-white text-gray-600 hover:bg-gray-50 border border-gray-200 flex items-center gap-2 transition-all cursor-pointer shadow-xs">
         <span class="material-symbols-outlined text-base text-teal-600">bolt</span>
         <span>Gói Đẩy Tin Lẻ & Chính Chủ (1-2 lần/năm)</span>
       </button>
-      <button type="button" id="tabBtnHistory" onclick="switchPackageTab('history')" class="px-5 sm:px-6 py-3 rounded-2xl font-bold text-xs sm:text-sm bg-white text-gray-600 hover:bg-gray-50 border border-gray-200 flex items-center gap-2 transition-all cursor-pointer shadow-xs">
+      <button type="button" id="tabBtnHistory" onclick="switchPackageTab('history')"
+        class="px-5 sm:px-6 py-3 rounded-2xl font-bold text-xs sm:text-sm bg-white text-gray-600 hover:bg-gray-50 border border-gray-200 flex items-center gap-2 transition-all cursor-pointer shadow-xs">
         <span class="material-symbols-outlined text-base text-indigo-600">receipt_long</span>
         <span>Lịch Sử Mua Gói & Hóa Đơn</span>
       </button>
@@ -121,7 +160,8 @@
 
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
         <!-- 1. Gói Cơ bản -->
-        <div class="bg-white rounded-3xl p-6 sm:p-7 border border-gray-200 shadow-sm flex flex-col justify-between transition-all duration-300 ease-out hover:-translate-y-2 hover:shadow-[0_24px_48px_-14px_rgba(15,23,42,0.20)] hover:border-indigo-300 relative">
+        <div
+          class="bg-white rounded-3xl p-6 sm:p-7 border border-gray-200 shadow-sm flex flex-col justify-between transition-all duration-300 ease-out hover:-translate-y-2 hover:shadow-[0_24px_48px_-14px_rgba(15,23,42,0.20)] hover:border-indigo-300 relative">
           <div>
             <div class="flex items-start justify-between">
               <div>
@@ -143,30 +183,44 @@
               </div>
             </div>
 
-            <button onclick="openPaymentModal('basic', 'Hội viên Cơ bản', 467000, 15)" 
+            <button onclick="openPaymentModal('basic', 'Hội viên Cơ bản', 467000, 15)"
               class="w-full py-3 border border-gray-300 hover:border-gray-900 hover:bg-gray-900 hover:text-white rounded-2xl font-bold text-sm text-gray-800 transition-all shadow-sm my-4">
               Mua gói Cơ bản
             </button>
 
             <div class="pt-4 border-t border-gray-100">
-              <span class="text-xs font-bold text-gray-800 uppercase block mb-3">Ưu đãi voucher 30 ngày</span>
+              <span class="text-xs font-bold text-gray-800 uppercase block mb-3">Ưu đãi gói 30 ngày</span>
               <ul class="space-y-2.5 text-xs text-gray-600">
                 <li class="flex items-center justify-between">
-                  <span class="flex items-center gap-1.5"><span class="text-emerald-500 font-bold">✓</span> Giảm 35.000 đ/lần Đăng Tin Thường</span>
-                  <span class="font-bold text-gray-900 bg-gray-100 px-2 py-0.5 rounded">x 15</span>
+                  <span class="flex items-center gap-1.5"><span class="text-indigo-600 font-bold">🚀</span> Tặng lượt
+                    Đẩy tin (Lẻ / Đồng loạt / Quy đổi Nổi bật)</span>
+                  <span class="font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded shrink-0">+15 lượt</span>
                 </li>
                 <li class="flex items-center justify-between">
-                  <span class="flex items-center gap-1.5"><span class="text-emerald-500 font-bold">✓</span> Giảm 10.000 đ/lần Đẩy Tin Thường</span>
-                  <span class="font-bold text-gray-900 bg-gray-100 px-2 py-0.5 rounded">x 15</span>
+                  <span class="flex items-center gap-1.5"><span class="text-amber-600 font-bold">⭐</span> Quy đổi nâng
+                    Tin Nổi bật / VIP</span>
+                  <span class="font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded shrink-0">Từ 10 lượt</span>
                 </li>
+              </ul>
+
+              <span class="text-xs font-bold text-gray-800 uppercase block mt-5 mb-2.5">Quyền lợi Hội viên</span>
+              <ul class="space-y-1.5 text-xs text-gray-600">
+                <li class="flex items-center gap-1.5"><span class="text-emerald-500 font-bold">✓</span> Đẩy đồng loạt
+                  toàn bộ tin đang hiển thị</li>
+                <li class="flex items-center gap-1.5"><span class="text-emerald-500 font-bold">✓</span> Hẹn giờ công
+                  khai tin &amp; CRM khách 6 bước</li>
+                <li class="flex items-center gap-1.5"><span class="text-emerald-500 font-bold">✓</span> Xuất Hóa đơn VAT
+                  10% khổ A4</li>
               </ul>
             </div>
           </div>
         </div>
 
         <!-- 2. Gói Tiêu chuẩn (Bán chạy nhất) -->
-        <div class="bg-white rounded-3xl p-6 sm:p-7 border-2 border-red-500 shadow-xl flex flex-col justify-between relative transition-all duration-300 ease-out hover:-translate-y-2 hover:shadow-[0_28px_54px_-14px_rgba(220,38,38,0.28)]">
-          <div class="pkg-shimmer-badge absolute -top-3.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-red-600 via-rose-600 to-purple-600 text-white text-[11px] font-black px-4 py-1 rounded-full shadow-md uppercase tracking-wider flex items-center gap-1 whitespace-nowrap">
+        <div
+          class="bg-white rounded-3xl p-6 sm:p-7 border-2 border-red-500 shadow-xl flex flex-col justify-between relative transition-all duration-300 ease-out hover:-translate-y-2 hover:shadow-[0_28px_54px_-14px_rgba(220,38,38,0.28)]">
+          <div
+            class="pkg-shimmer-badge absolute -top-3.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-red-600 via-rose-600 to-purple-600 text-white text-[11px] font-black px-4 py-1 rounded-full shadow-md uppercase tracking-wider flex items-center gap-1 whitespace-nowrap">
             👑 Bán chạy nhất
           </div>
 
@@ -191,40 +245,47 @@
               </div>
             </div>
 
-            <button onclick="openPaymentModal('standard', 'Hội viên Tiêu chuẩn', 1267000, 30)" 
+            <button onclick="openPaymentModal('standard', 'Hội viên Tiêu chuẩn', 1267000, 30)"
               class="w-full py-3 bg-red-600 hover:bg-red-700 text-white rounded-2xl font-bold text-sm shadow-md shadow-red-500/25 transition-all my-4">
               Mua gói Tiêu chuẩn
             </button>
 
             <div class="pt-4 border-t border-gray-100">
-              <span class="text-xs font-bold text-gray-800 uppercase block mb-3">Ưu đãi voucher 30 ngày</span>
+              <span class="text-xs font-bold text-gray-800 uppercase block mb-3">Ưu đãi gói 30 ngày</span>
               <ul class="space-y-2.5 text-xs text-gray-600">
                 <li class="flex items-center justify-between">
-                  <span class="flex items-center gap-1.5"><span class="text-emerald-500 font-bold">✓</span> Giảm 35.000 đ/lần Đăng Tin Thường</span>
-                  <span class="font-bold text-gray-900 bg-gray-100 px-2 py-0.5 rounded">x 30</span>
+                  <span class="flex items-center gap-1.5"><span class="text-indigo-600 font-bold">🚀</span> Tặng lượt
+                    Đẩy tin (Lẻ / Đồng loạt / Quy đổi Nổi bật)</span>
+                  <span class="font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded shrink-0">+30 lượt</span>
                 </li>
                 <li class="flex items-center justify-between">
-                  <span class="flex items-center gap-1.5"><span class="text-emerald-500 font-bold">✓</span> Giảm 10.000 đ/lần Đẩy Tin Thường</span>
-                  <span class="font-bold text-gray-900 bg-gray-100 px-2 py-0.5 rounded">x 30</span>
+                  <span class="flex items-center gap-1.5"><span class="text-amber-600 font-bold">🤖</span> Mở khóa Đẩy
+                    tin tự động theo giờ vàng</span>
+                  <span class="font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded shrink-0">Độc quyền</span>
                 </li>
                 <li class="flex items-center justify-between">
-                  <span class="flex items-center gap-1.5"><span class="text-purple-600 font-bold">★</span> Giảm 200.000 đ/lần Đăng Tin VIP</span>
-                  <span class="font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded">x 1</span>
+                  <span class="flex items-center gap-1.5"><span class="text-amber-600 font-bold">⭐</span> Quy đổi nâng
+                    Tin Nổi bật / VIP</span>
+                  <span class="font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded shrink-0">Từ 10 lượt</span>
                 </li>
               </ul>
 
               <span class="text-xs font-bold text-gray-800 uppercase block mt-5 mb-2.5">Quyền lợi Hội viên</span>
               <ul class="space-y-1.5 text-xs text-gray-600">
-                <li class="flex items-center gap-1.5"><span class="text-emerald-500 font-bold">✓</span> Bản quyền ảnh</li>
-                <li class="flex items-center gap-1.5"><span class="text-emerald-500 font-bold">✓</span> Hẹn giờ đăng tin</li>
-                <li class="flex items-center gap-1.5"><span class="text-emerald-500 font-bold">✓</span> Báo cáo hiệu suất</li>
+                <li class="flex items-center gap-1.5"><span class="text-emerald-500 font-bold">✓</span> Đẩy đồng loạt
+                  &amp; Hẹn giờ công khai tin</li>
+                <li class="flex items-center gap-1.5"><span class="text-emerald-500 font-bold">✓</span> Báo cáo hiệu
+                  suất lượt xem &amp; CRM 6 bước</li>
+                <li class="flex items-center gap-1.5"><span class="text-emerald-500 font-bold">✓</span> Xuất Hóa đơn VAT
+                  10% khổ A4</li>
               </ul>
             </div>
           </div>
         </div>
 
         <!-- 3. Gói Cao cấp -->
-        <div class="bg-white rounded-3xl p-6 sm:p-7 border border-gray-200 shadow-sm flex flex-col justify-between transition-all duration-300 ease-out hover:-translate-y-2 hover:shadow-[0_24px_48px_-14px_rgba(15,23,42,0.20)] hover:border-purple-300 relative">
+        <div
+          class="bg-white rounded-3xl p-6 sm:p-7 border border-gray-200 shadow-sm flex flex-col justify-between transition-all duration-300 ease-out hover:-translate-y-2 hover:shadow-[0_24px_48px_-14px_rgba(15,23,42,0.20)] hover:border-purple-300 relative">
           <div>
             <div class="flex items-start justify-between">
               <div>
@@ -246,36 +307,88 @@
               </div>
             </div>
 
-            <button onclick="openPaymentModal('premium', 'Hội viên Cao cấp', 2200000, 50)" 
+            <button onclick="openPaymentModal('premium', 'Hội viên Cao cấp', 2200000, 50)"
               class="w-full py-3 border border-gray-300 hover:border-gray-900 hover:bg-gray-900 hover:text-white rounded-2xl font-bold text-sm text-gray-800 transition-all shadow-sm my-4">
               Mua gói Cao cấp
             </button>
 
             <div class="pt-4 border-t border-gray-100">
-              <span class="text-xs font-bold text-gray-800 uppercase block mb-3">Ưu đãi voucher 30 ngày</span>
+              <span class="text-xs font-bold text-gray-800 uppercase block mb-3">Ưu đãi gói 30 ngày</span>
               <ul class="space-y-2.5 text-xs text-gray-600">
                 <li class="flex items-center justify-between">
-                  <span class="flex items-center gap-1.5"><span class="text-emerald-500 font-bold">✓</span> Giảm 35.000 đ/lần Đăng Tin Thường</span>
-                  <span class="font-bold text-gray-900 bg-gray-100 px-2 py-0.5 rounded">x 50</span>
+                  <span class="flex items-center gap-1.5"><span class="text-indigo-600 font-bold">🚀</span> Tặng lượt
+                    Đẩy tin (Lẻ / Đồng loạt / Quy đổi Nổi bật)</span>
+                  <span class="font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded shrink-0">+50 lượt</span>
                 </li>
                 <li class="flex items-center justify-between">
-                  <span class="flex items-center gap-1.5"><span class="text-emerald-500 font-bold">✓</span> Giảm 10.000 đ/lần Đẩy Tin Thường</span>
-                  <span class="font-bold text-gray-900 bg-gray-100 px-2 py-0.5 rounded">x 50</span>
+                  <span class="flex items-center gap-1.5"><span class="text-amber-600 font-bold">🤖</span> Đẩy tin tự
+                    động đa khung giờ vàng</span>
+                  <span class="font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded shrink-0">Ưu tiên</span>
                 </li>
                 <li class="flex items-center justify-between">
-                  <span class="flex items-center gap-1.5"><span class="text-purple-600 font-bold">★</span> Giảm 400.000 đ/lần Đăng Tin VIP</span>
-                  <span class="font-bold text-purple-700 bg-purple-50 px-2 py-0.5 rounded">x 3</span>
+                  <span class="flex items-center gap-1.5"><span class="text-amber-600 font-bold">⭐</span> Quy đổi nâng
+                    Tin Nổi bật / VIP</span>
+                  <span class="font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded shrink-0">Từ 10 lượt</span>
                 </li>
               </ul>
 
               <span class="text-xs font-bold text-gray-800 uppercase block mt-5 mb-2.5">Quyền lợi Hội viên</span>
               <ul class="space-y-1.5 text-xs text-gray-600">
-                <li class="flex items-center gap-1.5"><span class="text-emerald-500 font-bold">✓</span> Bản quyền ảnh</li>
-                <li class="flex items-center gap-1.5"><span class="text-emerald-500 font-bold">✓</span> Hẹn giờ đăng tin</li>
-                <li class="flex items-center gap-1.5"><span class="text-emerald-500 font-bold">✓</span> Báo cáo hiệu suất</li>
-                <li class="flex items-center gap-1.5"><span class="text-emerald-500 font-bold">✓</span> Báo cáo thị trường</li>
+                <li class="flex items-center gap-1.5"><span class="text-emerald-500 font-bold">✓</span> Đẩy đồng loạt
+                  &amp; Hẹn giờ công khai tin</li>
+                <li class="flex items-center gap-1.5"><span class="text-emerald-500 font-bold">✓</span> Báo cáo hiệu
+                  suất lượt xem &amp; CRM 6 bước</li>
+                <li class="flex items-center gap-1.5"><span class="text-emerald-500 font-bold">✓</span> Báo cáo xu hướng
+                  &amp; thị phần thị trường BĐS</li>
+                <li class="flex items-center gap-1.5"><span class="text-emerald-500 font-bold">✓</span> Xuất Hóa đơn VAT
+                  10% khổ A4</li>
               </ul>
             </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SO SÁNH GỌN 2 HẠNG HIỂN THỊ: TIN THƯỜNG & TIN NỔI BẬT (VIP) -->
+      <div id="sectionTwoTierCompare" class="bg-white rounded-3xl p-5 sm:p-6 border border-gray-200 shadow-sm mt-2">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-gray-100 mb-4">
+          <div>
+            <h4 class="text-sm sm:text-base font-black text-gray-900 flex items-center gap-2">
+              <span>⭐</span> Quy chuẩn 2 Hạng hiển thị tin đăng (Tin Thường &amp; Tin Nổi bật)
+            </h4>
+            <p class="text-xs text-gray-500 mt-0.5">Đăng tin mới luôn miễn phí (Tin Thường). Sau khi Admin duyệt, chủ
+              tin có thể bấm "Nâng Nổi bật" trên từng tin để ưu tiên lên trên nhóm Tin Thường.</p>
+          </div>
+          <a href="user_profile.html" class="text-xs font-bold text-indigo-600 hover:underline shrink-0">Quản lý &amp;
+            Nâng cấp tin ↗</a>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="p-4 rounded-2xl border border-gray-200 bg-gray-50/60">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-sm font-extrabold text-gray-900">Tin Thường (Mặc định)</span>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-gray-200 text-gray-700">Miễn phí • 0
+                đ</span>
+            </div>
+            <ul class="text-xs text-gray-600 space-y-1.5">
+              <li>• Khung trắng viền xám tiêu chuẩn, hiển thị bên dưới nhóm Tin Nổi bật.</li>
+              <li>• Tin mới đăng sau khi duyệt đứng đầu nhóm Tin Thường (hoặc #1 ở bộ lọc Mới nhất).</li>
+              <li>• Hỗ trợ Đẩy tin lẻ (1 lượt / 15.000đ Ví), Đẩy đồng loạt &amp; Đẩy tự động.</li>
+            </ul>
+          </div>
+          <div
+            class="bds-vip-card-shine p-4 rounded-2xl border border-amber-300 bg-gradient-to-br from-amber-50/70 via-white to-white">
+            <div class="flex items-center justify-between mb-2 flex-wrap gap-1">
+              <span class="text-sm font-extrabold text-amber-950 flex items-center gap-1.5">⭐ Tin Nổi bật (VIP)</span>
+              <span
+                class="bds-vip-sheen-soft px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-800 border border-amber-300">Ưu
+                tiên Top đầu</span>
+            </div>
+            <ul class="text-xs text-amber-950/90 space-y-1.5">
+              <li>• Viền hổ phách tinh tế có ánh kim nhẹ, nền sáng + nhãn <strong>⭐ Tin Nổi bật</strong>, luôn xếp trên
+                nhóm Tin Thường.</li>
+              <li>• Bảng giá quy đổi (15.000đ/lượt): <strong>7 ngày</strong> (150.000đ / 10 lượt) • <strong>15
+                  ngày</strong> (270.000đ / 18 lượt) • <strong>30 ngày</strong> (450.000đ / 30 lượt).</li>
+              <li>• Tự đẩy lên Top 1 ngay khi nâng cấp; hết hạn VIP tự động hạ về Tin Thường (không mất tin).</li>
+            </ul>
           </div>
         </div>
       </div>
@@ -289,21 +402,25 @@
         </div>
         <div>
           <h3 class="text-base sm:text-lg font-black text-gray-900">Gói Đẩy Tin Lẻ & Chính Chủ</h3>
-          <p class="text-xs text-gray-500">Dành cho Chủ nhà & Người ít đăng tin (1-2 lần/năm) • Hạn dùng vĩnh viễn, không hết hạn</p>
+          <p class="text-xs text-gray-500">Dành cho Chủ nhà & Người ít đăng tin (1-2 lần/năm) • Hạn dùng vĩnh viễn,
+            không hết hạn</p>
         </div>
       </div>
 
-      <div class="p-4 bg-teal-50/70 border border-teal-200 rounded-2xl flex items-center justify-between flex-wrap gap-2 text-xs">
+      <div
+        class="p-4 bg-teal-50/70 border border-teal-200 rounded-2xl flex items-center justify-between flex-wrap gap-2 text-xs">
         <div class="flex items-center gap-2 text-teal-900 font-semibold">
           <span class="material-symbols-outlined text-teal-600 text-lg">verified</span>
-          <span>Phù hợp với Chủ nhà & Người bán cá nhân: <strong>Dùng bao nhiêu trả bấy nhiêu, lượt đẩy KHÔNG BAO GIỜ HẾT HẠN</strong> (năm nay dùng 2 lượt, năm sau dùng tiếp).</span>
+          <span>Phù hợp với Chủ nhà & Người bán cá nhân: <strong>Dùng bao nhiêu trả bấy nhiêu, lượt đẩy KHÔNG BAO GIỜ
+              HẾT HẠN</strong> (năm nay dùng 2 lượt, năm sau dùng tiếp).</span>
         </div>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch">
-        
+
         <!-- 1. Gói Đẩy Lẻ 1 Lượt -->
-        <div class="bg-white rounded-3xl p-5 border border-gray-200 shadow-sm flex flex-col justify-between hover:border-teal-400 hover:shadow-md transition-all">
+        <div
+          class="bg-white rounded-3xl p-5 border border-gray-200 shadow-sm flex flex-col justify-between hover:border-teal-400 hover:shadow-md transition-all">
           <div>
             <div class="flex items-start justify-between">
               <div>
@@ -318,7 +435,7 @@
                 <span class="text-2xl font-black text-gray-900">15.000</span>
                 <span class="text-xs text-gray-500">đ/lượt</span>
               </div>
-              <span class="text-[10px] text-gray-400 block mt-0.5">Thanh toán 1 lần quét QR</span>
+              <span class="text-[10px] text-gray-400 block mt-0.5">Thanh toán Ví BĐS hoặc VietQR</span>
             </div>
 
             <div class="py-3 border-t border-gray-100 text-xs text-gray-600 space-y-2">
@@ -337,14 +454,15 @@
             </div>
           </div>
 
-          <button onclick="openPaymentModal('push_single', 'Đẩy tin lẻ 1 lượt', 15000, 1)" 
+          <button onclick="openPaymentModal('push_single', 'Đẩy tin lẻ 1 lượt', 15000, 1)"
             class="w-full py-2.5 mt-2 bg-gray-50 hover:bg-teal-600 hover:text-white text-gray-800 border border-gray-200 hover:border-teal-600 rounded-xl font-bold text-xs transition-all shadow-xs cursor-pointer">
             Mua 1 lượt • 15.000 đ
           </button>
         </div>
 
         <!-- 2. Combo Bán Nhanh 3 Lượt -->
-        <div class="bg-white rounded-3xl p-5 border border-gray-200 shadow-sm flex flex-col justify-between hover:border-teal-400 hover:shadow-md transition-all">
+        <div
+          class="bg-white rounded-3xl p-5 border border-gray-200 shadow-sm flex flex-col justify-between hover:border-teal-400 hover:shadow-md transition-all">
           <div>
             <div class="flex items-start justify-between">
               <div>
@@ -359,7 +477,8 @@
                 <span class="text-2xl font-black text-gray-900">39.000</span>
                 <span class="text-xs text-gray-500">đ/combo</span>
               </div>
-              <span class="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-1.5 py-0.5 rounded">Tiết kiệm 13% (13k/lượt)</span>
+              <span class="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-1.5 py-0.5 rounded">Tiết kiệm 13%
+                (13k/lượt)</span>
             </div>
 
             <div class="py-3 border-t border-gray-100 text-xs text-gray-600 space-y-2">
@@ -378,15 +497,17 @@
             </div>
           </div>
 
-          <button onclick="openPaymentModal('push_quick_3', 'Combo Bán nhanh 3 lượt', 39000, 3)" 
+          <button onclick="openPaymentModal('push_quick_3', 'Combo Bán nhanh 3 lượt', 39000, 3)"
             class="w-full py-2.5 mt-2 bg-gray-50 hover:bg-teal-600 hover:text-white text-gray-800 border border-gray-200 hover:border-teal-600 rounded-xl font-bold text-xs transition-all shadow-xs cursor-pointer">
             Mua 3 lượt • 39.000 đ
           </button>
         </div>
 
         <!-- 3. Gói Chính Chủ Thư Thả (10 Lượt Vĩnh Viễn) - BEST SELLER CHO CHỦ NHÀ -->
-        <div class="bg-gradient-to-b from-amber-500/10 via-white to-white rounded-3xl p-5 border-2 border-amber-400 shadow-md flex flex-col justify-between relative hover:shadow-lg transition-all scale-100 sm:scale-105">
-          <div class="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[10px] font-black uppercase px-3 py-1 rounded-full shadow-sm tracking-wider shrink-0 whitespace-nowrap">
+        <div
+          class="bg-gradient-to-b from-amber-500/10 via-white to-white rounded-3xl p-5 border-2 border-amber-400 shadow-md flex flex-col justify-between relative hover:shadow-lg transition-all scale-100 sm:scale-105">
+          <div
+            class="absolute -top-3 left-1/2 -translate-x-1/2 bg-gradient-to-r from-amber-500 to-orange-500 text-white text-[10px] font-black uppercase px-3 py-1 rounded-full shadow-sm tracking-wider shrink-0 whitespace-nowrap">
             👑 Khuyên dùng cho Chủ nhà
           </div>
 
@@ -404,7 +525,8 @@
                 <span class="text-2xl sm:text-3xl font-black text-amber-900">99.000</span>
                 <span class="text-xs text-gray-500">đ</span>
               </div>
-              <span class="text-[10px] text-amber-950 font-extrabold bg-amber-100 px-2 py-0.5 rounded">Tiết kiệm 34% (Chỉ 9.9k/lượt)</span>
+              <span class="text-[10px] text-amber-950 font-extrabold bg-amber-100 px-2 py-0.5 rounded">Tiết kiệm 34%
+                (Chỉ 9.9k/lượt)</span>
             </div>
 
             <div class="py-3 border-t border-amber-200/60 text-xs text-gray-700 space-y-2">
@@ -417,25 +539,26 @@
                 <span>Vĩnh viễn không hết hạn</span>
               </div>
               <div class="flex items-center gap-1.5 text-gray-600 text-[11px]">
-                <span class="material-symbols-outlined text-sm text-amber-600">verified</span>
-                <span>Bán xong thừa lượt, năm sau dùng tiếp</span>
+                <span class="material-symbols-outlined text-sm text-amber-600">star</span>
+                <span>Đủ quy đổi nâng Tin Nổi bật 7 ngày (10 lượt)</span>
               </div>
             </div>
           </div>
 
-          <button onclick="openPaymentModal('push_owner_10', 'Gói Chính chủ 10 lượt (Vĩnh viễn)', 99000, 10)" 
+          <button onclick="openPaymentModal('push_owner_10', 'Gói Chính chủ 10 lượt (Vĩnh viễn)', 99000, 10)"
             class="w-full py-3 mt-2 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white rounded-xl font-black text-xs shadow-md transition-all cursor-pointer">
             Mua Gói Chính Chủ • 99.000 đ
           </button>
         </div>
 
-        <!-- 4. Gói Cuối Tuần Vàng (Weekend Flash Boost) -->
-        <div class="bg-white rounded-3xl p-5 border border-gray-200 shadow-sm flex flex-col justify-between hover:border-teal-400 hover:shadow-md transition-all">
+        <!-- 4. Gói Cuối Tuần Vàng (4 Lượt Vĩnh Viễn) -->
+        <div
+          class="bg-white rounded-3xl p-5 border border-gray-200 shadow-sm flex flex-col justify-between hover:border-teal-400 hover:shadow-md transition-all">
           <div>
             <div class="flex items-start justify-between">
               <div>
                 <h3 class="text-base font-bold text-gray-900">Cuối Tuần Vàng</h3>
-                <p class="text-[11px] text-gray-500 mt-0.5">Tự động đón khách Thứ 7 & CN</p>
+                <p class="text-[11px] text-gray-500 mt-0.5">Combo 4 lượt đón khách T7 &amp; CN</p>
               </div>
               <div class="text-2xl">📅</div>
             </div>
@@ -445,26 +568,27 @@
                 <span class="text-2xl font-black text-gray-900">49.000</span>
                 <span class="text-xs text-gray-500">đ/gói</span>
               </div>
-              <span class="text-[10px] text-blue-700 font-bold bg-blue-50 px-1.5 py-0.5 rounded">Tự động đẩy theo giờ vàng</span>
+              <span class="text-[10px] text-blue-700 font-bold bg-blue-50 px-1.5 py-0.5 rounded">Tiết kiệm 18%
+                (12.2k/lượt)</span>
             </div>
 
             <div class="py-3 border-t border-gray-100 text-xs text-gray-600 space-y-2">
               <div class="flex items-center gap-1.5 font-bold text-teal-800">
                 <span class="material-symbols-outlined text-sm text-teal-600">check</span>
-                <span>+4 Lượt đẩy tự động</span>
+                <span>+4 Lượt đẩy tin linh hoạt</span>
               </div>
               <div class="flex items-center gap-1.5 text-gray-600 text-[11px]">
-                <span class="material-symbols-outlined text-sm text-teal-600">check</span>
-                <span>Khung 9h sáng & 15h chiều T7, CN</span>
+                <span class="material-symbols-outlined text-sm text-teal-600">bolt</span>
+                <span>Đẩy tin cuối tuần hoặc tích lũy quy đổi Nổi bật</span>
               </div>
-              <div class="flex items-center gap-1.5 text-gray-500 text-[11px]">
-                <span class="material-symbols-outlined text-sm text-gray-400">smart_toy</span>
-                <span>Không cần canh giờ vào đẩy</span>
+              <div class="flex items-center gap-1.5 text-emerald-700 font-semibold text-[11px]">
+                <span class="material-symbols-outlined text-sm text-emerald-600">all_inclusive</span>
+                <span>Lượt đẩy vĩnh viễn không hết hạn</span>
               </div>
             </div>
           </div>
 
-          <button onclick="openPaymentModal('push_weekend', 'Gói Cuối tuần vàng (4 lượt)', 49000, 4)" 
+          <button onclick="openPaymentModal('push_weekend', 'Gói Cuối tuần vàng (4 lượt)', 49000, 4)"
             class="w-full py-2.5 mt-2 bg-gray-50 hover:bg-teal-600 hover:text-white text-gray-800 border border-gray-200 hover:border-teal-600 rounded-xl font-bold text-xs transition-all shadow-xs cursor-pointer">
             Mua Gói Cuối Tuần • 49.000 đ
           </button>
@@ -482,10 +606,12 @@
           </div>
           <div>
             <h3 class="text-base sm:text-lg font-black text-gray-900">Lịch Sử Mua Gói & Hóa Đơn Điện Tử</h3>
-            <p class="text-xs text-gray-500">Theo dõi toàn bộ giao dịch mua gói hội viên, lượt đẩy tin và xuất trang hóa đơn để in hoặc lưu PDF</p>
+            <p class="text-xs text-gray-500">Theo dõi toàn bộ giao dịch mua gói hội viên, lượt đẩy tin và xuất trang hóa
+              đơn để in hoặc lưu PDF</p>
           </div>
         </div>
-        <button type="button" onclick="loadMyPackageHistory()" class="px-3.5 py-2 bg-white hover:bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-700 flex items-center gap-1.5 shadow-xs self-start sm:self-auto cursor-pointer">
+        <button type="button" onclick="loadMyPackageHistory()"
+          class="px-3.5 py-2 bg-white hover:bg-gray-50 border border-gray-200 rounded-xl text-xs font-bold text-gray-700 flex items-center gap-1.5 shadow-xs self-start sm:self-auto cursor-pointer">
           <span class="material-symbols-outlined text-sm">refresh</span> Làm mới
         </button>
       </div>
@@ -522,7 +648,9 @@
               </tr>
             </thead>
             <tbody id="packageHistoryBody" class="divide-y divide-gray-100">
-              <tr><td colspan="7" class="text-center py-8 text-gray-400">Đang tải lịch sử mua gói...</td></tr>
+              <tr>
+                <td colspan="7" class="text-center py-8 text-gray-400">Đang tải lịch sử mua gói...</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -533,7 +661,8 @@
 
   <!-- Footer gọn cuối trang Gói Hội viên -->
   <footer class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 mb-6">
-    <div class="bg-white rounded-2xl border border-slate-200/80 px-5 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-500">
+    <div
+      class="bg-white rounded-2xl border border-slate-200/80 px-5 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-500">
       <div class="flex items-center gap-2 font-bold text-gray-800">
         <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center">
           <span class="material-symbols-outlined text-base">real_estate_agent</span>
@@ -545,15 +674,18 @@
         <span>•</span>
         <a href="user_profile.html" class="hover:text-indigo-600">Ví &amp; Hồ sơ cá nhân</a>
         <span>•</span>
-        <a href="tel:19006868" data-call-name="Tổng đài Hỗ trợ BĐS" class="text-indigo-600 font-bold hover:underline">📞 1900 6868</a>
+        <a href="tel:19006868" data-call-name="Tổng đài Hỗ trợ BĐS" class="text-indigo-600 font-bold hover:underline">📞
+          1900 6868</a>
       </div>
     </div>
   </footer>
 
   <!-- Modal Thanh Toán Thành Công & Xuất Hóa Đơn -->
-  <div id="paymentSuccessModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 hidden">
+  <div id="paymentSuccessModal"
+    class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 hidden">
     <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl relative text-center">
-      <div class="w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-3 shadow-sm">
+      <div
+        class="w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-3 shadow-sm">
         <span class="material-symbols-outlined text-4xl">verified</span>
       </div>
       <h3 class="font-black text-gray-900 text-lg">Thanh Toán Thành Công!</h3>
@@ -579,15 +711,18 @@
       </div>
 
       <div class="flex flex-col gap-2">
-        <button id="btnPrintReceiptNow" onclick="openLastInvoice()" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-extrabold text-xs shadow-md flex items-center justify-center gap-1.5 transition-all cursor-pointer">
+        <button id="btnPrintReceiptNow" onclick="openLastInvoice()"
+          class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-extrabold text-xs shadow-md flex items-center justify-center gap-1.5 transition-all cursor-pointer">
           <span class="material-symbols-outlined text-base">print</span>
           <span>Xuất & In Hóa Đơn Điện Tử Ngay</span>
         </button>
         <div class="flex gap-2">
-          <button onclick="viewHistoryAfterPay()" class="flex-1 py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-xl font-bold text-xs transition-colors cursor-pointer">
+          <button onclick="viewHistoryAfterPay()"
+            class="flex-1 py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-xl font-bold text-xs transition-colors cursor-pointer">
             Xem lịch sử mua gói
           </button>
-          <button onclick="closeSuccessModal()" class="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-semibold text-xs cursor-pointer">
+          <button onclick="closeSuccessModal()"
+            class="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-semibold text-xs cursor-pointer">
             Đóng
           </button>
         </div>
@@ -596,7 +731,8 @@
   </div>
 
   <!-- Modal Thanh Toán Gói Dịch Vụ (2 Bước: Chọn phương thức -> Xuất Phiếu QR Thanh Toán) -->
-  <div id="paymentModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 hidden">
+  <div id="paymentModal"
+    class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 hidden">
     <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl relative max-h-[94vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-gray-100">
         <h3 class="font-black text-gray-900 text-base flex items-center gap-1.5" id="paymentModalTitle">
@@ -616,9 +752,12 @@
             <div class="flex items-start justify-between gap-2">
               <div>
                 <span class="text-[11px] text-gray-500 font-semibold">Gói đăng ký:</span>
-                <div class="text-lg font-black text-indigo-900 leading-tight" id="modalPkgName">Hội viên Tiêu chuẩn</div>
+                <div class="text-lg font-black text-indigo-900 leading-tight" id="modalPkgName">Hội viên Tiêu chuẩn
+                </div>
               </div>
-              <span id="modalDurationBadge" class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-white text-indigo-700 border border-indigo-200 shrink-0">1 tháng</span>
+              <span id="modalDurationBadge"
+                class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-white text-indigo-700 border border-indigo-200 shrink-0">1
+                tháng</span>
             </div>
 
             <!-- Chọn thời hạn 1 tháng / 3 tháng / 6 tháng (chỉ hiện với Gói Hội viên tháng) -->
@@ -664,7 +803,8 @@
               <strong id="modalWalletSummaryBalance" class="font-black text-emerald-700 tabular-nums">0 đ</strong>
             </div>
             <div id="modalWalletCheckMessage" class="mt-1.5 text-[11px] font-semibold text-emerald-800"></div>
-            <div id="modalWalletTopupAction" class="hidden mt-2 pt-2 border-t border-rose-200 flex items-center justify-between gap-2">
+            <div id="modalWalletTopupAction"
+              class="hidden mt-2 pt-2 border-t border-rose-200 flex items-center justify-between gap-2">
               <span class="text-[11px] font-bold text-rose-700">Cần nạp thêm tiền để thanh toán bằng Ví</span>
               <a href="user_profile.html?action=topup"
                 class="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-[11px] font-extrabold shadow-xs inline-flex items-center gap-1 shrink-0 transition-colors">
@@ -676,32 +816,42 @@
           <div>
             <label class="block text-xs font-bold text-gray-700 uppercase mb-2">Phương thức thanh toán</label>
             <div class="space-y-2">
-              <label class="flex items-center gap-3 p-3 border-2 border-emerald-300 bg-emerald-50/40 rounded-xl cursor-pointer hover:bg-emerald-50">
-                <input type="radio" name="paymentMethod" value="WALLET" checked onchange="updatePaymentActionUI()" class="accent-emerald-600"/>
+              <label
+                class="flex items-center gap-3 p-3 border-2 border-emerald-300 bg-emerald-50/40 rounded-xl cursor-pointer hover:bg-emerald-50">
+                <input type="radio" name="paymentMethod" value="WALLET" checked onchange="updatePaymentActionUI()"
+                  class="accent-emerald-600" />
                 <div class="text-xs flex-1">
                   <div class="flex items-center justify-between gap-2">
                     <strong class="text-gray-900">Số dư Ví BĐS (Khuyên dùng)</strong>
-                    <span id="modalWalletBalanceTag" class="font-black text-emerald-700 bg-white px-2 py-0.5 rounded-lg border border-emerald-200">0 đ</span>
+                    <span id="modalWalletBalanceTag"
+                      class="font-black text-emerald-700 bg-white px-2 py-0.5 rounded-lg border border-emerald-200">0
+                      đ</span>
                   </div>
                   <span class="text-gray-500">Trừ trực tiếp Ví BĐS &amp; kích hoạt gói ngay lập tức</span>
                 </div>
               </label>
-              <label class="flex items-center gap-3 p-3 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50">
-                <input type="radio" name="paymentMethod" value="VNPay QR" onchange="updatePaymentActionUI()" class="accent-indigo-600"/>
+              <label
+                class="flex items-center gap-3 p-3 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50">
+                <input type="radio" name="paymentMethod" value="VNPay QR" onchange="updatePaymentActionUI()"
+                  class="accent-indigo-600" />
                 <div class="text-xs">
                   <strong class="text-gray-900 block">Quét mã QR (VNPay / Ngân hàng)</strong>
                   <span class="text-gray-500">Xuất mã QR VNPay thanh toán tức thời</span>
                 </div>
               </label>
-              <label class="flex items-center gap-3 p-3 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50">
-                <input type="radio" name="paymentMethod" value="Ví MoMo" onchange="updatePaymentActionUI()" class="accent-indigo-600"/>
+              <label
+                class="flex items-center gap-3 p-3 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50">
+                <input type="radio" name="paymentMethod" value="Ví MoMo" onchange="updatePaymentActionUI()"
+                  class="accent-indigo-600" />
                 <div class="text-xs">
                   <strong class="text-gray-900 block">Ví điện tử MoMo</strong>
                   <span class="text-gray-500">Xuất mã QR Ví MoMo xác thực nhanh</span>
                 </div>
               </label>
-              <label class="flex items-center gap-3 p-3 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50">
-                <input type="radio" name="paymentMethod" value="Chuyển khoản trực tiếp" onchange="updatePaymentActionUI()" class="accent-indigo-600"/>
+              <label
+                class="flex items-center gap-3 p-3 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50">
+                <input type="radio" name="paymentMethod" value="Chuyển khoản trực tiếp"
+                  onchange="updatePaymentActionUI()" class="accent-indigo-600" />
                 <div class="text-xs">
                   <strong class="text-gray-900 block">Chuyển khoản ngân hàng 24/7 (VietQR)</strong>
                   <span class="text-gray-500">Xuất phiếu chuyển khoản kèm mã QR ngân hàng</span>
@@ -712,12 +862,13 @@
         </div>
 
         <div class="flex gap-2.5 mt-4">
-          <button type="button" id="btnStep1PrimaryAction" onclick="proceedToQrSlip()" 
+          <button type="button" id="btnStep1PrimaryAction" onclick="proceedToQrSlip()"
             class="flex-1 py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-extrabold text-sm shadow-md transition-all flex items-center justify-center gap-1.5 cursor-pointer">
             <span class="material-symbols-outlined text-base">check_circle</span>
             <span>Xác nhận thanh toán</span>
           </button>
-          <button onclick="closePaymentModal()" class="px-5 py-3.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-semibold text-sm cursor-pointer">
+          <button onclick="closePaymentModal()"
+            class="px-5 py-3.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-semibold text-sm cursor-pointer">
             Đóng
           </button>
         </div>
@@ -727,9 +878,11 @@
       <div id="paymentStep2" class="hidden">
         <div class="my-3 space-y-3">
           <!-- Banner cổng thanh toán & Đếm ngược -->
-          <div id="qrGatewayBanner" class="rounded-2xl p-3.5 text-white flex items-center justify-between gap-2 shadow-sm bg-gradient-to-r from-indigo-600 to-blue-600">
+          <div id="qrGatewayBanner"
+            class="rounded-2xl p-3.5 text-white flex items-center justify-between gap-2 shadow-sm bg-gradient-to-r from-indigo-600 to-blue-600">
             <div>
-              <div class="text-[10px] uppercase font-bold opacity-85 tracking-wider" id="qrGatewaySubtitle">Cổng thanh toán điện tử</div>
+              <div class="text-[10px] uppercase font-bold opacity-85 tracking-wider" id="qrGatewaySubtitle">Cổng thanh
+                toán điện tử</div>
               <div class="text-sm font-black" id="qrGatewayTitle">Quét mã VNPay-QR</div>
             </div>
             <div class="bg-black/25 backdrop-blur-xs px-2.5 py-1.5 rounded-xl text-right shrink-0">
@@ -746,7 +899,8 @@
 
             <div class="inline-block bg-white p-3 rounded-2xl border-2 border-indigo-200 shadow-sm relative">
               <div id="qrCodeSvgContainer" class="w-44 h-44 mx-auto flex items-center justify-center"></div>
-              <div id="qrCenterBadge" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md text-[10px] font-black shadow-md border border-white bg-indigo-600 text-white">
+              <div id="qrCenterBadge"
+                class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md text-[10px] font-black shadow-md border border-white bg-indigo-600 text-white">
                 VNPAY
               </div>
             </div>
@@ -771,35 +925,41 @@
               <span class="text-gray-500" id="qrAccountLabel">Số tài khoản:</span>
               <div class="flex items-center gap-1.5">
                 <strong class="font-mono text-gray-900" id="qrAccountNumber">1029384756</strong>
-                <button type="button" onclick="copyTextValue('qrAccountNumber', this)" class="px-1.5 py-0.5 bg-gray-100 hover:bg-indigo-100 text-indigo-700 rounded text-[10px] font-bold cursor-pointer">Chép</button>
+                <button type="button" onclick="copyTextValue('qrAccountNumber', this)"
+                  class="px-1.5 py-0.5 bg-gray-100 hover:bg-indigo-100 text-indigo-700 rounded text-[10px] font-bold cursor-pointer">Chép</button>
               </div>
             </div>
             <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-dashed border-gray-200">
               <span class="text-gray-500">Nội dung CK:</span>
               <div class="flex items-center gap-1.5">
-                <strong class="font-mono text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200" id="qrTransferMemo">BDS123456</strong>
-                <button type="button" onclick="copyTextValue('qrTransferMemo', this)" class="px-1.5 py-0.5 bg-gray-100 hover:bg-indigo-100 text-indigo-700 rounded text-[10px] font-bold cursor-pointer">Chép</button>
+                <strong class="font-mono text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200"
+                  id="qrTransferMemo">BDS123456</strong>
+                <button type="button" onclick="copyTextValue('qrTransferMemo', this)"
+                  class="px-1.5 py-0.5 bg-gray-100 hover:bg-indigo-100 text-indigo-700 rounded text-[10px] font-bold cursor-pointer">Chép</button>
               </div>
             </div>
           </div>
 
-          <div id="qrVerifyStatusBox" class="hidden p-3 bg-indigo-50 border border-indigo-200 rounded-xl text-xs text-indigo-800 font-bold flex items-center justify-center gap-2">
+          <div id="qrVerifyStatusBox"
+            class="hidden p-3 bg-indigo-50 border border-indigo-200 rounded-xl text-xs text-indigo-800 font-bold flex items-center justify-center gap-2">
             <span class="material-symbols-outlined text-base animate-spin">sync</span>
             <span>Đang đối soát giao dịch từ cổng thanh toán...</span>
           </div>
         </div>
 
         <div class="flex flex-col gap-2 mt-4">
-          <button id="btnConfirmPay" type="button" onclick="submitPayment()" 
+          <button id="btnConfirmPay" type="button" onclick="submitPayment()"
             class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-extrabold text-sm shadow-md transition-colors flex items-center justify-center gap-1.5 cursor-pointer">
             <span class="material-symbols-outlined text-base">check_circle</span>
             <span>Tôi đã thanh toán (Xác nhận hoàn tất)</span>
           </button>
           <div class="flex gap-2">
-            <button type="button" id="btnBackStep1" onclick="backToPaymentStep1()" class="flex-1 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-bold text-xs flex items-center justify-center gap-1 cursor-pointer">
+            <button type="button" id="btnBackStep1" onclick="backToPaymentStep1()"
+              class="flex-1 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-bold text-xs flex items-center justify-center gap-1 cursor-pointer">
               <span class="material-symbols-outlined text-sm">arrow_back</span> Đổi phương thức
             </button>
-            <button type="button" onclick="closePaymentModal()" class="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-xl font-semibold text-xs cursor-pointer">
+            <button type="button" onclick="closePaymentModal()"
+              class="px-5 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-xl font-semibold text-xs cursor-pointer">
               Hủy
             </button>
           </div>
@@ -870,7 +1030,7 @@
         if (!document.getElementById('paymentModal')?.classList.contains('hidden')) {
           updatePaymentActionUI();
         }
-      } catch (err) {}
+      } catch (err) { }
     }
 
     // Tải lịch sử mua gói & hóa đơn của tài khoản hiện tại (Chỉ lọc các gói dịch vụ & đẩy tin)
@@ -1321,7 +1481,7 @@
     function copyTextValue(elementId, btnEl) {
       const text = document.getElementById(elementId)?.textContent?.trim() || '';
       if (!text) return;
-      navigator.clipboard?.writeText(text).catch(() => {});
+      navigator.clipboard?.writeText(text).catch(() => { });
       const oldText = btnEl.textContent;
       btnEl.textContent = 'Đã chép ✓';
       btnEl.classList.add('bg-emerald-100', 'text-emerald-700');
@@ -1380,7 +1540,7 @@
           })
         });
 
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         if (res.ok) {
           closePaymentModal();
           await loadStatus();
@@ -1413,5 +1573,5 @@
     }
   </script>
 </body>
-</html>
 
+</html>

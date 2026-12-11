@@ -131,14 +131,19 @@
       try {
         sessionStorage.setItem(viewSessionKey, JSON.stringify(viewedListings));
       } catch (e) {}
-      // Gửi yêu cầu tăng viewCount đúng 1 lần duy nhất cho phiên hiện tại
-      fetch(`/api/listings/${id}/view`, { method: 'POST' }).catch(() => {});
+      // Gửi yêu cầu tăng viewCount đúng 1 lần duy nhất cho phiên hiện tại (kèm token nếu đã đăng nhập để Chủ tin/Admin xem tin Pending/Scheduled)
+      fetch(`/api/listings/${id}/view`, {
+        method: 'POST',
+        headers: token ? { 'Authorization': 'Bearer ' + token } : {}
+      }).catch(() => {});
     }
 
     if (!id) {
       document.getElementById('content').innerHTML = '<p class="text-center text-gray-500 py-12">Không tìm thấy mã tin đăng</p>';
     } else {
-      fetch('/api/listings/' + id)
+      fetch('/api/listings/' + id, {
+        headers: token ? { 'Authorization': 'Bearer ' + token } : {}
+      })
         .then(r => { if (!r.ok) throw new Error(); return r.json(); })
         .then(l => {
           const rawImages = (l.imageUrls && l.imageUrls.trim().length > 0)
@@ -1273,7 +1278,9 @@
       if (msgEl) { msgEl.className = 'text-xs font-bold p-3 rounded-xl hidden'; msgEl.textContent = ''; }
       
       try {
-        const res = await fetch('/api/listings/' + listingId);
+        const res = await fetch('/api/listings/' + listingId, {
+          headers: token ? { 'Authorization': 'Bearer ' + token } : {}
+        });
         if (!res.ok) throw new Error('Không thể tải thông tin tin đăng');
         const l = await res.json();
 
@@ -1332,20 +1339,28 @@
         imageUrls: document.getElementById('edit_imageUrls').value.trim()
       };
 
-      if (!payload.title) {
-        alert('Vui lòng nhập tiêu đề tin đăng');
+      if (!payload.title || payload.title.length < 10 || payload.title.length > 200) {
+        alert('⚠️ Tiêu đề tin đăng phải từ 10 đến 200 ký tự.');
         return;
       }
-      if (!payload.price || payload.price <= 0) {
-        alert('Vui lòng nhập mức giá hợp lệ');
+      if (!payload.price || payload.price < 1000000 || payload.price % 1 !== 0) {
+        alert('⚠️ Mức giá phải là số nguyên tối thiểu từ 1.000.000 VNĐ.');
         return;
       }
-      if (!payload.imageUrls) {
-        alert('⚠️ Vui lòng tải lên ít nhất 1 hình ảnh thực tế của bất động sản! Tin đăng bắt buộc phải có ảnh.');
+      if (!payload.area || payload.area <= 0) {
+        alert('⚠️ Diện tích bất động sản phải lớn hơn 0 m².');
         return;
       }
-      if (!payload.city) {
-        alert('Vui lòng chọn Tỉnh / Thành phố');
+      if (!payload.city || !payload.district || !payload.address) {
+        alert('⚠️ Vui lòng nhập đầy đủ Tỉnh/TP, Quận/Huyện và Địa chỉ chi tiết.');
+        return;
+      }
+      if (!payload.description || payload.description.length < 30 || payload.description.length > 2000) {
+        alert('⚠️ Nội dung mô tả chi tiết phải từ 30 đến 2.000 ký tự.');
+        return;
+      }
+      if (!payload.imageUrls || payload.imageUrls.length > 1000) {
+        alert('⚠️ Vui lòng tải lên ít nhất 1 hình ảnh thực tế và tổng độ dài đường dẫn không quá 1.000 ký tự.');
         return;
       }
 
@@ -1353,16 +1368,17 @@
       submitBtn.innerHTML = '<span class="material-symbols-outlined text-base animate-spin">refresh</span> Đang lưu...';
 
       try {
+        const freshToken = localStorage.getItem('accessToken') || token;
         const res = await fetch('/api/listings/' + listingId, {
           method: 'PUT',
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + token
+            'Authorization': 'Bearer ' + freshToken
           },
           body: JSON.stringify(payload)
         });
 
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         if (res.ok) {
           msgEl.className = 'text-xs font-bold p-3 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200 block';
           msgEl.textContent = '✅ ' + (data.message || 'Cập nhật tin đăng thành công!');
@@ -1574,7 +1590,7 @@
           })
         });
 
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         if (res.ok) {
           msgEl.textContent = '🎉 ' + data.message;
           msgEl.className = 'text-xs font-bold text-emerald-600 mt-2 text-center';
@@ -1628,9 +1644,12 @@
       }
 
       try {
+        const repHeaders = { 'Content-Type': 'application/json' };
+        const freshRepToken = localStorage.getItem('accessToken') || token;
+        if (freshRepToken) repHeaders['Authorization'] = 'Bearer ' + freshRepToken;
         const res = await fetch('/api/reports', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: repHeaders,
           body: JSON.stringify({
             listingId: currentReportListingId,
             reason: reason,
@@ -1640,9 +1659,9 @@
           })
         });
 
-        const data = await res.json();
-        alert(data.message || 'Đã gửi báo cáo vi phạm!');
-        closeReportModal();
+        const data = await res.json().catch(() => ({}));
+        alert(data.message || (res.ok ? 'Đã gửi báo cáo vi phạm!' : 'Không thể gửi báo cáo vi phạm.'));
+        if (res.ok) closeReportModal();
       } catch (err) {
         alert('Lỗi khi gửi báo cáo');
       }

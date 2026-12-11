@@ -20,8 +20,19 @@ public class UserService : IUserService
 
     public async Task<(bool Success, string Message)> RegisterAsync(RegisterRequest request)
     {
-        // Check if email already exists
-        var existingUser = await _context.Users.FirstOrDefaultAsync(u => u.Email == request.Email);
+        var normalizedEmail = (request.Email ?? string.Empty).Trim().ToLowerInvariant();
+        var fullName = (request.FullName ?? string.Empty).Trim();
+        var password = (request.Password ?? string.Empty).Trim();
+
+        if (string.IsNullOrWhiteSpace(fullName) || fullName.Length > 100)
+            return (false, "Vui lòng nhập họ và tên hợp lệ (tối đa 100 ký tự).");
+        if (string.IsNullOrWhiteSpace(normalizedEmail) || !normalizedEmail.Contains('@') || normalizedEmail.Length > 100)
+            return (false, "Địa chỉ email không hợp lệ (tối đa 100 ký tự).");
+        if (password.Length < 6)
+            return (false, "Mật khẩu phải có tối thiểu 6 ký tự.");
+
+        // Check if email already exists (case-insensitive)
+        var existingUser = await _context.Users.FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail);
         if (existingUser != null)
             return (false, "Email đã được sử dụng.");
 
@@ -51,17 +62,18 @@ public class UserService : IUserService
                 return (false, "Không được phép tự đăng ký tài khoản Quản trị viên.");
         }
 
-        bool hasPostingRole = role.HasFlag(Role.Seller) || role.HasFlag(Role.Landlord) || role.HasFlag(Role.Agent);
+        bool hasPostingRole = role.HasFlag(Role.Seller) || role.HasFlag(Role.Landlord) || role.HasFlag(Role.Agent) || role.HasFlag(Role.Broker);
         bool canPost = hasPostingRole || role.HasFlag(Role.Admin);
 
         var user = new User
         {
-            Email = request.Email,
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password),
-            FullName = request.FullName,
+            Email = normalizedEmail,
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(password),
+            FullName = fullName,
             Role = role,
             IsActive = true,
             RemainingPushes = canPost ? 5 : 0,
+            HasReceivedStarterPushes = canPost,
             CurrentPackage = "Thành viên thường",
             // Phân quyền & Rào chắn KYC: Các tài khoản mới có vai trò Người bán / Cho thuê / Môi giới khởi tạo kyc_status = 'Unverified'
             IsVerified = false,
@@ -78,7 +90,11 @@ public class UserService : IUserService
 
     public async Task<(bool Success, string Message, AuthResponse? Response)> AuthenticateAsync(LoginRequest request)
     {
-        var user = await _context.Users.FirstOrDefaultAsync(u => u.Email == request.Email);
+        var normalizedEmail = (request.Email ?? string.Empty).Trim().ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(normalizedEmail) || string.IsNullOrEmpty(request.Password))
+            return (false, "Email hoặc mật khẩu không đúng.", null);
+
+        var user = await _context.Users.FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail);
         if (user == null)
             return (false, "Email hoặc mật khẩu không đúng.", null);
 

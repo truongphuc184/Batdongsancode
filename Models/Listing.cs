@@ -50,7 +50,9 @@ public class Listing
 
     public bool? IsVip { get; set; } = false;
 
-    public int VipTier { get; set; } = 0; // 0: Tin Thường, 1: VIP Bạc, 2: VIP Vàng, 3: VIP Kim Cương
+    public int VipTier { get; set; } = 0; // 0: Tin Thường (miễn phí), 1: Tin Nổi bật / VIP (7/15/30 ngày)
+
+    public DateTime? VipExpiresAt { get; set; } // Thời điểm hết hạn Tin Nổi bật / VIP (UTC) — hết hạn tự hạ về Tin Thường
 
     public bool? IsVerified { get; set; } = true;
 

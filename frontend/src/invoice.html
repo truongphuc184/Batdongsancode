@@ -390,8 +390,9 @@
           document.getElementById('provEmail').textContent = data.provider.email;
         }
 
-        // Fill Invoice Metadata
-        const createdDate = new Date(data.createdAt);
+        // Fill Invoice Metadata (chuẩn hóa UTC -> giờ VN UTC+7)
+        const rawCreated = String(data.createdAt || '').trim();
+        const createdDate = new Date(/(Z|[+-]\d{2}:\d{2})$/i.test(rawCreated) ? rawCreated : (rawCreated + 'Z'));
         const dateStr = createdDate.toLocaleString('vi-VN', {
           year: 'numeric', month: '2-digit', day: '2-digit',
           hour: '2-digit', minute: '2-digit'
@@ -417,14 +418,31 @@
         document.getElementById('signDate').textContent = `Ngày ký: ${createdDate.toLocaleDateString('vi-VN')}`;
 
         // Fill Payment
+        const pkgIdLow = String(data.packageId || '').toLowerCase();
+        const invCatLabel = pkgIdLow === 'upgrade_vip'
+          ? 'Nâng cấp Tin Nổi bật / VIP'
+          : (pkgIdLow === 'wallet_topup'
+            ? 'Nạp tiền vào Ví BĐS'
+            : (pkgIdLow === 'wallet_withdraw'
+              ? 'Rút tiền từ Ví BĐS'
+              : (pkgIdLow.startsWith('push_') && (pkgIdLow.includes('direct') || pkgIdLow.includes('bulk') || pkgIdLow.includes('auto'))
+                ? 'Đẩy tin ưu tiên trực tiếp (Ví BĐS)'
+                : (data.isRetail ? 'Gói Đẩy Tin Lẻ / Chính Chủ' : 'Gói Hội Viên Theo Tháng'))));
         document.getElementById('invMethod').textContent = data.paymentMethod || 'VNPAY QR';
         document.getElementById('invStatus').textContent = `✓ ${data.status || 'Thành công'}`;
-        document.getElementById('invCategory').textContent = data.isRetail ? 'Gói Đẩy Tin Lẻ / Chính Chủ' : 'Gói Hội Viên Theo Tháng';
+        document.getElementById('invCategory').textContent = invCatLabel;
         document.getElementById('invDuration').textContent = data.durationLabel || '--';
 
         // Fill Line Item
         document.getElementById('itemPkgName').textContent = data.packageName;
-        document.getElementById('itemPushes').textContent = `+${data.addedPushes || 0} lượt đẩy tin lên đầu trang`;
+        const itemBenefitText = pkgIdLow === 'upgrade_vip'
+          ? 'Ưu tiên hiển thị Top đầu + viền sáng Tin Nổi bật'
+          : (pkgIdLow === 'wallet_topup'
+            ? 'Cộng trực tiếp vào Số dư Tài khoản chính (+5% KM nếu ≥ 500k)'
+            : (Number(data.addedPushes || 0) > 0
+              ? `+${data.addedPushes} lượt đẩy tin lên đầu trang`
+              : 'Dịch vụ đẩy tin / giao dịch Ví BĐS'));
+        document.getElementById('itemPushes').textContent = itemBenefitText;
         document.getElementById('itemDuration').textContent = data.durationLabel || '--';
         document.getElementById('itemPkgCode').textContent = (data.packageId || '').toUpperCase();
 

@@ -62,6 +62,10 @@ public class LeadsController : ControllerBase
                 return BadRequest(new { message = "Bạn là người đăng tin bất động sản này, không thể tự gửi yêu cầu tư vấn cho chính mình!" });
             }
             callerUser = await _context.Users.FindAsync(callerUserId);
+            if (callerUser != null && !callerUser.IsActive)
+            {
+                return StatusCode(403, new { message = "Tài khoản của bạn đã bị tạm khóa nên không thể gửi yêu cầu tư vấn." });
+            }
         }
 
         // Phân tách chặt chẽ nghiệp vụ mua/thuê theo loại tin đăng:
@@ -122,14 +126,27 @@ public class LeadsController : ControllerBase
             return BadRequest(new { message = "Tin đăng này chưa được công khai hoặc đã hết hạn hiển thị." });
         }
 
+        var cleanName = dto.CustomerName.Trim();
+        var cleanPhone = dto.CustomerPhone.Trim();
+        var cleanNotes = dto.Notes?.Trim();
+        if (cleanName.Length > 100) cleanName = cleanName[..100];
+        if (cleanPhone.Length > 50) cleanPhone = cleanPhone[..50];
+        if (cleanNotes != null && cleanNotes.Length > 500) cleanNotes = cleanNotes[..500];
+
+        // Nếu người dùng đã đăng nhập, dùng chính Email của tài khoản đang đăng nhập để tránh giả mạo lịch sử my-sent-requests
+        var resolvedEmail = callerUser != null
+            ? callerUser.Email
+            : (string.IsNullOrWhiteSpace(dto.CustomerEmail) ? null : dto.CustomerEmail.Trim());
+        if (resolvedEmail != null && resolvedEmail.Length > 100) resolvedEmail = resolvedEmail[..100];
+
         var lead = new Lead
         {
             ListingId = dto.ListingId,
             OwnerId = listing.OwnerId,
-            CustomerName = dto.CustomerName.Trim(),
-            CustomerPhone = dto.CustomerPhone.Trim(),
-            CustomerEmail = dto.CustomerEmail?.Trim(),
-            Notes = dto.Notes?.Trim(),
+            CustomerName = cleanName,
+            CustomerPhone = cleanPhone,
+            CustomerEmail = resolvedEmail,
+            Notes = cleanNotes,
             Status = LeadStatus.NEW,
             CreatedAt = DateTime.UtcNow
         };
@@ -153,6 +170,8 @@ public class LeadsController : ControllerBase
         var user = await _context.Users.FindAsync(userId);
         if (user == null)
             return Unauthorized(new { message = "Không tìm thấy thông tin tài khoản người dùng" });
+        if (!user.IsActive)
+            return StatusCode(403, new { message = "Tài khoản của bạn đã bị tạm khóa nên không thể gửi phản hồi." });
 
         bool isAdmin = user.Role.HasFlag(Role.Admin);
 
@@ -238,6 +257,8 @@ public class LeadsController : ControllerBase
         var user = await _context.Users.FindAsync(userId);
         if (user == null)
             return Unauthorized(new { message = "Không tìm thấy thông tin tài khoản người dùng" });
+        if (!user.IsActive)
+            return StatusCode(403, new { message = "Tài khoản của bạn đã bị tạm khóa nên không thể gửi phản hồi." });
 
         var userEmail = (user.Email ?? string.Empty).Trim().ToLower();
         bool hasBuyer = user.Role.HasFlag(Role.Buyer);
@@ -328,6 +349,7 @@ public class LeadsController : ControllerBase
 
         var user = await _context.Users.FindAsync(userId);
         if (user == null) return Unauthorized();
+        if (!user.IsActive) return StatusCode(403, new { message = "Tài khoản của bạn đã bị tạm khóa nên không thể cập nhật trạng thái khách hàng." });
 
         var lead = await _context.Leads.FindAsync(id);
         if (lead == null) return NotFound(new { message = "Không tìm thấy khách hàng" });
@@ -336,14 +358,20 @@ public class LeadsController : ControllerBase
         if (lead.OwnerId != userId && !isAdmin)
             return Forbid();
 
-        if (!string.IsNullOrEmpty(dto.Status) && Enum.TryParse<LeadStatus>(dto.Status, true, out var parsedStatus))
+        if (!string.IsNullOrWhiteSpace(dto.Status))
         {
+            var rawSt = dto.Status.Trim();
+            if (int.TryParse(rawSt, out _) || !Enum.TryParse<LeadStatus>(rawSt, true, out var parsedStatus))
+            {
+                return BadRequest(new { message = "Trạng thái chăm sóc khách hàng không hợp lệ (chỉ nhận NEW, CONSULTING, VIEWING, NEGOTIATING, DEALT, CANCELED)." });
+            }
             lead.Status = parsedStatus;
         }
 
         if (dto.ResponseMessage != null)
         {
-            lead.ResponseMessage = dto.ResponseMessage.Trim();
+            var resp = dto.ResponseMessage.Trim();
+            lead.ResponseMessage = resp.Length > 500 ? resp[..500] : resp;
             lead.RespondedAt = DateTime.UtcNow;
         }
 
@@ -369,6 +397,8 @@ public class LeadsController : ControllerBase
         var user = await _context.Users.FindAsync(userId);
         if (user == null)
             return Unauthorized(new { message = "Không tìm thấy thông tin tài khoản người dùng" });
+        if (!user.IsActive)
+            return StatusCode(403, new { message = "Tài khoản của bạn đã bị tạm khóa nên không thể gửi phản hồi." });
 
         var lead = await _context.Leads.FindAsync(id);
         if (lead == null)

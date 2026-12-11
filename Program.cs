@@ -244,6 +244,15 @@ static async Task EnsureDatabaseSchemaUpdatedAsync(AppDbContext db)
         IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'CurrentPackage')
             ALTER TABLE Users ADD CurrentPackage NVARCHAR(100) NULL DEFAULT N'Thành viên thường';
 
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'PackageExpiresAt')
+            ALTER TABLE Users ADD PackageExpiresAt DATETIME2 NULL;
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'HasReceivedStarterPushes')
+        BEGIN
+            ALTER TABLE Users ADD HasReceivedStarterPushes BIT NOT NULL DEFAULT 0;
+            EXEC('SET QUOTED_IDENTIFIER ON; UPDATE Users SET HasReceivedStarterPushes = 1 WHERE RemainingPushes > 0 OR Role LIKE ''%Seller%'' OR Role LIKE ''%Landlord%'' OR Role LIKE ''%Agent%'' OR Role LIKE ''%Broker%'';');
+        END
+
         IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'IsVerified')
             ALTER TABLE Users ADD IsVerified BIT NOT NULL DEFAULT 0;
 
@@ -320,8 +329,10 @@ static async Task EnsureDatabaseSchemaUpdatedAsync(AppDbContext db)
         IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'VipTier')
         BEGIN
             ALTER TABLE Listings ADD VipTier INT NOT NULL DEFAULT 0;
-            EXEC('UPDATE Listings SET VipTier = 2 WHERE IsVip = 1 AND VipTier = 0;');
         END
+
+        IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'VipExpiresAt')
+            ALTER TABLE Listings ADD VipExpiresAt DATETIME2 NULL;
 
         IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'AutoPushEnabled')
             ALTER TABLE Listings ADD AutoPushEnabled BIT NOT NULL DEFAULT 0;
@@ -450,33 +461,56 @@ public class ExpiredListingCleanupService : BackgroundService
         using var scope = _scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var nowUtc = DateTime.UtcNow;
-        var expiredIds = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
+
+        // 1. Tự động hạ hạng các tin Nổi bật / VIP đã hết hạn gói VIP về Tin Thường (không xóa tin)
+        var expiredVipListings = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
+            db.Listings
+              .Where(l => (l.VipTier > 0 || l.IsVip == true)
+                       && l.VipExpiresAt != null
+                       && l.VipExpiresAt <= nowUtc),
+            ct);
+
+        bool anySaved = false;
+        if (expiredVipListings.Count > 0)
+        {
+            foreach (var vipItem in expiredVipListings)
+            {
+                vipItem.VipTier = 0;
+                vipItem.IsVip = false;
+                vipItem.VipExpiresAt = null;
+                vipItem.UpdatedAt = nowUtc;
+            }
+            anySaved = true;
+            Console.WriteLine($">>> [AUTO VIP DOWNGRADE] Đã hạ {expiredVipListings.Count} tin hết hạn VIP về Tin Thường lúc {nowUtc:HH:mm:ss} UTC.");
+        }
+
+        // 2. Soft Expire: chỉ chuyển các tin Approved đã quá hạn hiển thị sang trạng thái Expired và tắt AutoPush
+        // (KHÔNG xóa cứng để giữ nguyên lịch sử Leads, Reports, thống kê và không xóa nhầm tin Pending/Rejected).
+        var expiredListings = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
             db.Listings
               .Where(l => l.ExpiresAt != null
                        && l.ExpiresAt <= nowUtc
-                       && l.Status != Batdongsancode.Models.ListingStatus.Sold
-                       && l.Status != Batdongsancode.Models.ListingStatus.Rented
-                       && l.Status != Batdongsancode.Models.ListingStatus.Closed)
-              .Select(l => l.Id),
+                       && l.Status == Batdongsancode.Models.ListingStatus.Approved),
             ct);
 
-        if (expiredIds.Count == 0) return;
-
-        var leads = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
-            db.Leads.Where(ld => expiredIds.Contains(ld.ListingId)), ct);
-        if (leads.Count > 0) db.Leads.RemoveRange(leads);
-
-        var reports = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
-            db.Reports.Where(r => expiredIds.Contains(r.ListingId)), ct);
-        if (reports.Count > 0) db.Reports.RemoveRange(reports);
-
-        var expiredListings = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
-            db.Listings.Where(l => expiredIds.Contains(l.Id)), ct);
         if (expiredListings.Count > 0)
         {
-            db.Listings.RemoveRange(expiredListings);
+            foreach (var item in expiredListings)
+            {
+                item.Status = Batdongsancode.Models.ListingStatus.Expired;
+                item.AutoPushEnabled = false;
+                item.VipTier = 0;
+                item.IsVip = false;
+                item.VipExpiresAt = null;
+                item.UpdatedAt = nowUtc;
+            }
+            anySaved = true;
+            Console.WriteLine($">>> [AUTO EXPIRE] Đã chuyển {expiredListings.Count} tin hết hạn sang trạng thái Expired lúc {nowUtc:HH:mm:ss} UTC.");
+        }
+
+        if (anySaved)
+        {
             await db.SaveChangesAsync(ct);
-            Console.WriteLine($">>> [AUTO EXPIRE] Đã tự động gỡ & xóa {expiredListings.Count} tin hết hạn lúc {nowUtc:HH:mm:ss} UTC.");
         }
     }
 }
@@ -489,6 +523,13 @@ public class AutoPushBackgroundService : BackgroundService
     public AutoPushBackgroundService(IServiceScopeFactory scopeFactory)
     {
         _scopeFactory = scopeFactory;
+    }
+
+    private static bool SupportsAutoPushPackage(string? currentPackage)
+    {
+        if (string.IsNullOrWhiteSpace(currentPackage)) return false;
+        return currentPackage.Contains("Tiêu chuẩn", StringComparison.OrdinalIgnoreCase)
+            || currentPackage.Contains("Cao cấp", StringComparison.OrdinalIgnoreCase);
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -513,86 +554,166 @@ public class AutoPushBackgroundService : BackgroundService
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var nowUtc = DateTime.UtcNow;
         var nowLocal = nowUtc.AddHours(7); // Giờ Việt Nam (UTC+7)
-        var currentHhMm = nowLocal.ToString("HH:mm");
+        var todayLocal = nowLocal.Date;
 
-        var candidates = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
-            Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.Include(db.Listings, l => l.Owner)
+        var candidateIds = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
+            db.Listings.AsNoTracking()
               .Where(l => l.AutoPushEnabled
                        && !string.IsNullOrWhiteSpace(l.AutoPushTimes)
                        && l.Status == Batdongsancode.Models.ListingStatus.Approved
                        && (l.ScheduledAt == null || l.ScheduledAt <= nowUtc)
-                       && (l.ExpiresAt == null || l.ExpiresAt > nowUtc)),
+                       && (l.ExpiresAt == null || l.ExpiresAt > nowUtc))
+              .Select(l => new { l.Id, l.OwnerId }),
             ct);
 
-        if (candidates.Count == 0) return;
+        if (candidateIds.Count == 0) return;
 
-        bool anyChanged = false;
-        foreach (var listing in candidates)
+        // Gom theo từng Owner để khóa hàng (UPDLOCK, ROWLOCK) trong transaction, chống race condition với đẩy tay / rút tiền
+        foreach (var ownerGroup in candidateIds.GroupBy(x => x.OwnerId))
         {
-            var owner = listing.Owner;
-            if (owner == null || !owner.IsActive) continue;
-
-            if (!listing.AutoPushDate.HasValue || listing.AutoPushDate.Value.Date != nowLocal.Date)
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+            try
             {
-                listing.AutoPushDate = nowLocal.Date;
-                listing.AutoPushCountToday = 0;
-            }
-
-            int maxPerDay = Math.Clamp(listing.AutoPushPerDay, 1, 6);
-            if (listing.AutoPushCountToday >= maxPerDay) continue;
-
-            if (listing.LastAutoPushedAt.HasValue && listing.LastAutoPushedAt.Value > nowUtc.AddMinutes(-2))
-                continue;
-
-            var slots = (listing.AutoPushTimes ?? "")
-                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            if (!slots.Any(s => string.Equals(s, currentHhMm, StringComparison.OrdinalIgnoreCase)))
-                continue;
-
-            if (owner.RemainingPushes > 0)
-            {
-                owner.RemainingPushes -= 1;
-            }
-            else if (listing.AutoPushUseWallet && (owner.WalletBalance + owner.PromoBalance) >= RetailPushFee)
-            {
-                long usePromo = Math.Min(owner.PromoBalance, RetailPushFee);
-                long useMain = RetailPushFee - usePromo;
-                owner.PromoBalance -= usePromo;
-                owner.WalletBalance -= useMain;
-
-                db.PackageTransactions.Add(new Batdongsancode.Models.PackageTransaction
+                var owner = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.FirstOrDefaultAsync(
+                    db.Users.FromSqlInterpolated($"SELECT * FROM Users WITH (UPDLOCK, ROWLOCK) WHERE Id = {ownerGroup.Key}"),
+                    ct);
+                if (owner == null || !owner.IsActive)
                 {
-                    TransactionCode = $"AP-{nowUtc:MMddHHmmss}-{listing.Id}",
-                    UserId = owner.Id,
-                    UserName = owner.FullName,
-                    UserEmail = owner.Email,
-                    UserPhone = owner.Phone,
-                    PackageId = "push_auto_wallet",
-                    PackageName = $"Đẩy tin tự động (#BDS-{listing.Id})",
-                    AddedPushes = 0,
-                    Amount = RetailPushFee,
-                    PaymentMethod = "WALLET",
-                    Status = "Thành công",
-                    IsRetail = true,
-                    CreatedAt = nowUtc
-                });
+                    await tx.RollbackAsync(ct);
+                    continue;
+                }
+
+                // Tự động hạ gói nếu gói Hội viên tháng đã hết hạn
+                bool ownerModified = false;
+                if (owner.PackageExpiresAt.HasValue && owner.PackageExpiresAt.Value <= nowUtc)
+                {
+                    owner.CurrentPackage = "Thành viên thường";
+                    owner.PackageExpiresAt = null;
+                    ownerModified = true;
+                }
+
+                bool isAdmin = owner.Role.HasFlag(Batdongsancode.Models.Role.Admin);
+                if (!isAdmin && !SupportsAutoPushPackage(owner.CurrentPackage))
+                {
+                    if (ownerModified)
+                    {
+                        await db.SaveChangesAsync(ct);
+                        await tx.CommitAsync(ct);
+                    }
+                    else
+                    {
+                        await tx.RollbackAsync(ct);
+                    }
+                    continue;
+                }
+
+                var listingIds = ownerGroup.Select(x => x.Id).ToList();
+                var listings = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
+                    db.Listings.Where(l => listingIds.Contains(l.Id)
+                                        && l.AutoPushEnabled
+                                        && l.Status == Batdongsancode.Models.ListingStatus.Approved
+                                        && (l.ScheduledAt == null || l.ScheduledAt <= nowUtc)
+                                        && (l.ExpiresAt == null || l.ExpiresAt > nowUtc)),
+                    ct);
+
+                bool anyChanged = ownerModified;
+                foreach (var listing in listings)
+                {
+                    if (!listing.AutoPushDate.HasValue || listing.AutoPushDate.Value.Date != todayLocal)
+                    {
+                        listing.AutoPushDate = todayLocal;
+                        listing.AutoPushCountToday = 0;
+                    }
+
+                    int maxPerDay = Math.Clamp(listing.AutoPushPerDay, 1, 6);
+                    if (listing.AutoPushCountToday >= maxPerDay) continue;
+
+                    // Kiểm tra khung giờ trong cửa sổ dung sai 3 phút để không bỏ lỡ slot nếu vòng lặp bị trễ,
+                    // đồng thời đảm bảo mỗi slot trong ngày chỉ bắn tối đa 1 lần nhờ so sánh LastAutoPushedAt < slotUtc.
+                    var slots = (listing.AutoPushTimes ?? "")
+                        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+                    string? matchedSlotStr = null;
+                    foreach (var s in slots)
+                    {
+                        if (!TimeSpan.TryParseExact(s, new[] { @"hh\:mm", @"h\:mm" }, null, out var slotTs))
+                            continue;
+                        // Hỗ trợ cả mốc sát nửa đêm (VD: 23:58, 23:59) khi tick 30s rơi sang 00:00–00:02 ngày hôm sau
+                        var candidateSlotUtcs = new List<DateTime> { todayLocal.Add(slotTs).AddHours(-7) };
+                        if (nowLocal.TimeOfDay < TimeSpan.FromMinutes(3) && slotTs >= TimeSpan.FromHours(23).Add(TimeSpan.FromMinutes(57)))
+                        {
+                            candidateSlotUtcs.Add(todayLocal.AddDays(-1).Add(slotTs).AddHours(-7));
+                        }
+                        if (candidateSlotUtcs.Any(slotUtc =>
+                            nowUtc >= slotUtc && nowUtc < slotUtc.AddMinutes(3)
+                            && (!listing.LastAutoPushedAt.HasValue || listing.LastAutoPushedAt.Value < slotUtc)))
+                        {
+                            matchedSlotStr = $"{slotTs.Hours:00}:{slotTs.Minutes:00}";
+                            break;
+                        }
+                    }
+
+                    if (matchedSlotStr == null) continue;
+
+                    if (!isAdmin)
+                    {
+                        if (owner.RemainingPushes > 0)
+                        {
+                            owner.RemainingPushes -= 1;
+                        }
+                        else if (listing.AutoPushUseWallet && (owner.WalletBalance + owner.PromoBalance) >= RetailPushFee)
+                        {
+                            long usePromo = Math.Min(owner.PromoBalance, RetailPushFee);
+                            long useMain = RetailPushFee - usePromo;
+                            owner.PromoBalance -= usePromo;
+                            owner.WalletBalance -= useMain;
+
+                            db.PackageTransactions.Add(new Batdongsancode.Models.PackageTransaction
+                            {
+                                TransactionCode = $"AP-{nowUtc:MMddHHmmssfff}-{listing.Id}",
+                                UserId = owner.Id,
+                                UserName = owner.FullName ?? string.Empty,
+                                UserEmail = owner.Email ?? string.Empty,
+                                UserPhone = owner.Phone,
+                                PackageId = "push_auto_wallet",
+                                PackageName = $"Đẩy tin tự động (#BDS-{listing.Id})",
+                                AddedPushes = 0,
+                                Amount = RetailPushFee,
+                                PaymentMethod = "WALLET",
+                                Status = "Thành công",
+                                IsRetail = true,
+                                CreatedAt = nowUtc
+                            });
+                        }
+                        else
+                        {
+                            continue;
+                        }
+                    }
+
+                    listing.PriorityTime = nowUtc;
+                    listing.UpdatedAt = nowUtc;
+                    listing.LastAutoPushedAt = nowUtc;
+                    listing.AutoPushCountToday += 1;
+                    anyChanged = true;
+                    Console.WriteLine($">>> [AUTO PUSH] Đã đẩy tin #{listing.Id} vào khung {matchedSlotStr} VN.");
+                }
+
+                if (anyChanged)
+                {
+                    await db.SaveChangesAsync(ct);
+                    await tx.CommitAsync(ct);
+                }
+                else
+                {
+                    await tx.RollbackAsync(ct);
+                }
             }
-            else
+            catch
             {
-                continue;
+                await tx.RollbackAsync(ct);
+                throw;
             }
-
-            listing.PriorityTime = nowUtc;
-            listing.UpdatedAt = nowUtc;
-            listing.LastAutoPushedAt = nowUtc;
-            listing.AutoPushCountToday += 1;
-            anyChanged = true;
-            Console.WriteLine($">>> [AUTO PUSH] Đã đẩy tin #{listing.Id} (Tier {listing.VipTier}) lúc {currentHhMm} VN.");
-        }
-
-        if (anyChanged)
-        {
-            await db.SaveChangesAsync(ct);
         }
     }
 }

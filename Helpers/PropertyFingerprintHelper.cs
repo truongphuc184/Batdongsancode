@@ -33,18 +33,48 @@ public static class PropertyFingerprintHelper
     }
 
     /// <summary>
-    /// Chuẩn hóa chuỗi: chữ thường, bỏ dấu, bỏ ký tự đặc biệt, thu gọn khoảng trắng
+    /// Chuẩn hóa chuỗi: chữ thường, bỏ dấu, bỏ ký tự đặc biệt, loại bỏ các từ khóa hành chính/địa chỉ dư thừa
+    /// (thanh pho, thi xa, thi tran, phuong, duong, huyen, quan, pho, so, xa, tp, tx, p, q, h, x)
+    /// nhưng vẫn bảo toàn mã tòa/block/lô (VD: "Tòa P - 1205", "Tòa H - 1205", "Lô X") và tên phố riêng (VD: "Xã Đàn").
     /// </summary>
-    public static string CleanString(string text)
+    public static string CleanString(string text, bool isAdminUnit = false)
     {
         if (string.IsNullOrWhiteSpace(text)) return string.Empty;
 
         var noDiacritics = RemoveDiacritics(text).ToLowerInvariant();
         // Thay thế ký tự đặc biệt bằng khoảng trắng, chỉ giữ chữ cái và số
         var alphaNumeric = Regex.Replace(noDiacritics, @"[^a-z0-9\s]", " ");
-        // Thu gọn nhiều khoảng trắng thành 1
+        // Thu gọn nhiều khoảng trắng thành 1 trước khi lọc cụm từ nhiều từ ("thanh pho")
         var singleSpaced = Regex.Replace(alphaNumeric, @"\s+", " ").Trim();
-        return singleSpaced;
+
+        // Chuẩn hóa tên viết tắt phổ biến ở cấp hành chính (Tỉnh/TP, Quận/Huyện)
+        var normalized = singleSpaced;
+        if (isAdminUnit)
+        {
+            normalized = Regex.Replace(normalized, @"\b(?:tp\s*)?hcm\b", "ho chi minh");
+            normalized = Regex.Replace(normalized, @"\b(?:q|p)(\d+)\b", "$1");
+            normalized = Regex.Replace(
+                normalized,
+                @"\b(?:thanh pho|thi xa|thi tran|phuong|duong|huyen|quan|pho|so|xa|tp|tx|p|q|h|x)\b",
+                " ");
+        }
+        else
+        {
+            // Bỏ các từ khóa hành chính đầy đủ, nhưng tránh cắt tên đường riêng như "Xã Đàn"
+            normalized = Regex.Replace(
+                normalized,
+                @"\b(?:thanh pho|thi xa|thi tran|phuong|duong|huyen|quan|pho|so|tp|tx)\b",
+                " ");
+            normalized = Regex.Replace(normalized, @"\bxa\b(?!\s+dan\b)", " ");
+            // Chỉ bỏ ký tự viết tắt đơn (p, q, h, x) khi KHÔNG đứng sau từ chỉ tòa/block/lô/căn/tầng/khu
+            normalized = Regex.Replace(
+                normalized,
+                @"(?<!\b(?:toa|thap|block|khu|lo|can|tang|nha|day|cong)\s)\b(?:p|q|h|x)\b(?=\s+(?:\d|[a-z]{2,}))",
+                " ");
+        }
+
+        var cleaned = Regex.Replace(normalized, @"\s+", " ").Trim();
+        return string.IsNullOrEmpty(cleaned) ? singleSpaced : cleaned;
     }
 
     /// <summary>
@@ -54,9 +84,9 @@ public static class PropertyFingerprintHelper
     /// </summary>
     public static string GenerateFingerprint(string? city, string? district, string? address, double? area, int? bedrooms)
     {
-        var cleanCity = CleanString(city ?? "");
-        var cleanDistrict = CleanString(district ?? "");
-        var cleanAddress = CleanString(address ?? "");
+        var cleanCity = CleanString(city ?? "", isAdminUnit: true);
+        var cleanDistrict = CleanString(district ?? "", isAdminUnit: true);
+        var cleanAddress = CleanString(address ?? "", isAdminUnit: false);
 
         var roundArea = (int)Math.Round(area ?? 0, MidpointRounding.AwayFromZero);
         var beds = bedrooms ?? 0;
