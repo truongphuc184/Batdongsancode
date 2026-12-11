@@ -46,11 +46,13 @@
     }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" defer></script>
-  <script src="js/ui_helpers.js?v=20261205e"></script>
+  <script src="js/ui_helpers.js?v=20261211b"></script>
+  <link rel="stylesheet" href="css/christmas-snow.css?v=20261211"/>
+  <script src="js/christmas-snow.js?v=20261211" defer></script>
 </head>
-<body class="bg-gray-50 min-h-screen pb-20">
-  <!-- Header -->
-  <header class="bg-white shadow-sm sticky top-0 z-50">
+<body class="bg-slate-50 min-h-screen pb-24">
+  <!-- Header kính mờ đồng bộ -->
+  <header class="bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-xs sticky top-0 z-50">
     <div class="max-w-4xl lg:max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
       <div class="flex items-center gap-2 sm:gap-3">
         <a href="home_property_search.html" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center hover:bg-gray-100 transition-colors">
@@ -188,10 +190,16 @@
                 Copy
               </button>
             </div>
-            <button type="button" onclick="openTopupModal()" class="px-5 py-2.5 bg-gray-900 hover:bg-black text-white rounded-xl font-bold text-xs shadow-sm flex items-center justify-center gap-1.5 cursor-pointer transition-all">
-              <span class="material-symbols-outlined text-base">add_card</span>
-              <span>Nạp Tiền vào Tài khoản</span>
-            </button>
+            <div class="flex items-center gap-2 flex-wrap justify-end">
+              <button type="button" onclick="openTopupModal()" class="flex-1 sm:flex-none px-4 py-2.5 bg-gray-900 hover:bg-black active:scale-95 text-white rounded-xl font-bold text-xs shadow-sm flex items-center justify-center gap-1.5 cursor-pointer transition-all">
+                <span class="material-symbols-outlined text-base">add_card</span>
+                <span>Nạp Tiền vào Tài khoản</span>
+              </button>
+              <button type="button" onclick="openWithdrawModal()" class="flex-1 sm:flex-none px-4 py-2.5 bg-white hover:bg-gray-50 active:scale-95 text-gray-800 border border-gray-300 rounded-xl font-bold text-xs shadow-2xs flex items-center justify-center gap-1.5 cursor-pointer transition-all">
+                <span class="material-symbols-outlined text-base text-gray-600">payments</span>
+                <span>Rút tiền</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -272,7 +280,7 @@
       </a>
       <button type="button" id="menuPackageHistoryTab" onclick="togglePackageHistorySection()" class="w-full flex items-center gap-4 px-6 py-4 hover:bg-indigo-50/50 border-b border-gray-100 transition-colors text-left cursor-pointer hidden">
         <span class="material-symbols-outlined text-indigo-600">receipt_long</span>
-        <span class="font-medium text-gray-800">Lịch sử mua gói & Hóa đơn (<span id="pkgHistoryCountBadge" class="font-bold text-indigo-600">0</span>)</span>
+        <span class="font-medium text-gray-800">Lịch sử giao dịch Ví BĐS &amp; Hóa đơn (<span id="pkgHistoryCountBadge" class="font-bold text-indigo-600">0</span>)</span>
         <span class="text-xs text-indigo-600 font-bold ml-auto flex items-center gap-1" id="pkgHistoryToggleHint">
           <span id="pkgHistoryToggleText">Xem lịch sử</span>
           <span class="material-symbols-outlined text-sm transition-transform duration-300 ease-out" id="pkgHistoryArrowIcon">expand_more</span>
@@ -648,17 +656,17 @@
       </div>
     </div>
 
-    <!-- KHU VỰC LỊCH SỬ MUA GÓI DỊCH VỤ & XUẤT HÓA ĐƠN (CHỈ DÀNH CHO VAI TRÒ MUA GÓI: SELLER, LANDLORD, AGENT) -->
+    <!-- KHU VỰC GỘP: LỊCH SỬ GIAO DỊCH VÍ BĐS & HÓA ĐƠN (CHỈ DÀNH CHO VAI TRÒ CÓ VÍ BĐS: SELLER, LANDLORD, AGENT) -->
     <div id="packageHistorySection" class="bg-white rounded-2xl shadow-sm mt-4 p-5 sm:p-6 border border-indigo-200 hidden">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b mb-4">
         <div>
           <h3 class="text-base font-bold text-gray-900 flex items-center gap-2">
             <span class="material-symbols-outlined text-indigo-600">receipt_long</span>
-            Lịch sử mua gói & Xuất hóa đơn (<span id="pkgHistorySectionCount">0</span>)
+            Lịch sử giao dịch Ví BĐS &amp; Hóa đơn (<span id="pkgHistorySectionCount">0</span>)
           </h3>
-          <p class="text-xs text-gray-500 mt-0.5">Danh sách các gói hội viên và gói đẩy tin bạn đã thanh toán</p>
+          <p class="text-xs text-gray-500 mt-0.5">Toàn bộ giao dịch nạp tiền, rút tiền, thanh toán gói/tin đăng và xuất hóa đơn điện tử</p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
           <button type="button" onclick="loadMyPackageHistory()" class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-semibold text-gray-700 flex items-center gap-1 cursor-pointer">
             <span class="material-symbols-outlined text-sm">refresh</span> Làm mới
           </button>
@@ -667,8 +675,17 @@
           </a>
         </div>
       </div>
+
+      <!-- Bộ lọc nhanh loại giao dịch -->
+      <div class="flex items-center gap-1.5 flex-wrap mb-3" id="walletTxFilterBar">
+        <button type="button" onclick="setWalletTxFilter('all')" data-wtx-filter="all" class="px-3 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white cursor-pointer transition-all">Tất cả</button>
+        <button type="button" onclick="setWalletTxFilter('topup')" data-wtx-filter="topup" class="px-3 py-1 rounded-lg text-xs font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer transition-all">Nạp tiền</button>
+        <button type="button" onclick="setWalletTxFilter('withdraw')" data-wtx-filter="withdraw" class="px-3 py-1 rounded-lg text-xs font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer transition-all">Rút tiền</button>
+        <button type="button" onclick="setWalletTxFilter('payment')" data-wtx-filter="payment" class="px-3 py-1 rounded-lg text-xs font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer transition-all">Thanh toán tin / gói</button>
+      </div>
+
       <div id="packageHistoryContainer" class="space-y-3">
-        <div class="text-center py-6 text-gray-400 text-xs">Đang tải lịch sử mua gói...</div>
+        <div class="text-center py-6 text-gray-400 text-xs">Đang tải lịch sử giao dịch...</div>
       </div>
     </div>
 
@@ -1424,7 +1441,7 @@
         // Quản trị viên: Hiển thị tài khoản cơ bản & lối vào Quản trị; ẩn thông tin cá nhân & các tính năng đăng tin/ví
         document.getElementById('mainProfileCard')?.classList.remove('hidden');
         document.getElementById('profileMainMenu')?.classList.add('hidden');
-        ['walletBalanceCard','myListingsSection','packagePushBox','upgradePackageBtn','menuPackagesLink','menuPackageHistoryTab','pkgHistorySection','buyerUpgradeBanner','sellerActionsBox','crmSection','marketAnalyticsSection','sentRequestsSection','menuKycTab','kycStatusBadge','kycTabSection','savedListingsSection','personalDetailsBox','btnEditPersonalProfile','btnPreviewPublicSelf','openSwitchRoleBtn','userPhoneWrapper'].forEach(id => {
+        ['walletBalanceCard','walletTxHistoryCard','myListingsSection','packagePushBox','upgradePackageBtn','menuPackagesLink','menuPackageHistoryTab','pkgHistorySection','buyerUpgradeBanner','sellerActionsBox','crmSection','marketAnalyticsSection','sentRequestsSection','menuKycTab','kycStatusBadge','kycTabSection','savedListingsSection','personalDetailsBox','btnEditPersonalProfile','btnPreviewPublicSelf','openSwitchRoleBtn','userPhoneWrapper'].forEach(id => {
           document.getElementById(id)?.classList.add('hidden');
         });
         if (adminBtn) adminBtn.classList.remove('hidden');
@@ -1624,7 +1641,7 @@
           if (bk) { bk.href = 'home_property_search.html'; bk.textContent = '← Về trang tìm kiếm'; }
         }
       }
-      ['profileMainMenu','btnEditPersonalProfile','btnPreviewPublicSelf','openSwitchRoleBtn','walletBalanceCard','packagePushBox','upgradePackageBtn','buyerUpgradeBanner','sellerActionsBox','adminCardBox','avatarFileInput'].forEach(id => {
+      ['profileMainMenu','btnEditPersonalProfile','btnPreviewPublicSelf','openSwitchRoleBtn','walletBalanceCard','walletTxHistoryCard','packagePushBox','upgradePackageBtn','buyerUpgradeBanner','sellerActionsBox','adminCardBox','avatarFileInput'].forEach(id => {
         document.getElementById(id)?.classList.add('hidden');
       });
       document.querySelector('label[for="avatarFileInput"]')?.classList.add('hidden');
@@ -1799,6 +1816,9 @@
             document.getElementById('userPackageName').textContent = s.currentPackage || 'Thành viên thường';
             document.getElementById('userPushesCount').textContent = (s.remainingPushes !== undefined ? s.remainingPushes : 0) + ' lượt';
             renderWalletDisplay(s);
+            if (s.canBuyPackages && typeof loadWalletTxHistory === 'function') {
+              loadWalletTxHistory();
+            }
           }
         })
         .catch(() => {});
@@ -2926,6 +2946,147 @@ function openEditProfileModal() {
       }
     }
 
+    let unifiedHistoryData = { transactions: [], totalPushesBought: 0, totalSpent: 0 };
+    let currentUnifiedTxFilter = 'all';
+
+    function setWalletTxFilter(filterKey) {
+      currentUnifiedTxFilter = filterKey || 'all';
+      document.querySelectorAll('[data-wtx-filter]').forEach(b => {
+        const active = b.getAttribute('data-wtx-filter') === currentUnifiedTxFilter;
+        b.className = active
+          ? 'px-3 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white cursor-pointer transition-all'
+          : 'px-3 py-1 rounded-lg text-xs font-semibold bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer transition-all';
+      });
+      renderUnifiedHistoryTable();
+    }
+
+    function renderUnifiedHistoryTable() {
+      const container = document.getElementById('packageHistoryContainer');
+      if (!container) return;
+      const allTxns = unifiedHistoryData.transactions || [];
+
+      if (allTxns.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-8 bg-gray-50 rounded-xl border border-dashed border-gray-300">
+            <span class="material-symbols-outlined text-4xl text-gray-300 mb-1">receipt_long</span>
+            <p class="text-sm font-bold text-gray-700">Bạn chưa có giao dịch nào</p>
+            <p class="text-xs text-gray-400 mt-1">Các giao dịch nạp tiền, rút tiền và mua gói dịch vụ / đẩy tin sẽ hiển thị đầy đủ tại đây.</p>
+            <a href="packages.html" class="mt-3 inline-flex items-center gap-1 px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold shadow-xs hover:bg-indigo-700">
+              Xem bảng giá gói dịch vụ
+            </a>
+          </div>
+        `;
+        return;
+      }
+
+      const filtered = allTxns.filter(t => {
+        const pid = String(t.packageId || '').toLowerCase();
+        if (currentUnifiedTxFilter === 'topup') return pid === 'wallet_topup';
+        if (currentUnifiedTxFilter === 'withdraw') return pid === 'wallet_withdraw';
+        if (currentUnifiedTxFilter === 'payment') return pid !== 'wallet_topup' && pid !== 'wallet_withdraw';
+        return true;
+      });
+
+      const summaryHtml = `
+        <div class="grid grid-cols-3 gap-2 sm:gap-3 mb-3">
+          <div class="p-3 bg-indigo-50/70 rounded-xl border border-indigo-100 text-center">
+            <div class="text-[10px] font-bold uppercase text-indigo-500">Tổng giao dịch</div>
+            <div class="text-sm sm:text-base font-black text-indigo-900">${allTxns.length} GD</div>
+          </div>
+          <div class="p-3 bg-teal-50/70 rounded-xl border border-teal-100 text-center">
+            <div class="text-[10px] font-bold uppercase text-teal-600">Lượt đẩy đã mua</div>
+            <div class="text-sm sm:text-base font-black text-teal-800">+${unifiedHistoryData.totalPushesBought || 0} lượt</div>
+          </div>
+          <div class="p-3 bg-red-50/70 rounded-xl border border-red-100 text-center">
+            <div class="text-[10px] font-bold uppercase text-red-500">Tổng chi gói/tin</div>
+            <div class="text-sm sm:text-base font-black text-red-700">${(unifiedHistoryData.totalSpent || 0).toLocaleString('vi-VN')} đ</div>
+          </div>
+        </div>
+      `;
+
+      if (filtered.length === 0) {
+        container.innerHTML = summaryHtml + '<div class="text-center py-6 text-gray-400 text-xs bg-gray-50 rounded-xl border border-dashed border-gray-200">Không có giao dịch nào thuộc nhóm này.</div>';
+        return;
+      }
+
+      const rowsHtml = filtered.map(t => {
+        const pid = String(t.packageId || '').toLowerCase();
+        const isTopup = pid === 'wallet_topup';
+        const isWithdraw = pid === 'wallet_withdraw';
+        const status = t.status || 'Thành công';
+        const isPending = status === 'Chờ duyệt';
+        const isRejected = status === 'Từ chối';
+
+        const typeBadge = isTopup
+          ? '<span class="inline-block px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[10px] mr-1">Nạp tiền</span>'
+          : isWithdraw
+            ? '<span class="inline-block px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 font-bold text-[10px] mr-1">Rút tiền</span>'
+            : '<span class="inline-block px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold text-[10px] mr-1">Thanh toán tin</span>';
+
+        const descLabel = isTopup
+          ? (t.packageName || 'Nạp tiền vào Ví BĐS')
+          : isWithdraw
+            ? (t.packageName || 'Rút tiền về ngân hàng')
+            : (String(t.packageName || '').startsWith('Thanh toán') ? t.packageName : `Thanh toán ${t.packageName || 'Gói dịch vụ'}`);
+
+        const amtFormatted = Number(t.amount || 0).toLocaleString('vi-VN') + ' đ';
+        let amtHtml = '';
+        if (isTopup) {
+          amtHtml = `<span class="font-black text-emerald-600">+${amtFormatted}</span>`;
+        } else if (isWithdraw && isRejected) {
+          amtHtml = `<span class="font-bold text-gray-400 line-through">-${amtFormatted}</span><span class="block text-[9px] font-bold text-emerald-600">Đã hoàn tiền</span>`;
+        } else {
+          amtHtml = `<span class="font-black text-rose-600">-${amtFormatted}</span>`;
+        }
+
+        const statusBadge = isPending
+          ? '<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200 font-bold text-[10px] whitespace-nowrap">⏳ Chờ duyệt</span>'
+          : isRejected
+            ? '<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-bold text-[10px] whitespace-nowrap">✕ Từ chối</span>'
+            : '<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[10px] whitespace-nowrap">✓ Thành công</span>';
+
+        const dtStr = t.createdAt ? new Date(t.createdAt).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' }) : '--';
+        const invoiceBtn = isWithdraw
+          ? '<span class="text-[11px] text-gray-300">—</span>'
+          : `<a href="invoice.html?code=${encodeURIComponent(t.transactionCode)}" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-[10px] font-bold shadow-2xs transition-all whitespace-nowrap"><span class="material-symbols-outlined text-xs">print</span> Hóa đơn</a>`;
+
+        return `
+          <tr class="hover:bg-indigo-50/30 transition-colors">
+            <td class="py-2.5 px-3 font-mono font-bold text-indigo-700 whitespace-nowrap">${t.transactionCode || ('#' + t.id)}</td>
+            <td class="py-2.5 px-3">
+              <div class="flex items-center flex-wrap gap-y-0.5">
+                ${typeBadge}
+                <span class="text-gray-800 font-semibold">${descLabel}</span>
+              </div>
+              <div class="text-[10px] text-gray-400 mt-0.5">${t.paymentMethod || ''}${(!isTopup && !isWithdraw && t.addedPushes) ? ` • +${t.addedPushes} lượt đẩy` : ''}</div>
+            </td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap">${amtHtml}</td>
+            <td class="py-2.5 px-3 text-center whitespace-nowrap">${statusBadge}</td>
+            <td class="py-2.5 px-3 text-right text-[11px] text-gray-500 whitespace-nowrap">${dtStr}</td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap">${invoiceBtn}</td>
+          </tr>
+        `;
+      }).join('');
+
+      container.innerHTML = summaryHtml + `
+        <div class="overflow-x-auto max-h-96 overflow-y-auto rounded-xl border border-gray-200">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead class="sticky top-0 bg-slate-50 text-[10px] uppercase text-gray-500 font-bold border-b border-gray-200 z-10">
+              <tr>
+                <th class="py-2.5 px-3 whitespace-nowrap">Mã GD</th>
+                <th class="py-2.5 px-3">Loại giao dịch</th>
+                <th class="py-2.5 px-3 text-right whitespace-nowrap">Số tiền</th>
+                <th class="py-2.5 px-3 text-center whitespace-nowrap">Trạng thái</th>
+                <th class="py-2.5 px-3 text-right whitespace-nowrap">Thời gian</th>
+                <th class="py-2.5 px-3 text-right whitespace-nowrap">Hóa đơn</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100 bg-white">${rowsHtml}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
     async function loadMyPackageHistory(onlyBadge = false) {
       const container = document.getElementById('packageHistoryContainer');
       const badge = document.getElementById('pkgHistoryCountBadge');
@@ -2937,76 +3098,19 @@ function openEditProfileModal() {
         if (!res.ok) return;
         const data = await res.json();
         const txns = data.transactions || [];
+        unifiedHistoryData = {
+          transactions: txns,
+          totalPushesBought: data.totalPushesBought || 0,
+          totalSpent: data.totalSpent || 0
+        };
         if (badge) badge.textContent = txns.length;
         if (secCount) secCount.textContent = txns.length;
-        if (onlyBadge || !container) return;
-
-        if (txns.length === 0) {
-          container.innerHTML = `
-            <div class="text-center py-8 bg-gray-50 rounded-xl border border-dashed border-gray-300">
-              <span class="material-symbols-outlined text-4xl text-gray-300 mb-1">receipt_long</span>
-              <p class="text-sm font-bold text-gray-700">Bạn chưa có giao dịch mua gói dịch vụ nào</p>
-              <p class="text-xs text-gray-400 mt-1">Khi bạn mua gói Hội viên hoặc Lượt đẩy tin, lịch sử và hóa đơn sẽ được lưu trữ tại đây.</p>
-              <a href="packages.html" class="mt-3 inline-flex items-center gap-1 px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold shadow-xs hover:bg-indigo-700">
-                Xem bảng giá gói dịch vụ
-              </a>
-            </div>
-          `;
-          return;
-        }
-
-        const summaryHtml = `
-          <div class="grid grid-cols-3 gap-2 sm:gap-3 mb-3">
-            <div class="p-3 bg-indigo-50/70 rounded-xl border border-indigo-100 text-center">
-              <div class="text-[10px] font-bold uppercase text-indigo-500">Số giao dịch</div>
-              <div class="text-sm sm:text-base font-black text-indigo-900">${txns.length} đơn</div>
-            </div>
-            <div class="p-3 bg-teal-50/70 rounded-xl border border-teal-100 text-center">
-              <div class="text-[10px] font-bold uppercase text-teal-600">Lượt đẩy đã mua</div>
-              <div class="text-sm sm:text-base font-black text-teal-800">+${data.totalPushesBought || 0} lượt</div>
-            </div>
-            <div class="p-3 bg-red-50/70 rounded-xl border border-red-100 text-center">
-              <div class="text-[10px] font-bold uppercase text-red-500">Tổng chi phí</div>
-              <div class="text-sm sm:text-base font-black text-red-700">${(data.totalSpent || 0).toLocaleString('vi-VN')} đ</div>
-            </div>
-          </div>
-        `;
-
-        const listHtml = txns.map(t => {
-          const dt = new Date(t.createdAt).toLocaleString('vi-VN');
-          return `
-            <div class="p-3.5 bg-gray-50 hover:bg-indigo-50/30 rounded-xl border border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors">
-              <div class="min-w-0">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <span class="font-mono text-xs font-black text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">${t.transactionCode}</span>
-                  <span class="font-bold text-sm text-gray-900">${t.packageName}</span>
-                  <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">✓ ${t.status || 'Thành công'}</span>
-                </div>
-                <div class="text-[11px] text-gray-500 mt-1 flex items-center gap-2 flex-wrap">
-                  <span>💳 ${t.paymentMethod}</span>
-                  <span>•</span>
-                  <span class="font-semibold ${t.packageId === 'wallet_topup' ? 'text-emerald-700' : 'text-indigo-600'}">
-                    ${t.packageId === 'wallet_topup' ? 'Nạp vào Ví BĐS' : `+${t.addedPushes || 0} lượt đẩy`}
-                  </span>
-                  <span>•</span>
-                  <span>🕒 ${dt}</span>
-                </div>
-              </div>
-              <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-gray-200">
-                <span class="text-sm font-black text-red-600">${(t.amount || 0).toLocaleString('vi-VN')} đ</span>
-                <a href="invoice.html?code=${encodeURIComponent(t.transactionCode)}" target="_blank"
-                  class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold flex items-center gap-1 shadow-xs transition-all">
-                  <span class="material-symbols-outlined text-sm">print</span> Xuất hóa đơn
-                </a>
-              </div>
-            </div>
-          `;
-        }).join('');
-
-        container.innerHTML = summaryHtml + listHtml;
+        const secOpen = document.getElementById('packageHistorySection') && !document.getElementById('packageHistorySection').classList.contains('hidden');
+        if (onlyBadge && !secOpen) return;
+        renderUnifiedHistoryTable();
       } catch (err) {
         if (container && !onlyBadge) {
-          container.innerHTML = '<p class="text-red-500 text-xs text-center py-4">Lỗi kết nối khi tải lịch sử mua gói.</p>';
+          container.innerHTML = '<p class="text-red-500 text-xs text-center py-4">Lỗi kết nối khi tải lịch sử giao dịch.</p>';
         }
       }
     }
@@ -4668,7 +4772,7 @@ function openEditProfileModal() {
     </div>
   </div>
 
-  <!-- MODAL NẠP TIỀN VÀO TÀI KHOẢN (2 BƯỚC: CHỌN MỆNH GIÁ -> PHIẾU THANH TOÁN QR) -->
+  <!-- MODAL NẠP TIỀN VÀO TÀI KHOẢN (VIETQR ĐỘNG + XÁC NHẬN DEMO 1.5S) -->
   <div id="topupWalletModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 hidden">
     <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl relative max-h-[94vh] overflow-y-auto">
       <div class="flex items-center justify-between pb-3 border-b border-gray-100">
@@ -4681,105 +4785,168 @@ function openEditProfileModal() {
         </button>
       </div>
 
-      <!-- BƯỚC 1: CHỌN SỐ TIỀN & CỔNG THANH TOÁN -->
-      <div id="topupStep1" class="mt-4 space-y-4 text-xs">
+      <div class="mt-4 space-y-3.5 text-xs">
+        <!-- Chọn nhanh mệnh giá -->
         <div>
-          <label class="block font-bold text-gray-700 uppercase mb-2">Chọn nhanh mệnh giá nạp</label>
-          <div class="grid grid-cols-3 gap-2">
-            <button type="button" onclick="setTopupAmount(100000)" class="py-2 px-2 bg-gray-50 hover:bg-indigo-50 border border-gray-200 hover:border-indigo-400 rounded-xl font-bold text-gray-800 cursor-pointer">100.000 đ</button>
-            <button type="button" onclick="setTopupAmount(200000)" class="py-2 px-2 bg-gray-50 hover:bg-indigo-50 border border-gray-200 hover:border-indigo-400 rounded-xl font-bold text-gray-800 cursor-pointer">200.000 đ</button>
-            <button type="button" onclick="setTopupAmount(500000)" class="py-2 px-2 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-xl font-bold text-emerald-800 cursor-pointer">500.000 đ (+5%)</button>
-            <button type="button" onclick="setTopupAmount(1000000)" class="py-2 px-2 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-xl font-bold text-emerald-800 cursor-pointer">1.000.000 đ (+5%)</button>
-            <button type="button" onclick="setTopupAmount(2000000)" class="py-2 px-2 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-xl font-bold text-emerald-800 cursor-pointer">2.000.000 đ (+5%)</button>
-            <button type="button" onclick="setTopupAmount(5000000)" class="py-2 px-2 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-xl font-bold text-emerald-800 cursor-pointer">5.000.000 đ (+5%)</button>
+          <label class="block font-bold text-gray-700 uppercase mb-1.5">Chọn nhanh mệnh giá nạp</label>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <button type="button" onclick="setTopupAmount(100000)" data-topup-preset="100000" class="topup-preset-btn py-2 px-2 bg-gray-50 hover:bg-indigo-50 border border-gray-200 hover:border-indigo-400 rounded-xl font-bold text-gray-800 cursor-pointer transition-all">100.000đ</button>
+            <button type="button" onclick="setTopupAmount(200000)" data-topup-preset="200000" class="topup-preset-btn py-2 px-2 bg-gray-50 hover:bg-indigo-50 border border-gray-200 hover:border-indigo-400 rounded-xl font-bold text-gray-800 cursor-pointer transition-all">200.000đ</button>
+            <button type="button" onclick="setTopupAmount(500000)" data-topup-preset="500000" class="topup-preset-btn py-2 px-2 bg-indigo-50 border-2 border-indigo-500 rounded-xl font-extrabold text-indigo-700 cursor-pointer transition-all">500.000đ</button>
+            <button type="button" onclick="setTopupAmount(1000000)" data-topup-preset="1000000" class="topup-preset-btn py-2 px-2 bg-gray-50 hover:bg-indigo-50 border border-gray-200 hover:border-indigo-400 rounded-xl font-bold text-gray-800 cursor-pointer transition-all">1.000.000đ</button>
           </div>
         </div>
 
+        <!-- Ô nhập số tiền tùy ý -->
         <div>
-          <label class="block font-bold text-gray-700 uppercase mb-1">Số tiền muốn nạp (VNĐ) <span class="text-red-500">*</span></label>
-          <input type="number" id="topupAmountInput" min="10000" max="100000000" step="10000" value="500000" oninput="updateTopupBonusPreview()"
+          <label class="block font-bold text-gray-700 uppercase mb-1">Hoặc tự nhập số tiền (VNĐ) <span class="text-red-500">*</span></label>
+          <input type="number" id="topupAmountInput" min="10000" max="100000000" step="10000" value="500000" oninput="refreshTopupVietQr()"
             class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-xl text-sm font-black text-gray-900 outline-none focus:ring-2 focus:ring-indigo-500"/>
-          <p id="topupBonusHint" class="text-[11px] font-bold text-emerald-700 mt-1.5">🎁 Tặng thêm +25.000 đ vào Tài khoản khuyến mãi (áp dụng từ 500.000 đ)</p>
+          <p id="topupBonusHint" class="text-[11px] font-bold text-emerald-700 mt-1">🎁 Nạp từ 500.000đ được tặng thêm +5% vào Tài khoản khuyến mãi!</p>
         </div>
 
-        <div>
-          <label class="block font-bold text-gray-700 uppercase mb-1.5">Phương thức thanh toán QR</label>
-          <div class="space-y-2">
-            <label class="flex items-center gap-2.5 p-2.5 border border-indigo-200 bg-indigo-50/40 rounded-xl cursor-pointer">
-              <input type="radio" name="topupMethod" value="VNPay QR" checked class="accent-indigo-600"/>
-              <div><strong class="text-gray-900 block">Quét mã VNPay QR / Ngân hàng</strong><span class="text-[11px] text-gray-500">Xuất mã VNPay-QR hỗ trợ 40+ ngân hàng</span></div>
-            </label>
-            <label class="flex items-center gap-2.5 p-2.5 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50">
-              <input type="radio" name="topupMethod" value="Ví MoMo" class="accent-indigo-600"/>
-              <div><strong class="text-gray-900 block">Ví điện tử MoMo</strong><span class="text-[11px] text-gray-500">Xuất mã QR Ví MoMo xác thực nhanh</span></div>
-            </label>
-            <label class="flex items-center gap-2.5 p-2.5 border border-gray-200 rounded-xl cursor-pointer hover:bg-gray-50">
-              <input type="radio" name="topupMethod" value="Chuyển khoản VietQR" class="accent-indigo-600"/>
-              <div><strong class="text-gray-900 block">Chuyển khoản nhanh VietQR 24/7</strong><span class="text-[11px] text-gray-500">Xuất phiếu QR qua STK định danh Vietcombank</span></div>
-            </label>
+        <!-- Khung mã QR chuyển khoản VietQR động -->
+        <div class="bg-gradient-to-br from-emerald-50/70 via-white to-sky-50/70 border border-emerald-200 rounded-2xl p-3.5">
+          <div class="flex items-center justify-between mb-2">
+            <span class="inline-flex items-center gap-1 text-[11px] font-black text-emerald-800 uppercase">
+              <span class="material-symbols-outlined text-sm text-emerald-600">qr_code_2</span> Mã VietQR Chuyển khoản 24/7
+            </span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Vietcombank</span>
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-center gap-3.5">
+            <div class="w-36 h-36 bg-white p-2 rounded-2xl border-2 border-emerald-200 shadow-xs shrink-0 relative flex items-center justify-center overflow-hidden">
+              <img id="topupVietQrImg" src="" alt="Mã VietQR nạp tiền" class="w-full h-full object-contain"
+                onerror="this.classList.add('hidden'); document.getElementById('topupVietQrFallback').classList.remove('hidden');"/>
+              <div id="topupVietQrFallback" class="hidden w-full h-full relative">
+                <div id="topupQrSvg" class="w-full h-full"></div>
+                <span class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded text-[9px] font-black bg-emerald-600 text-white border border-white shadow">VietQR</span>
+              </div>
+            </div>
+
+            <div class="flex-1 w-full space-y-1.5 text-[11px]">
+              <div class="flex justify-between gap-2"><span class="text-gray-500">Ngân hàng:</span><strong class="text-gray-900">Vietcombank</strong></div>
+              <div class="flex justify-between gap-2"><span class="text-gray-500">Chủ TK:</span><strong class="text-gray-900">BATDONGSAN VN</strong></div>
+              <div class="flex justify-between items-center gap-2">
+                <span class="text-gray-500">Số TK:</span>
+                <div class="flex items-center gap-1">
+                  <strong class="font-mono text-gray-900" id="topupBankAccNum">1029384756</strong>
+                  <button type="button" onclick="copyTopupField('topupBankAccNum', this)" class="px-1.5 py-0.5 bg-gray-100 hover:bg-indigo-100 text-indigo-700 rounded text-[10px] font-bold cursor-pointer">Chép</button>
+                </div>
+              </div>
+              <div class="flex justify-between gap-2"><span class="text-gray-500">Số tiền:</span><strong id="topupQrAmount" class="text-red-600 font-black">500.000 đ</strong></div>
+              <div class="flex justify-between items-center gap-2 pt-1.5 border-t border-dashed border-emerald-200">
+                <span class="text-gray-500">Nội dung CK:</span>
+                <div class="flex items-center gap-1">
+                  <strong id="topupQrMemo" class="font-mono text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">BDSVN00000001</strong>
+                  <button type="button" onclick="copyTopupField('topupQrMemo', this)" class="px-1.5 py-0.5 bg-gray-100 hover:bg-indigo-100 text-indigo-700 rounded text-[10px] font-bold cursor-pointer">Chép</button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
-        <div class="flex gap-2 pt-2 border-t">
-          <button type="button" onclick="proceedTopupToQrSlip()" class="flex-1 py-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold text-xs shadow-md flex items-center justify-center gap-1.5 cursor-pointer">
-            <span>Tiếp tục &amp; Xuất phiếu QR</span>
-            <span class="material-symbols-outlined text-base">qr_code_2</span>
-          </button>
-          <button type="button" onclick="closeTopupModal()" class="px-4 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-semibold text-xs cursor-pointer">Đóng</button>
-        </div>
-      </div>
-
-      <!-- BƯỚC 2: PHIẾU THANH TOÁN QR -->
-      <div id="topupStep2" class="hidden mt-3 space-y-3 text-xs">
-        <div id="topupQrBanner" class="rounded-2xl p-3.5 text-white flex items-center justify-between gap-2 shadow-sm bg-gradient-to-r from-indigo-600 to-blue-600">
-          <div>
-            <div class="text-[10px] uppercase font-bold opacity-85" id="topupQrSub">Cổng thanh toán</div>
-            <div class="text-sm font-black" id="topupQrTitle">Quét mã VNPay-QR</div>
-          </div>
-          <div class="text-right">
-            <div class="text-[10px] opacity-85">Hết hạn sau</div>
-            <div class="font-mono font-black text-sm" id="topupQrCountdown">15:00</div>
-          </div>
-        </div>
-
-        <div class="bg-gray-50 border border-gray-200 rounded-2xl p-4 text-center">
-          <div class="w-40 h-40 mx-auto bg-white p-2.5 rounded-2xl border border-gray-200 shadow-inner relative">
-            <div id="topupQrSvg" class="w-full h-full"></div>
-            <span id="topupQrBadge" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md text-[10px] font-black shadow-md border border-white bg-indigo-600 text-white">VNPAY</span>
-          </div>
-          <p id="topupQrHint" class="text-[11px] text-gray-500 mt-2">Quét mã bằng Mobile Banking / Ví điện tử để nạp tiền</p>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-gray-200 p-3 space-y-1.5">
-          <div class="flex justify-between"><span class="text-gray-500" id="topupChannelLabel">Ngân hàng:</span><strong id="topupBankName" class="text-gray-900">--</strong></div>
-          <div class="flex justify-between"><span class="text-gray-500" id="topupAccLabel">Số tài khoản:</span><strong id="topupAccNum" class="font-mono text-gray-900">--</strong></div>
-          <div class="flex justify-between"><span class="text-gray-500">Số tiền nạp:</span><strong id="topupQrAmount" class="text-red-600 font-black">0 đ</strong></div>
-          <div class="flex justify-between items-center pt-1 border-t border-gray-100">
-            <span class="text-gray-500">Nội dung CK:</span>
-            <strong id="topupQrMemo" class="font-mono text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">--</strong>
-          </div>
-        </div>
-
-        <div id="topupVerifyBox" class="hidden p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 font-semibold text-center">
-          ⏳ Đang đối soát giao dịch từ cổng thanh toán QR...
+        <div id="topupVerifyBox" class="hidden p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-800 font-bold flex items-center justify-center gap-2">
+          <span class="material-symbols-outlined text-base animate-spin">sync</span>
+          <span>Đang kiểm tra giao dịch chuyển khoản...</span>
         </div>
         <div id="topupMsgBox" class="hidden p-2.5 rounded-xl font-semibold text-xs"></div>
 
         <div class="flex flex-col gap-2 pt-1">
-          <button type="button" id="btnConfirmTopup" onclick="submitTopupWallet()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs shadow-md flex items-center justify-center gap-1.5 cursor-pointer">
+          <button type="button" id="btnConfirmTopup" onclick="submitTopupWallet()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white rounded-xl font-extrabold text-xs shadow-md flex items-center justify-center gap-1.5 cursor-pointer transition-all">
             <span class="material-symbols-outlined text-base">check_circle</span>
-            <span>Tôi đã thanh toán (Xác nhận hoàn tất)</span>
+            <span>Xác nhận đã chuyển khoản (Demo)</span>
           </button>
-          <button type="button" id="btnTopupBack" onclick="backTopupStep1()" class="w-full py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-semibold text-xs cursor-pointer">
-            ← Quay lại chọn mệnh giá / phương thức
+          <button type="button" onclick="closeTopupModal()" class="w-full py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-semibold text-xs cursor-pointer">
+            Đóng lại
           </button>
         </div>
       </div>
     </div>
   </div>
 
+  <!-- MODAL RÚT TIỀN TỪ VÍ BĐS (TRỪ TẠM THỜI TÀI KHOẢN CHÍNH -> CHỜ ADMIN DUYỆT) -->
+  <div id="withdrawWalletModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4 hidden">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl relative max-h-[94vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+        <h3 class="font-black text-gray-900 text-base flex items-center gap-2">
+          <span class="material-symbols-outlined text-indigo-600">payments</span>
+          <span>Rút tiền về tài khoản ngân hàng</span>
+        </h3>
+        <button type="button" onclick="closeWithdrawModal()" class="text-gray-400 hover:text-gray-600 cursor-pointer">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <form id="withdrawWalletForm" onsubmit="submitWithdrawWallet(event)" class="mt-4 space-y-3.5 text-xs">
+        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+          <div>
+            <span class="text-[11px] text-gray-500 font-semibold block">Tài khoản chính khả dụng để rút:</span>
+            <strong id="withdrawAvailableMain" class="text-lg font-black text-gray-900">0 đ</strong>
+          </div>
+          <button type="button" onclick="setWithdrawMax()" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-[11px] border border-indigo-200 cursor-pointer">Rút tối đa</button>
+        </div>
+
+        <div>
+          <label class="block font-bold text-gray-700 uppercase mb-1">Số tiền muốn rút (VNĐ) <span class="text-red-500">*</span></label>
+          <input type="number" id="withdrawAmountInput" min="50000" step="10000" placeholder="Tối thiểu 50.000 đ" required
+            class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-xl text-sm font-black text-gray-900 outline-none focus:ring-2 focus:ring-indigo-500"/>
+          <div class="flex items-center gap-1.5 mt-1.5 flex-wrap">
+            <button type="button" onclick="document.getElementById('withdrawAmountInput').value=50000" class="px-2 py-0.5 rounded-md bg-gray-100 hover:bg-indigo-50 text-gray-700 font-bold text-[10px] cursor-pointer">50.000đ</button>
+            <button type="button" onclick="document.getElementById('withdrawAmountInput').value=100000" class="px-2 py-0.5 rounded-md bg-gray-100 hover:bg-indigo-50 text-gray-700 font-bold text-[10px] cursor-pointer">100.000đ</button>
+            <button type="button" onclick="document.getElementById('withdrawAmountInput').value=200000" class="px-2 py-0.5 rounded-md bg-gray-100 hover:bg-indigo-50 text-gray-700 font-bold text-[10px] cursor-pointer">200.000đ</button>
+            <button type="button" onclick="document.getElementById('withdrawAmountInput').value=500000" class="px-2 py-0.5 rounded-md bg-gray-100 hover:bg-indigo-50 text-gray-700 font-bold text-[10px] cursor-pointer">500.000đ</button>
+          </div>
+          <p class="text-[10px] text-gray-400 mt-1">Tối thiểu 50.000đ và không vượt quá số dư Tài khoản chính (không áp dụng cho TK khuyến mãi).</p>
+        </div>
+
+        <div>
+          <label class="block font-bold text-gray-700 uppercase mb-1">Ngân hàng nhận <span class="text-red-500">*</span></label>
+          <select id="withdrawBankSelect" required class="w-full px-3.5 py-2.5 bg-white border border-gray-300 rounded-xl text-xs font-semibold outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+            <option value="Vietcombank">Vietcombank (VCB)</option>
+            <option value="Techcombank">Techcombank (TCB)</option>
+            <option value="MB Bank">MB Bank (Ngân hàng Quân đội)</option>
+            <option value="BIDV">BIDV</option>
+            <option value="VietinBank">VietinBank</option>
+            <option value="ACB">ACB (Á Châu)</option>
+            <option value="VPBank">VPBank</option>
+            <option value="TPBank">TPBank</option>
+            <option value="Sacombank">Sacombank</option>
+            <option value="Agribank">Agribank</option>
+          </select>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block font-bold text-gray-700 uppercase mb-1">Số tài khoản <span class="text-red-500">*</span></label>
+            <input type="text" id="withdrawAccNumber" placeholder="VD: 1023456789" required
+              class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-xl text-xs font-mono font-bold outline-none focus:ring-2 focus:ring-indigo-500"/>
+          </div>
+          <div>
+            <label class="block font-bold text-gray-700 uppercase mb-1">Tên chủ tài khoản <span class="text-red-500">*</span></label>
+            <input type="text" id="withdrawAccHolder" placeholder="VD: NGUYEN VAN A" required
+              class="w-full px-3.5 py-2.5 bg-gray-50 border border-gray-300 rounded-xl text-xs font-bold uppercase outline-none focus:ring-2 focus:ring-indigo-500"/>
+          </div>
+        </div>
+
+        <div id="withdrawMsgBox" class="hidden p-2.5 rounded-xl font-semibold text-xs"></div>
+
+        <div class="flex gap-2 pt-2 border-t border-gray-100">
+          <button type="submit" id="btnSubmitWithdraw" class="flex-1 py-3 bg-gray-900 hover:bg-black text-white rounded-xl font-bold text-xs shadow-md flex items-center justify-center gap-1.5 cursor-pointer transition-all">
+            <span class="material-symbols-outlined text-base">send</span>
+            <span>Gửi yêu cầu rút tiền</span>
+          </button>
+          <button type="button" onclick="closeWithdrawModal()" class="px-4 py-3 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-xl font-semibold text-xs cursor-pointer">
+            Hủy
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
-    let topupQrTimer = null;
+    let walletAllTransactions = [];
+    let currentWalletTxFilter = 'all';
 
     function toggleEditCustomExpiry() {
       const v = document.getElementById('edit_displayDays')?.value;
@@ -4809,25 +4976,16 @@ function openEditProfileModal() {
       }
     }
 
-    function openTopupModal() {
-      backTopupStep1();
-      updateTopupBonusPreview();
-      document.getElementById('topupWalletModal')?.classList.remove('hidden');
-    }
-
-    function closeTopupModal() {
-      if (topupQrTimer) { clearInterval(topupQrTimer); topupQrTimer = null; }
-      document.getElementById('topupWalletModal')?.classList.add('hidden');
-    }
-
-    function backTopupStep1() {
-      if (topupQrTimer) { clearInterval(topupQrTimer); topupQrTimer = null; }
-      document.getElementById('topupStep1')?.classList.remove('hidden');
-      document.getElementById('topupStep2')?.classList.add('hidden');
-      document.getElementById('topupVerifyBox')?.classList.add('hidden');
-      document.getElementById('topupMsgBox')?.classList.add('hidden');
-      const t = document.getElementById('topupModalTitle');
-      if (t) t.innerHTML = '<span class="material-symbols-outlined text-indigo-600">add_card</span><span>Nạp Tiền vào Tài khoản</span>';
+    function copyTopupField(elId, btnEl) {
+      const txt = document.getElementById(elId)?.textContent?.trim() || '';
+      if (!txt) return;
+      navigator.clipboard?.writeText(txt).catch(() => {});
+      if (btnEl) {
+        const old = btnEl.textContent;
+        btnEl.textContent = '✓';
+        setTimeout(() => { btnEl.textContent = old; }, 1400);
+      }
+      if (typeof window.showUiToast === 'function') window.showUiToast('Đã sao chép: ' + txt, 'success');
     }
 
     function generateTopupQrSvg(seedText, darkColor) {
@@ -4847,134 +5005,212 @@ function openEditProfileModal() {
       return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${svgSize} ${svgSize}" class="w-full h-full">${rects}</svg>`;
     }
 
-    function proceedTopupToQrSlip() {
-      const amount = parseInt(document.getElementById('topupAmountInput')?.value || '0') || 0;
-      if (amount < 10000 || amount > 100000000) {
-        alert('Số tiền nạp hợp lệ từ 10.000 đ đến 100.000.000 đ.');
-        return;
-      }
-      const method = document.querySelector('input[name="topupMethod"]:checked')?.value || 'VNPay QR';
-      const now = new Date();
-      const memo = `TOP${String(now.getHours()).padStart(2,'0')}${String(now.getMinutes()).padStart(2,'0')}${Math.floor(1000 + Math.random() * 9000)}`;
-      const va = document.getElementById('virtualBankAccountText')?.textContent?.trim() || 'BDSVN00000001';
-      let qrColor = '#1e3a8a';
-      const banner = document.getElementById('topupQrBanner');
-      const badge = document.getElementById('topupQrBadge');
+    function openTopupModal() {
+      document.getElementById('topupVerifyBox')?.classList.add('hidden');
+      document.getElementById('topupMsgBox')?.classList.add('hidden');
+      refreshTopupVietQr();
+      document.getElementById('topupWalletModal')?.classList.remove('hidden');
+    }
 
-      if (method.includes('MoMo')) {
-        banner.className = 'rounded-2xl p-3.5 text-white flex items-center justify-between gap-2 shadow-sm bg-gradient-to-r from-pink-600 to-rose-600';
-        document.getElementById('topupQrSub').textContent = 'Ví điện tử MoMo';
-        document.getElementById('topupQrTitle').textContent = 'Quét mã QR bằng Ví MoMo';
-        badge.className = 'absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md text-[10px] font-black shadow-md border border-white bg-pink-600 text-white';
-        badge.textContent = 'MoMo';
-        document.getElementById('topupChannelLabel').textContent = 'Ví nhận:';
-        document.getElementById('topupBankName').textContent = 'Ví MoMo Doanh Nghiệp';
-        document.getElementById('topupAccLabel').textContent = 'SĐT Ví:';
-        document.getElementById('topupAccNum').textContent = '0900 686 868';
-        qrColor = '#be185d';
-      } else if (method.includes('VietQR')) {
-        banner.className = 'rounded-2xl p-3.5 text-white flex items-center justify-between gap-2 shadow-sm bg-gradient-to-r from-emerald-600 to-teal-700';
-        document.getElementById('topupQrSub').textContent = 'Chuyển khoản Napas 24/7';
-        document.getElementById('topupQrTitle').textContent = 'Phiếu Chuyển Khoản VietQR';
-        badge.className = 'absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md text-[10px] font-black shadow-md border border-white bg-emerald-600 text-white';
-        badge.textContent = 'VietQR';
-        document.getElementById('topupChannelLabel').textContent = 'Ngân hàng:';
-        document.getElementById('topupBankName').textContent = 'Vietcombank (STK Định danh)';
-        document.getElementById('topupAccLabel').textContent = 'Số TK nhận:';
-        document.getElementById('topupAccNum').textContent = va;
-        qrColor = '#065f46';
-      } else {
-        banner.className = 'rounded-2xl p-3.5 text-white flex items-center justify-between gap-2 shadow-sm bg-gradient-to-r from-indigo-600 to-blue-600';
-        document.getElementById('topupQrSub').textContent = 'Cổng thanh toán VNPay QR';
-        document.getElementById('topupQrTitle').textContent = 'Quét mã VNPay-QR';
-        badge.className = 'absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md text-[10px] font-black shadow-md border border-white bg-indigo-600 text-white';
-        badge.textContent = 'VNPAY';
-        document.getElementById('topupChannelLabel').textContent = 'Cổng thu:';
-        document.getElementById('topupBankName').textContent = 'VNPay / 40+ Ngân hàng';
-        document.getElementById('topupAccLabel').textContent = 'Mã điểm thu:';
-        document.getElementById('topupAccNum').textContent = 'VNPAY-BDS-WALLET';
-        qrColor = '#1e3a8a';
-      }
-
-      document.getElementById('topupQrAmount').textContent = amount.toLocaleString('vi-VN') + ' đ';
-      document.getElementById('topupQrMemo').textContent = memo;
-      document.getElementById('topupQrSvg').innerHTML = generateTopupQrSvg(`${memo}_${amount}_${method}`, qrColor);
-      document.getElementById('topupModalTitle').innerHTML = '<span class="material-symbols-outlined text-indigo-600">qr_code_scanner</span><span>Phiếu QR Nạp Tiền</span>';
-
-      document.getElementById('topupStep1').classList.add('hidden');
-      document.getElementById('topupStep2').classList.remove('hidden');
-
-      let sec = 15 * 60;
-      const cdEl = document.getElementById('topupQrCountdown');
-      if (topupQrTimer) clearInterval(topupQrTimer);
-      const tick = () => {
-        if (cdEl) cdEl.textContent = `${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`;
-      };
-      tick();
-      topupQrTimer = setInterval(() => { if (sec > 0) sec--; tick(); }, 1000);
+    function closeTopupModal() {
+      document.getElementById('topupWalletModal')?.classList.add('hidden');
     }
 
     function setTopupAmount(val) {
       const el = document.getElementById('topupAmountInput');
-      if (el) { el.value = val; updateTopupBonusPreview(); }
+      if (el) { el.value = val; refreshTopupVietQr(); }
     }
 
-    function updateTopupBonusPreview() {
+    function refreshTopupVietQr() {
       const val = parseInt(document.getElementById('topupAmountInput')?.value || '0') || 0;
+      const va = document.getElementById('virtualBankAccountText')?.textContent?.trim() || 'BDSVN00000001';
+
+      // Highlight nút mệnh giá đang chọn
+      document.querySelectorAll('.topup-preset-btn').forEach(btn => {
+        const p = Number(btn.getAttribute('data-topup-preset'));
+        if (p === val) {
+          btn.className = 'topup-preset-btn py-2 px-2 bg-indigo-50 border-2 border-indigo-500 rounded-xl font-extrabold text-indigo-700 cursor-pointer transition-all';
+        } else {
+          btn.className = 'topup-preset-btn py-2 px-2 bg-gray-50 hover:bg-indigo-50 border border-gray-200 hover:border-indigo-400 rounded-xl font-bold text-gray-800 cursor-pointer transition-all';
+        }
+      });
+
       const hint = document.getElementById('topupBonusHint');
-      if (!hint) return;
-      if (val >= 500000) {
-        const bonus = Math.round(val * 0.05);
-        hint.className = 'text-[11px] font-bold text-emerald-700 mt-1.5';
-        hint.textContent = `🎁 Bạn được tặng thêm +${bonus.toLocaleString('vi-VN')} đ vào Tài khoản khuyến mãi!`;
-      } else {
-        hint.className = 'text-[11px] font-medium text-gray-500 mt-1.5';
-        hint.textContent = '💡 Nạp từ 500.000 đ trở lên được tặng thêm +5% vào Tài khoản khuyến mãi.';
+      if (hint) {
+        if (val >= 500000) {
+          const bonus = Math.round(val * 0.05);
+          hint.className = 'text-[11px] font-bold text-emerald-700 mt-1';
+          hint.textContent = `🎁 Tặng thêm +${bonus.toLocaleString('vi-VN')} đ vào Tài khoản khuyến mãi!`;
+        } else {
+          hint.className = 'text-[11px] font-medium text-gray-500 mt-1';
+          hint.textContent = '💡 Nạp từ 500.000đ trở lên được tặng thêm +5% vào Tài khoản khuyến mãi.';
+        }
+      }
+
+      const amtEl = document.getElementById('topupQrAmount');
+      const memoEl = document.getElementById('topupQrMemo');
+      if (amtEl) amtEl.textContent = (val > 0 ? val.toLocaleString('vi-VN') : '0') + ' đ';
+      if (memoEl) memoEl.textContent = va;
+
+      // VietQR động kèm thông tin Vietcombank + số tiền + nội dung là mã định danh user
+      const imgEl = document.getElementById('topupVietQrImg');
+      const fbEl = document.getElementById('topupVietQrFallback');
+      const svgEl = document.getElementById('topupQrSvg');
+      if (svgEl) svgEl.innerHTML = generateTopupQrSvg(`VCB_1029384756_${val}_${va}`, '#065f46');
+      if (imgEl && fbEl) {
+        const safeAmt = Math.max(0, val);
+        imgEl.classList.remove('hidden');
+        fbEl.classList.add('hidden');
+        imgEl.src = `https://img.vietqr.io/image/VCB-1029384756-compact.png?amount=${safeAmt}&addInfo=${encodeURIComponent(va)}&accountName=${encodeURIComponent('BATDONGSAN VN')}`;
       }
     }
 
     async function submitTopupWallet() {
       const amount = parseInt(document.getElementById('topupAmountInput')?.value || '0') || 0;
-      const method = document.querySelector('input[name="topupMethod"]:checked')?.value || 'VNPay QR';
       const msgBox = document.getElementById('topupMsgBox');
       const verifyBox = document.getElementById('topupVerifyBox');
       const btn = document.getElementById('btnConfirmTopup');
-      const backBtn = document.getElementById('btnTopupBack');
+
+      if (amount < 10000 || amount > 100000000) {
+        if (msgBox) {
+          msgBox.className = 'p-2.5 rounded-xl font-semibold text-xs bg-rose-50 text-rose-700 border border-rose-200 block';
+          msgBox.textContent = '❌ Số tiền nạp hợp lệ từ 10.000đ đến 100.000.000đ.';
+        }
+        return;
+      }
+
+      if (msgBox) msgBox.classList.add('hidden');
       btn.disabled = true;
-      if (backBtn) backBtn.disabled = true;
-      btn.innerHTML = '<span class="material-symbols-outlined text-base animate-spin">sync</span><span>Đang đối soát thanh toán...</span>';
+      btn.innerHTML = '<span class="material-symbols-outlined text-base animate-spin">sync</span><span>Đang kiểm tra giao dịch...</span>';
       if (verifyBox) verifyBox.classList.remove('hidden');
 
       try {
-        await new Promise(r => setTimeout(r, 1100));
+        // Hiệu ứng đang kiểm tra giao dịch 1.5 giây
+        await new Promise(r => setTimeout(r, 1500));
         const res = await fetch('/api/subscriptions/topup', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-          body: JSON.stringify({ amount, paymentMethod: method })
+          body: JSON.stringify({ amount, paymentMethod: 'Chuyển khoản VietQR (Vietcombank)' })
         });
         const data = await res.json();
         if (verifyBox) verifyBox.classList.add('hidden');
         if (res.ok) {
           renderWalletDisplay(data);
-          loadMyPackageHistory(true);
-          if (msgBox) {
-            msgBox.className = 'p-3 rounded-xl font-semibold text-xs bg-emerald-50 text-emerald-800 border border-emerald-200 block space-y-1.5';
-            msgBox.innerHTML = `<div>✅ ${data.message}</div><a href="invoice.html?code=${encodeURIComponent(data.transactionCode)}" target="_blank" class="inline-flex items-center gap-1 px-3 py-1 bg-indigo-600 text-white rounded-lg text-[11px] font-bold">🖨️ Xuất hóa đơn nạp tiền</a>`;
+          loadWalletTxHistory();
+          if (typeof loadMyPackageHistory === 'function') loadMyPackageHistory(true);
+          closeTopupModal();
+          if (typeof window.showUiToast === 'function') {
+            window.showUiToast(`✅ Nạp thành công +${amount.toLocaleString('vi-VN')}đ vào Tài khoản chính!`, 'success');
           }
-        } else {
-          if (msgBox) {
-            msgBox.className = 'p-2.5 rounded-xl font-semibold text-xs bg-rose-50 text-rose-700 border border-rose-200 block';
-            msgBox.textContent = '❌ ' + (data.message || 'Nạp tiền thất bại');
+          if (typeof window.fireCelebrationConfetti === 'function') {
+            window.fireCelebrationConfetti('default');
           }
+        } else if (msgBox) {
+          msgBox.className = 'p-2.5 rounded-xl font-semibold text-xs bg-rose-50 text-rose-700 border border-rose-200 block';
+          msgBox.textContent = '❌ ' + (data.message || 'Nạp tiền thất bại');
         }
       } catch (err) {
-        alert('Lỗi kết nối: ' + err.message);
+        if (msgBox) {
+          msgBox.className = 'p-2.5 rounded-xl font-semibold text-xs bg-rose-50 text-rose-700 border border-rose-200 block';
+          msgBox.textContent = '❌ Lỗi kết nối: ' + err.message;
+        }
       } finally {
         btn.disabled = false;
-        if (backBtn) backBtn.disabled = false;
         if (verifyBox) verifyBox.classList.add('hidden');
-        btn.innerHTML = '<span class="material-symbols-outlined text-base">check_circle</span><span>Tôi đã thanh toán (Xác nhận hoàn tất)</span>';
+        btn.innerHTML = '<span class="material-symbols-outlined text-base">check_circle</span><span>Xác nhận đã chuyển khoản (Demo)</span>';
       }
+    }
+
+    // === CHỨC NĂNG RÚT TIỀN TỪ VÍ BĐS ===
+    function openWithdrawModal() {
+      const availEl = document.getElementById('withdrawAvailableMain');
+      if (availEl) availEl.textContent = (lastWalletBalances.main || 0).toLocaleString('vi-VN') + ' đ';
+      const msgBox = document.getElementById('withdrawMsgBox');
+      if (msgBox) msgBox.classList.add('hidden');
+      const amtInput = document.getElementById('withdrawAmountInput');
+      if (amtInput) {
+        amtInput.value = '';
+        amtInput.max = Math.max(50000, lastWalletBalances.main || 0);
+      }
+      const holderInput = document.getElementById('withdrawAccHolder');
+      if (holderInput && !holderInput.value) {
+        const fn = (document.getElementById('fullName')?.textContent || '').trim();
+        if (fn && fn !== 'Người dùng') {
+          holderInput.value = fn.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toUpperCase();
+        }
+      }
+      document.getElementById('withdrawWalletModal')?.classList.remove('hidden');
+    }
+
+    function closeWithdrawModal() {
+      document.getElementById('withdrawWalletModal')?.classList.add('hidden');
+    }
+
+    function setWithdrawMax() {
+      const amtInput = document.getElementById('withdrawAmountInput');
+      if (amtInput) amtInput.value = Math.max(0, lastWalletBalances.main || 0);
+    }
+
+    async function submitWithdrawWallet(e) {
+      e.preventDefault();
+      const amount = parseInt(document.getElementById('withdrawAmountInput')?.value || '0') || 0;
+      const bankName = document.getElementById('withdrawBankSelect')?.value || '';
+      const bankAccountNumber = (document.getElementById('withdrawAccNumber')?.value || '').trim();
+      const accountHolderName = (document.getElementById('withdrawAccHolder')?.value || '').trim();
+      const msgBox = document.getElementById('withdrawMsgBox');
+      const btn = document.getElementById('btnSubmitWithdraw');
+
+      const showErr = (txt) => {
+        if (!msgBox) return;
+        msgBox.className = 'p-2.5 rounded-xl font-semibold text-xs bg-rose-50 text-rose-700 border border-rose-200 block';
+        msgBox.textContent = '⚠️ ' + txt;
+      };
+
+      if (amount < 50000) {
+        showErr('Số tiền rút tối thiểu là 50.000 đ.');
+        return;
+      }
+      if (amount > (lastWalletBalances.main || 0)) {
+        showErr(`Số tiền rút (${amount.toLocaleString('vi-VN')} đ) vượt quá số dư Tài khoản chính (${(lastWalletBalances.main || 0).toLocaleString('vi-VN')} đ).`);
+        return;
+      }
+      if (!bankAccountNumber || !accountHolderName) {
+        showErr('Vui lòng nhập đầy đủ số tài khoản và tên chủ tài khoản.');
+        return;
+      }
+
+      if (msgBox) msgBox.classList.add('hidden');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="material-symbols-outlined text-base animate-spin">sync</span><span>Đang gửi lệnh rút...</span>';
+
+      try {
+        const res = await fetch('/api/subscriptions/withdraw', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+          body: JSON.stringify({ amount, bankName, bankAccountNumber, accountHolderName })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          renderWalletDisplay(data);
+          loadWalletTxHistory();
+          closeWithdrawModal();
+          if (typeof window.showUiToast === 'function') {
+            window.showUiToast(`✓ Đã gửi lệnh rút ${amount.toLocaleString('vi-VN')}đ (Trạng thái: Chờ duyệt)`, 'success');
+          }
+        } else {
+          showErr(data.message || 'Không thể gửi yêu cầu rút tiền');
+        }
+      } catch (err) {
+        showErr('Lỗi kết nối: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span class="material-symbols-outlined text-base">send</span><span>Gửi yêu cầu rút tiền</span>';
+      }
+    }
+
+    // Đồng bộ lịch sử giao dịch gộp sau khi Nạp / Rút tiền
+    function loadWalletTxHistory() {
+      if (typeof loadMyPackageHistory === 'function') loadMyPackageHistory(true);
     }
 
     async function publishListingNow(listingId) {

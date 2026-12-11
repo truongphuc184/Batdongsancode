@@ -12,11 +12,13 @@
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@400,0" rel="stylesheet"/>
   <style>html{scroll-behavior:smooth;}body{font-family:'Be Vietnam Pro','Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;}</style>
-  <script src="js/ui_helpers.js?v=20261205e"></script>
+  <script src="js/ui_helpers.js?v=20261211b"></script>
+  <link rel="stylesheet" href="css/christmas-snow.css?v=20261211"/>
+  <script src="js/christmas-snow.js?v=20261211" defer></script>
 </head>
-<body class="bg-gray-100 min-h-screen pb-24 text-gray-800">
-  <!-- Header -->
-  <header class="bg-white shadow-sm sticky top-0 z-50">
+<body class="bg-slate-50 min-h-screen pb-24 text-gray-800">
+  <!-- Header kính mờ đồng bộ -->
+  <header class="bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-xs sticky top-0 z-50">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
       <div class="flex items-center gap-2 sm:gap-3">
         <a href="home_property_search.html" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center hover:bg-gray-100 transition-colors">
@@ -43,6 +45,25 @@
       </div>
     </div>
   </div>
+
+  <!-- Footer gọn gàng cuối trang chi tiết -->
+  <footer class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 mb-6">
+    <div class="bg-white rounded-2xl border border-slate-200/80 px-5 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-500">
+      <div class="flex items-center gap-2 font-bold text-gray-800">
+        <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center">
+          <span class="material-symbols-outlined text-base">real_estate_agent</span>
+        </span>
+        <span>Mua Bán và Cho Thuê Bất Động Sản</span>
+      </div>
+      <div class="flex items-center gap-3 text-[11px] font-medium">
+        <a href="home_property_search.html" class="hover:text-indigo-600">Khám phá BĐS</a>
+        <span>•</span>
+        <a href="packages.html" class="hover:text-indigo-600">Gói Hội viên</a>
+        <span>•</span>
+        <a href="tel:19006868" data-call-name="Tổng đài Hỗ trợ BĐS" class="text-indigo-600 font-bold hover:underline">📞 1900 6868</a>
+      </div>
+    </div>
+  </footer>
 
   <!-- Bottom Nav (Kính mờ + Nút tròn Tin đã lưu nổi giữa phát sáng nhẹ & badge + Chấm tròn trượt active) -->
   <nav id="bdsBottomNav" class="fixed bottom-0 w-full backdrop-blur-md bg-white/90 border-t border-gray-200/80 z-50 shadow-[0_-6px_24px_rgba(15,23,42,0.06)]">
@@ -497,13 +518,27 @@
                   </button>
                 </div>
 
-                <!-- Mức giá -->
+                <!-- Mức giá & Nút Gọi điện tư vấn / Liên hệ môi giới -->
                 <div class="mt-4 p-4 bg-indigo-50/50 rounded-xl border border-indigo-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <span class="text-xs text-indigo-700 font-medium">Mức giá niêm yết:</span>
-                    <div class="text-3xl font-black text-red-600">${formatPrice(l.price)}</div>
+                    <div class="text-3xl font-black text-red-600">${formatPrice(l.price)}${l.type === 'Rent' ? '<span class="text-base font-bold text-red-500">/tháng</span>' : ''}</div>
                     <span class="text-xs text-gray-500">${l.price ? l.price.toLocaleString('vi-VN') + ' VNĐ' : ''}</span>
                   </div>
+                  ${!isOwner ? `
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <button type="button" onclick="startConsultCallMain()"
+                      class="px-4 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-95 text-white rounded-xl font-extrabold text-xs shadow-md shadow-emerald-600/20 flex items-center gap-1.5 cursor-pointer transition-all">
+                      <span class="material-symbols-outlined text-base">call</span>
+                      <span>Gọi điện tư vấn</span>
+                    </button>
+                    <button type="button" onclick="startConsultCallMain()"
+                      class="px-3.5 py-2.5 bg-white hover:bg-indigo-50 active:scale-95 text-indigo-700 border border-indigo-200 rounded-xl font-bold text-xs shadow-2xs flex items-center gap-1.5 cursor-pointer transition-all">
+                      <span class="material-symbols-outlined text-base">support_agent</span>
+                      <span>Liên hệ môi giới</span>
+                    </button>
+                  </div>
+                  ` : ''}
                 </div>
 
                 <!-- Thẻ/Banner gợi ý tin đối ứng Bán <-> Cho thuê của cùng BĐS -->
@@ -557,7 +592,7 @@
                         }">
                           ${(l.ownerRole === 'Agent' || l.ownerRole === 'Broker') ? '💼 Môi giới' : '🏡 Chính chủ'}
                         </span>
-                        ${l.ownerPhone ? `<a href="tel:${l.ownerPhone}" data-call-name="${(l.ownerName || 'Người đăng tin').replace(/"/g, '&quot;')}" class="text-[11px] font-semibold text-indigo-600 hover:underline">📞 ${l.ownerPhone}</a>` : ''}
+                        ${l.ownerPhone ? `<button type="button" onclick="startConsultCallMain()" class="text-[11px] font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2 py-0.5 rounded-md border border-emerald-200 cursor-pointer transition-colors">📞 ${l.ownerPhone}</button>` : ''}
                       </div>
                     </div>
                     <div class="bg-gray-50 rounded-xl p-3 border"><span class="text-gray-400">Ngày đăng:</span><br><strong class="text-gray-800 text-sm">${new Date(l.createdAt).toLocaleDateString('vi-VN')}</strong></div>
@@ -565,6 +600,116 @@
                 </div>
 
                 ${otherListingsHtml}
+
+                <!-- WIDGET ƯỚC TÍNH VAY MUA NHÀ TƯƠNG TÁC (Chỉ hiển thị với tin Mua bán có giá > 0) -->
+                ${(l.type === 'Sale' && Number(l.price) > 0) ? `
+                <div id="mortgageCalcSection" class="mt-6 rounded-2xl border border-indigo-100 bg-gradient-to-br from-slate-50 via-white to-indigo-50/40 p-4 sm:p-5 shadow-xs">
+                  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3.5 border-b border-slate-200/70">
+                    <div class="flex items-center gap-2">
+                      <span class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+                        <span class="material-symbols-outlined text-xl">calculate</span>
+                      </span>
+                      <div>
+                        <h3 class="text-sm sm:text-base font-extrabold text-gray-900 leading-tight">Ước tính khoản vay mua nhà</h3>
+                        <p class="text-[11px] text-gray-500">Kéo thanh trượt để tính nhanh số tiền trả hàng tháng</p>
+                      </div>
+                    </div>
+                    <div class="inline-flex bg-slate-100 p-0.5 rounded-xl border border-slate-200/80 self-start sm:self-auto">
+                      <button type="button" id="mcModeReducing" onclick="setMortgageMode('reducing')"
+                        class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-indigo-600 shadow-xs transition-all cursor-pointer">
+                        Dư nợ giảm dần
+                      </button>
+                      <button type="button" id="mcModeFixed" onclick="setMortgageMode('fixed')"
+                        class="px-2.5 py-1 rounded-lg text-[11px] font-semibold text-gray-500 hover:text-gray-800 transition-all cursor-pointer">
+                        Trả đều hàng tháng
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 mt-4 items-center">
+                    <!-- Cột thanh trượt điều chỉnh -->
+                    <div class="lg:col-span-7 space-y-4">
+                      <div>
+                        <div class="flex items-center justify-between text-xs mb-1">
+                          <span class="font-bold text-gray-700">Tỷ lệ vay ngân hàng</span>
+                          <span class="font-extrabold text-indigo-700"><span id="mcLoanPctLabel">70%</span> (<span id="mcLoanAmtShort">--</span>)</span>
+                        </div>
+                        <input id="mcLoanPct" type="range" min="10" max="80" step="5" value="70" oninput="updateMortgageCalculator()"
+                          class="w-full accent-indigo-600 cursor-pointer h-2 bg-slate-200 rounded-lg"/>
+                        <div class="flex justify-between text-[10px] text-gray-400 mt-0.5">
+                          <span>10%</span><span>Trả trước: <strong id="mcDownPctLabel" class="text-emerald-700">30%</strong></span><span>80%</span>
+                        </div>
+                      </div>
+
+                      <div>
+                        <div class="flex items-center justify-between text-xs mb-1">
+                          <span class="font-bold text-gray-700">Thời hạn vay</span>
+                          <span class="font-extrabold text-indigo-700" id="mcYearsLabel">20 năm</span>
+                        </div>
+                        <input id="mcYears" type="range" min="5" max="35" step="1" value="20" oninput="updateMortgageCalculator()"
+                          class="w-full accent-indigo-600 cursor-pointer h-2 bg-slate-200 rounded-lg"/>
+                        <div class="flex justify-between text-[10px] text-gray-400 mt-0.5">
+                          <span>5 năm</span><span>20 năm</span><span>35 năm</span>
+                        </div>
+                      </div>
+
+                      <div>
+                        <div class="flex items-center justify-between text-xs mb-1 flex-wrap gap-1">
+                          <span class="font-bold text-gray-700">Lãi suất dự kiến</span>
+                          <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="applyMortgageRatePreset(7.5)" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-indigo-100 text-[10px] font-bold text-gray-600 hover:text-indigo-700 cursor-pointer">7.5%</button>
+                            <button type="button" onclick="applyMortgageRatePreset(8.5)" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-indigo-100 text-[10px] font-bold text-gray-600 hover:text-indigo-700 cursor-pointer">8.5%</button>
+                            <button type="button" onclick="applyMortgageRatePreset(10)" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-indigo-100 text-[10px] font-bold text-gray-600 hover:text-indigo-700 cursor-pointer">10%</button>
+                            <span class="font-extrabold text-indigo-700 ml-1" id="mcRateLabel">8.5%/năm</span>
+                          </div>
+                        </div>
+                        <input id="mcRate" type="range" min="5" max="14" step="0.1" value="8.5" oninput="updateMortgageCalculator()"
+                          class="w-full accent-indigo-600 cursor-pointer h-2 bg-slate-200 rounded-lg"/>
+                        <div class="flex justify-between text-[10px] text-gray-400 mt-0.5">
+                          <span>5%/năm</span><span>9.5%/năm</span><span>14%/năm</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Cột kết quả & biểu đồ tỷ lệ trực quan -->
+                    <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 p-4 shadow-2xs space-y-3.5">
+                      <div class="text-center pb-3 border-b border-slate-100">
+                        <div class="text-[11px] font-bold text-gray-500 uppercase tracking-wide" id="mcMonthlyTitle">Tiền trả tháng đầu tiên</div>
+                        <div class="text-2xl sm:text-3xl font-black text-red-600 mt-0.5" id="mcMonthlyValue">--</div>
+                        <div class="text-[11px] text-gray-400 mt-0.5" id="mcMonthlySub">Giảm dần đến tháng cuối: --</div>
+                      </div>
+
+                      <!-- Thanh tỷ lệ Trả trước / Gốc vay / Tiền lãi -->
+                      <div>
+                        <div class="h-3 w-full rounded-full overflow-hidden flex bg-slate-100 shadow-inner">
+                          <div id="mcBarDown" class="bg-emerald-500 h-full transition-all duration-300" style="width:20%"></div>
+                          <div id="mcBarPrincipal" class="bg-indigo-600 h-full transition-all duration-300" style="width:45%"></div>
+                          <div id="mcBarInterest" class="bg-amber-500 h-full transition-all duration-300" style="width:35%"></div>
+                        </div>
+                        <div class="space-y-1.5 mt-3 text-xs">
+                          <div class="flex items-center justify-between">
+                            <span class="flex items-center gap-1.5 text-gray-600"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Cần trả trước</span>
+                            <strong class="text-gray-900" id="mcDownVal">--</strong>
+                          </div>
+                          <div class="flex items-center justify-between">
+                            <span class="flex items-center gap-1.5 text-gray-600"><span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>Gốc cần trả</span>
+                            <strong class="text-gray-900" id="mcPrincipalVal">--</strong>
+                          </div>
+                          <div class="flex items-center justify-between">
+                            <span class="flex items-center gap-1.5 text-gray-600"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>Lãi dự kiến</span>
+                            <strong class="text-amber-700" id="mcInterestVal">--</strong>
+                          </div>
+                          <div class="flex items-center justify-between pt-2 mt-1 border-t border-slate-100">
+                            <span class="font-bold text-gray-700">Tổng chi phí dự kiến</span>
+                            <strong class="text-indigo-700 font-black" id="mcTotalVal">--</strong>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <p class="text-[10px] text-gray-400 mt-3">* Kết quả chỉ mang tính chất ước tính tham khảo theo lãi suất nhập vào.</p>
+                </div>
+                ` : ''}
 
                 <!-- Nút hành động chính: Lưu yêu thích & Báo cáo vi phạm -->
                 <div class="mt-6 flex items-center justify-between gap-3 pt-4 border-t border-gray-100 flex-wrap">
@@ -724,10 +869,134 @@
           `;
           checkIfFavorited(l.id);
           loadSimilarListings(l.id);
+          if (l.type === 'Sale' && Number(l.price) > 0) {
+            window.mortgagePropertyPrice = Number(l.price);
+            window.mortgageCalcMode = 'reducing';
+            updateMortgageCalculator();
+          }
         })
         .catch(() => {
           document.getElementById('content').innerHTML = '<p class="text-center text-red-500 py-12">Không tìm thấy thông tin tin đăng này</p>';
         });
+    }
+
+    // MỞ POPUP GỌI ĐIỆN TƯ VẤN PHONG CÁCH ZALO / MESSENGER + YÊU CẦU GỌI LẠI
+    function startConsultCallMain() {
+      const l = window.currentListing;
+      if (!l || typeof window.openConsultCallModal !== 'function') return;
+      const roleStr = String(l.ownerRole || '');
+      const roleLabel = (roleStr.includes('Agent') || roleStr.includes('Broker'))
+        ? 'Môi giới BĐS'
+        : (roleStr.includes('Landlord') ? 'Chủ cho thuê' : 'Chính chủ');
+      window.openConsultCallModal({
+        phone: l.ownerPhone || '1900 6868',
+        name: l.ownerName || 'Chuyên viên tư vấn BĐS',
+        roleLabel,
+        avatarUrl: l.ownerAvatar || '',
+        listingId: l.id,
+        listingTitle: l.title || ''
+      });
+    }
+
+    // WIDGET ƯỚC TÍNH VAY MUA NHÀ (DƯ NỢ GIẢM DẦN / TRẢ ĐỀU HÀNG THÁNG)
+    window.mortgagePropertyPrice = 0;
+    window.mortgageCalcMode = 'reducing';
+
+    function formatShortVnd(amount) {
+      if (!amount || amount <= 0) return '0 đ';
+      if (amount >= 1000000000) return (amount / 1000000000).toFixed(2).replace(/\.?0+$/, '') + ' tỷ';
+      if (amount >= 1000000) return (amount / 1000000).toFixed(1).replace(/\.0$/, '') + ' triệu';
+      return Math.round(amount).toLocaleString('vi-VN') + ' đ';
+    }
+
+    function setMortgageMode(mode) {
+      window.mortgageCalcMode = mode === 'fixed' ? 'fixed' : 'reducing';
+      const btnRed = document.getElementById('mcModeReducing');
+      const btnFix = document.getElementById('mcModeFixed');
+      if (btnRed && btnFix) {
+        const isRed = window.mortgageCalcMode === 'reducing';
+        btnRed.className = isRed
+          ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-indigo-600 shadow-xs transition-all cursor-pointer'
+          : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold text-gray-500 hover:text-gray-800 transition-all cursor-pointer';
+        btnFix.className = !isRed
+          ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-indigo-600 shadow-xs transition-all cursor-pointer'
+          : 'px-2.5 py-1 rounded-lg text-[11px] font-semibold text-gray-500 hover:text-gray-800 transition-all cursor-pointer';
+      }
+      updateMortgageCalculator();
+    }
+
+    function applyMortgageRatePreset(rateVal) {
+      const rateEl = document.getElementById('mcRate');
+      if (!rateEl) return;
+      rateEl.value = rateVal;
+      updateMortgageCalculator();
+    }
+
+    function updateMortgageCalculator() {
+      const price = Number(window.mortgagePropertyPrice || 0);
+      const pctEl = document.getElementById('mcLoanPct');
+      const yrsEl = document.getElementById('mcYears');
+      const rateEl = document.getElementById('mcRate');
+      if (!price || !pctEl || !yrsEl || !rateEl) return;
+
+      const loanPct = Number(pctEl.value) || 70;
+      const years = Number(yrsEl.value) || 20;
+      const annualRate = Number(rateEl.value) || 8.5;
+      const months = years * 12;
+      const monthlyRate = (annualRate / 100) / 12;
+
+      const loanPrincipal = price * (loanPct / 100);
+      const downPayment = price - loanPrincipal;
+
+      let firstMonthPay = 0;
+      let lastMonthPay = 0;
+      let totalInterest = 0;
+
+      if (window.mortgageCalcMode === 'fixed') {
+        if (monthlyRate > 0) {
+          const factor = Math.pow(1 + monthlyRate, months);
+          firstMonthPay = loanPrincipal * (monthlyRate * factor) / (factor - 1);
+        } else {
+          firstMonthPay = loanPrincipal / months;
+        }
+        lastMonthPay = firstMonthPay;
+        totalInterest = Math.max(0, firstMonthPay * months - loanPrincipal);
+      } else {
+        const monthlyPrincipal = loanPrincipal / months;
+        firstMonthPay = monthlyPrincipal + loanPrincipal * monthlyRate;
+        lastMonthPay = monthlyPrincipal + monthlyPrincipal * monthlyRate;
+        totalInterest = loanPrincipal * monthlyRate * (months + 1) / 2;
+      }
+
+      const totalCost = downPayment + loanPrincipal + totalInterest;
+      const downShare = totalCost > 0 ? (downPayment / totalCost) * 100 : 0;
+      const principalShare = totalCost > 0 ? (loanPrincipal / totalCost) * 100 : 0;
+      const interestShare = Math.max(0, 100 - downShare - principalShare);
+
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      setTxt('mcLoanPctLabel', loanPct + '%');
+      setTxt('mcDownPctLabel', (100 - loanPct) + '%');
+      setTxt('mcLoanAmtShort', formatShortVnd(loanPrincipal));
+      setTxt('mcYearsLabel', years + ' năm');
+      setTxt('mcRateLabel', annualRate.toFixed(1).replace(/\.0$/, '') + '%/năm');
+
+      setTxt('mcMonthlyTitle', window.mortgageCalcMode === 'fixed' ? 'Tiền trả cố định hàng tháng' : 'Tiền trả tháng đầu tiên');
+      setTxt('mcMonthlyValue', formatShortVnd(firstMonthPay) + ' / tháng');
+      setTxt('mcMonthlySub', window.mortgageCalcMode === 'fixed'
+        ? `Ổn định trong suốt ${months} tháng`
+        : `Giảm dần đến tháng cuối: ${formatShortVnd(lastMonthPay)}/tháng`);
+
+      setTxt('mcDownVal', formatShortVnd(downPayment));
+      setTxt('mcPrincipalVal', formatShortVnd(loanPrincipal));
+      setTxt('mcInterestVal', formatShortVnd(totalInterest));
+      setTxt('mcTotalVal', formatShortVnd(totalCost));
+
+      const barDown = document.getElementById('mcBarDown');
+      const barPrin = document.getElementById('mcBarPrincipal');
+      const barInt = document.getElementById('mcBarInterest');
+      if (barDown) barDown.style.width = downShare.toFixed(1) + '%';
+      if (barPrin) barPrin.style.width = principalShare.toFixed(1) + '%';
+      if (barInt) barInt.style.width = interestShare.toFixed(1) + '%';
     }
 
     // 1. TẢI VÀ HIỂN THỊ SECTION BẤT ĐỘNG SẢN TƯƠNG TỰ (GET /api/listings/{id}/similar)

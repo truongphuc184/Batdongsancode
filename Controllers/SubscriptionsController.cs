@@ -215,8 +215,15 @@ public class SubscriptionsController : ControllerBase
             .OrderByDescending(t => t.CreatedAt)
             .ToListAsync();
 
-        var totalSpent = transactions.Where(t => t.PackageId != "wallet_topup").Sum(t => t.Amount);
-        var totalTopup = transactions.Where(t => t.PackageId == "wallet_topup").Sum(t => t.Amount);
+        var totalSpent = transactions
+            .Where(t => t.PackageId != "wallet_topup" && t.PackageId != "wallet_withdraw")
+            .Sum(t => t.Amount);
+        var totalTopup = transactions
+            .Where(t => t.PackageId == "wallet_topup" && t.Status == "Thành công")
+            .Sum(t => t.Amount);
+        var totalWithdrawn = transactions
+            .Where(t => t.PackageId == "wallet_withdraw" && t.Status == "Thành công")
+            .Sum(t => t.Amount);
         var totalPushesBought = transactions.Sum(t => t.AddedPushes);
 
         return Ok(new
@@ -224,8 +231,196 @@ public class SubscriptionsController : ControllerBase
             totalTransactions = transactions.Count,
             totalSpent,
             totalTopup,
+            totalWithdrawn,
             totalPushesBought,
             transactions
+        });
+    }
+
+    // 2.0b Gửi yêu cầu rút tiền từ Tài khoản chính (trừ tạm thời ngay, trạng thái "Chờ duyệt" chờ Admin duyệt/từ chối)
+    [HttpPost("withdraw")]
+    [Authorize]
+    public async Task<IActionResult> RequestWithdraw([FromBody] WithdrawWalletRequest request)
+    {
+        var userId = GetCurrentUserId();
+        if (!userId.HasValue) return Unauthorized();
+
+        var user = await _context.Users.FindAsync(userId.Value);
+        if (user == null) return NotFound();
+
+        if (user.Role.HasFlag(Role.Admin) || !CanUserBuyPackages(user))
+        {
+            return StatusCode(403, new { message = "Chức năng rút tiền chỉ dành cho tài khoản có Ví BĐS (Người bán, Cho thuê, Môi giới)." });
+        }
+
+        if (request.Amount < 50000)
+        {
+            return BadRequest(new { message = "Số tiền rút tối thiểu là 50.000 đ." });
+        }
+
+        if (request.Amount > user.WalletBalance)
+        {
+            return BadRequest(new { message = $"Số dư Tài khoản chính ({user.WalletBalance:N0} đ) không đủ để rút {request.Amount:N0} đ. (Không thể rút từ Tài khoản khuyến mãi)" });
+        }
+
+        var bankName = (request.BankName ?? "").Trim();
+        var accountNumber = (request.BankAccountNumber ?? "").Trim();
+        var accountHolder = (request.AccountHolderName ?? "").Trim().ToUpperInvariant();
+
+        if (string.IsNullOrWhiteSpace(bankName) || string.IsNullOrWhiteSpace(accountNumber) || string.IsNullOrWhiteSpace(accountHolder))
+        {
+            return BadRequest(new { message = "Vui lòng nhập đầy đủ Ngân hàng nhận, Số tài khoản và Tên chủ tài khoản." });
+        }
+
+        // Trừ tạm thời khỏi Tài khoản chính
+        user.WalletBalance -= request.Amount;
+
+        var txnCode = $"WDR-{DateTime.UtcNow:MMddHHmm}{Random.Shared.Next(10, 99)}";
+        var rawDesc = $"Rút tiền về {bankName} - STK {accountNumber} ({accountHolder})";
+        var rawMethod = $"{bankName} • {accountNumber}";
+
+        var txn = new PackageTransaction
+        {
+            TransactionCode = txnCode,
+            UserId = user.Id,
+            UserName = user.FullName,
+            UserEmail = user.Email,
+            UserPhone = user.Phone,
+            PackageId = "wallet_withdraw",
+            PackageName = rawDesc.Length > 200 ? rawDesc[..200] : rawDesc,
+            AddedPushes = 0,
+            Amount = request.Amount,
+            PaymentMethod = rawMethod.Length > 100 ? rawMethod[..100] : rawMethod,
+            CreatedAt = DateTime.UtcNow,
+            IsRetail = true,
+            Status = "Chờ duyệt"
+        };
+
+        _context.PackageTransactions.Add(txn);
+        await _context.SaveChangesAsync();
+
+        return Ok(new
+        {
+            success = true,
+            message = $"Đã gửi yêu cầu rút {request.Amount:N0} đ về {bankName} ({accountNumber}). Số tiền đã được tạm giữ và đang chờ Admin phê duyệt.",
+            amount = request.Amount,
+            walletBalance = user.WalletBalance,
+            promoBalance = user.PromoBalance,
+            totalBalance = user.WalletBalance + user.PromoBalance,
+            transactionCode = txn.TransactionCode,
+            transaction = txn
+        });
+    }
+
+    // 2.0c [ADMIN] Danh sách yêu cầu rút tiền
+    [HttpGet("withdrawals")]
+    [Authorize]
+    public async Task<IActionResult> GetWithdrawals()
+    {
+        var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value
+                ?? User.FindFirst("role")?.Value;
+        if (role != "Admin")
+            return StatusCode(403, new { message = "Chỉ Quản trị viên mới có quyền quản lý yêu cầu rút tiền." });
+
+        var list = await _context.PackageTransactions
+            .Where(t => t.PackageId == "wallet_withdraw")
+            .OrderByDescending(t => t.Status == "Chờ duyệt")
+            .ThenByDescending(t => t.CreatedAt)
+            .ToListAsync();
+
+        return Ok(new
+        {
+            pendingCount = list.Count(t => t.Status == "Chờ duyệt"),
+            approvedCount = list.Count(t => t.Status == "Thành công"),
+            rejectedCount = list.Count(t => t.Status == "Từ chối"),
+            totalPendingAmount = list.Where(t => t.Status == "Chờ duyệt").Sum(t => t.Amount),
+            totalApprovedAmount = list.Where(t => t.Status == "Thành công").Sum(t => t.Amount),
+            withdrawals = list
+        });
+    }
+
+    // 2.0d [ADMIN] Phê duyệt yêu cầu rút tiền -> Thành công
+    [HttpPut("withdrawals/{id}/approve")]
+    [Authorize]
+    public async Task<IActionResult> ApproveWithdrawal(int id)
+    {
+        var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value
+                ?? User.FindFirst("role")?.Value;
+        if (role != "Admin")
+            return StatusCode(403, new { message = "Chỉ Quản trị viên mới có quyền duyệt rút tiền." });
+
+        var txn = await _context.PackageTransactions
+            .FirstOrDefaultAsync(t => t.Id == id && t.PackageId == "wallet_withdraw");
+        if (txn == null) return NotFound(new { message = "Không tìm thấy yêu cầu rút tiền này." });
+
+        if (!string.Equals(txn.Status, "Chờ duyệt", StringComparison.OrdinalIgnoreCase))
+        {
+            return BadRequest(new { message = $"Yêu cầu này đã được xử lý trước đó (Trạng thái: {txn.Status})." });
+        }
+
+        txn.Status = "Thành công";
+        await _context.SaveChangesAsync();
+
+        return Ok(new
+        {
+            success = true,
+            message = $"Đã phê duyệt yêu cầu rút tiền {txn.TransactionCode} ({txn.Amount:N0} đ) của {txn.UserName}.",
+            transaction = txn
+        });
+    }
+
+    // 2.0e [ADMIN] Từ chối yêu cầu rút tiền -> Hoàn lại tiền vào Tài khoản chính của user
+    [HttpPut("withdrawals/{id}/reject")]
+    [Authorize]
+    public async Task<IActionResult> RejectWithdrawal(int id, [FromBody] RejectWithdrawalRequest? request)
+    {
+        var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value
+                ?? User.FindFirst("role")?.Value;
+        if (role != "Admin")
+            return StatusCode(403, new { message = "Chỉ Quản trị viên mới có quyền từ chối rút tiền." });
+
+        var txn = await _context.PackageTransactions
+            .FirstOrDefaultAsync(t => t.Id == id && t.PackageId == "wallet_withdraw");
+        if (txn == null) return NotFound(new { message = "Không tìm thấy yêu cầu rút tiền này." });
+
+        if (!string.Equals(txn.Status, "Chờ duyệt", StringComparison.OrdinalIgnoreCase))
+        {
+            return BadRequest(new { message = $"Yêu cầu này đã được xử lý trước đó (Trạng thái: {txn.Status})." });
+        }
+
+        User? targetUser = null;
+        if (txn.UserId.HasValue)
+        {
+            targetUser = await _context.Users.FindAsync(txn.UserId.Value);
+        }
+        if (targetUser == null && !string.IsNullOrWhiteSpace(txn.UserEmail))
+        {
+            var emailLower = txn.UserEmail.ToLower();
+            targetUser = await _context.Users.FirstOrDefaultAsync(u => u.Email.ToLower() == emailLower);
+        }
+
+        if (targetUser != null)
+        {
+            targetUser.WalletBalance += txn.Amount;
+        }
+
+        txn.Status = "Từ chối";
+        var reason = (request?.Reason ?? "").Trim();
+        if (!string.IsNullOrWhiteSpace(reason))
+        {
+            var updatedDesc = $"{txn.PackageName} [Từ chối: {reason}]";
+            txn.PackageName = updatedDesc.Length > 200 ? updatedDesc[..200] : updatedDesc;
+        }
+
+        await _context.SaveChangesAsync();
+
+        return Ok(new
+        {
+            success = true,
+            message = $"Đã từ chối lệnh {txn.TransactionCode} và hoàn trả {txn.Amount:N0} đ vào Tài khoản chính của {txn.UserName}.",
+            refundedAmount = txn.Amount,
+            userWalletBalance = targetUser?.WalletBalance,
+            transaction = txn
         });
     }
 
@@ -293,6 +488,14 @@ public class SubscriptionsController : ControllerBase
 
         var invoiceNumber = $"INV-{txn.CreatedAt:yyyyMMdd}-{txn.Id:D4}";
 
+        string durationLabel = txn.IsRetail
+            ? "Vĩnh viễn (Không giới hạn thời gian)"
+            : (txn.PackageName.Contains("(6 tháng)", StringComparison.OrdinalIgnoreCase)
+                ? "180 ngày (6 tháng) kể từ ngày kích hoạt"
+                : (txn.PackageName.Contains("(3 tháng)", StringComparison.OrdinalIgnoreCase)
+                    ? "90 ngày (3 tháng) kể từ ngày kích hoạt"
+                    : "30 ngày (1 tháng) kể từ ngày kích hoạt"));
+
         return Ok(new
         {
             id = txn.Id,
@@ -302,7 +505,7 @@ public class SubscriptionsController : ControllerBase
             packageName = txn.PackageName,
             addedPushes,
             isRetail = txn.IsRetail,
-            durationLabel = txn.IsRetail ? "Vĩnh viễn (Không giới hạn thời gian)" : "30 ngày kể từ ngày kích hoạt",
+            durationLabel,
             amount = totalAmount,
             subTotal,
             vatRate = 10,
@@ -405,6 +608,17 @@ public class SubscriptionsController : ControllerBase
                 return BadRequest(new { message = "Gói dịch vụ không hợp lệ" });
         }
 
+        int durationMonths = isRetail ? 0 : (request.DurationMonths == 6 ? 6 : (request.DurationMonths == 3 ? 3 : 1));
+        if (!isRetail && durationMonths > 1)
+        {
+            decimal multiplier = durationMonths == 6 ? 6m * 0.82m : 3m * 0.90m;
+            packagePrice = (long)Math.Round(packagePrice * multiplier, MidpointRounding.AwayFromZero);
+            addedPushes *= durationMonths;
+        }
+        string displayPackageName = (!isRetail && durationMonths > 1)
+            ? $"{packageName} ({durationMonths} tháng)"
+            : packageName;
+
         // Hỗ trợ thanh toán trực tiếp bằng Số dư Tài khoản (ưu tiên trừ TK Khuyến mãi trước, TK Chính sau)
         var paymentMethod = string.IsNullOrWhiteSpace(request.PaymentMethod) ? "VNPAY QR" : request.PaymentMethod.Trim();
         bool payByWallet = paymentMethod.Equals("WALLET", StringComparison.OrdinalIgnoreCase)
@@ -420,7 +634,8 @@ public class SubscriptionsController : ControllerBase
                 return BadRequest(new
                 {
                     code = "INSUFFICIENT_BALANCE",
-                    message = $"Số dư tài khoản hiện tại ({totalBalance:N0} đ) không đủ để mua gói ({packagePrice:N0} đ). Vui lòng nạp thêm tối thiểu {missing:N0} đ!"
+                    missingAmount = missing,
+                    message = $"Số dư ví không đủ (thiếu {missing:N0} đ). Vui lòng nạp thêm tiền vào Ví BĐS!"
                 });
             }
 
@@ -429,8 +644,8 @@ public class SubscriptionsController : ControllerBase
             user.PromoBalance -= usedPromo;
             user.WalletBalance -= usedMain;
             paymentMethod = usedPromo > 0
-                ? $"Số dư Ví BĐS (TK Chính {usedMain:N0}đ + KM {usedPromo:N0}đ)"
-                : "Số dư Tài khoản chính (Ví BĐS)";
+                ? $"Ví BĐS (TK Chính {usedMain:N0}đ + KM {usedPromo:N0}đ)"
+                : "Số dư Ví BĐS";
         }
 
         // Cập nhật lượt đẩy tin và gói dịch vụ người dùng
@@ -450,7 +665,7 @@ public class SubscriptionsController : ControllerBase
             UserEmail = user.Email,
             UserPhone = user.Phone,
             PackageId = pkgIdLower,
-            PackageName = packageName,
+            PackageName = displayPackageName,
             AddedPushes = addedPushes,
             Amount = packagePrice,
             PaymentMethod = paymentMethod,
@@ -462,9 +677,10 @@ public class SubscriptionsController : ControllerBase
         _context.PackageTransactions.Add(txn);
         await _context.SaveChangesAsync();
 
+        var expiresAt = isRetail ? (DateTime?)null : txn.CreatedAt.AddDays(durationMonths * 30);
         var successMsg = isRetail
-            ? $"Thanh toán thành công qua {paymentMethod}! Bạn đã được cộng thêm {addedPushes} lượt đẩy tin ({packageName}). Các lượt đẩy tin này không giới hạn thời gian sử dụng."
-            : $"Thanh toán thành công qua {paymentMethod}! Bạn đã được nâng cấp lên gói '{packageName}' và cộng thêm {addedPushes} lượt đẩy tin.";
+            ? $"Đăng ký gói thành công qua {paymentMethod}! Đã cộng thêm {addedPushes} lượt đẩy tin ({displayPackageName})."
+            : $"Đăng ký gói thành công! Tài khoản đã được nâng cấp lên '{displayPackageName}' và cộng thêm {addedPushes} lượt đẩy tin.";
 
         return Ok(new
         {
@@ -475,6 +691,8 @@ public class SubscriptionsController : ControllerBase
             walletBalance = user.WalletBalance,
             promoBalance = user.PromoBalance,
             totalBalance = user.WalletBalance + user.PromoBalance,
+            durationMonths,
+            expiresAt,
             transactionCode = txn.TransactionCode,
             invoiceId = txn.Id,
             transaction = txn
@@ -503,6 +721,7 @@ public class SubscriptionsController : ControllerBase
 
         long topupRevenue = 0;
         int topupCount = 0;
+        int pendingWithdrawalsCount = 0;
 
         foreach (var t in txnsCopy)
         {
@@ -510,6 +729,14 @@ public class SubscriptionsController : ControllerBase
             {
                 topupRevenue += t.Amount;
                 topupCount++;
+                continue;
+            }
+            if (string.Equals(t.PackageId, "wallet_withdraw", StringComparison.OrdinalIgnoreCase))
+            {
+                if (string.Equals(t.Status, "Chờ duyệt", StringComparison.OrdinalIgnoreCase))
+                {
+                    pendingWithdrawalsCount++;
+                }
                 continue;
             }
             switch (t.PackageId.ToLower())
@@ -559,6 +786,7 @@ public class SubscriptionsController : ControllerBase
             totalTransactions = txnsCopy.Count,
             topupRevenue,
             topupCount,
+            pendingWithdrawalsCount,
             monthlyRevenue,
             monthlyCount,
             retailRevenue,
@@ -604,10 +832,24 @@ public class BuyPackageRequest
 {
     public string PackageId { get; set; } = "standard";
     public string PaymentMethod { get; set; } = "VNPay QR";
+    public int DurationMonths { get; set; } = 1;
 }
 
 public class TopUpWalletRequest
 {
     public long Amount { get; set; }
     public string PaymentMethod { get; set; } = "Chuyển khoản VietQR";
+}
+
+public class WithdrawWalletRequest
+{
+    public long Amount { get; set; }
+    public string BankName { get; set; } = string.Empty;
+    public string BankAccountNumber { get; set; } = string.Empty;
+    public string AccountHolderName { get; set; } = string.Empty;
+}
+
+public class RejectWithdrawalRequest
+{
+    public string? Reason { get; set; }
 }

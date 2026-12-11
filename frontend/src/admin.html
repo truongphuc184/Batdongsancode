@@ -97,7 +97,9 @@
     }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
-  <script src="js/ui_helpers.js?v=20261205e"></script>
+  <script src="js/ui_helpers.js?v=20261211b"></script>
+  <link rel="stylesheet" href="css/christmas-snow.css?v=20261211"/>
+  <script src="js/christmas-snow.js?v=20261211" defer></script>
 </head>
 <body class="bg-gray-100 min-h-screen pb-20 text-gray-800">
   <!-- Header -->
@@ -197,6 +199,10 @@
       <button onclick="switchAdminTab('articles')" id="tabBtnArticles" 
         class="px-5 py-2.5 rounded-xl font-semibold text-xs bg-white text-gray-600 hover:bg-gray-50 border border-gray-200 flex items-center gap-1.5 transition-all">
         <span class="material-symbols-outlined text-base text-purple-600">article</span> Bài viết & Thanh toán
+      </button>
+      <button onclick="switchAdminTab('withdrawals')" id="tabBtnWithdrawals" 
+        class="px-5 py-2.5 rounded-xl font-semibold text-xs bg-white text-gray-600 hover:bg-gray-50 border border-gray-200 flex items-center gap-1.5 transition-all">
+        <span class="material-symbols-outlined text-base text-emerald-600">account_balance</span> Duyệt rút tiền (<span id="tabCountWithdrawals">0</span>)
       </button>
       <button onclick="switchAdminTab('trends')" id="tabBtnTrends" 
         class="px-5 py-2.5 rounded-xl font-semibold text-xs bg-white text-gray-600 hover:bg-gray-50 border border-gray-200 flex items-center gap-1.5 transition-all">
@@ -594,6 +600,53 @@
             <span class="px-2.5 py-1 bg-emerald-50 text-emerald-700 text-[10px] font-bold rounded-lg border border-emerald-200">Đã xuất bản</span>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- Phân hệ 7: Quản lý Yêu cầu Rút tiền từ Ví BĐS -->
+    <div id="sectionWithdrawals" class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 hidden">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-gray-100 mb-5">
+        <div>
+          <h2 class="text-base font-bold text-gray-900 flex items-center gap-2">
+            <span class="material-symbols-outlined text-emerald-600">account_balance</span>
+            Quản lý Yêu cầu Rút tiền (Ví BĐS)
+          </h2>
+          <p class="text-xs text-gray-500">Phê duyệt chuyển khoản rút tiền về ngân hàng hoặc từ chối để tự động hoàn lại tiền vào Tài khoản chính của thành viên</p>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="flex items-center gap-1 text-[11px] font-bold" id="withdrawFilterBar">
+            <button type="button" onclick="setAdminWithdrawFilter('all')" data-awf="all" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white cursor-pointer">Tất cả</button>
+            <button type="button" onclick="setAdminWithdrawFilter('Chờ duyệt')" data-awf="Chờ duyệt" class="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer">⏳ Chờ duyệt</button>
+            <button type="button" onclick="setAdminWithdrawFilter('Thành công')" data-awf="Thành công" class="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer">✓ Đã duyệt</button>
+            <button type="button" onclick="setAdminWithdrawFilter('Từ chối')" data-awf="Từ chối" class="px-2.5 py-1 rounded-lg bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer">✕ Từ chối</button>
+          </div>
+          <button type="button" onclick="loadAdminWithdrawals()" class="px-3.5 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-semibold text-gray-700 flex items-center gap-1 cursor-pointer">
+            <span class="material-symbols-outlined text-sm">refresh</span> Làm mới
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
+        <div class="p-3.5 rounded-2xl bg-amber-50/80 border border-amber-200">
+          <div class="text-[11px] font-bold text-amber-800 uppercase">Đang chờ duyệt</div>
+          <div id="wdrStatPending" class="text-2xl font-black text-amber-700 mt-0.5">0</div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-emerald-50/80 border border-emerald-200">
+          <div class="text-[11px] font-bold text-emerald-800 uppercase">Đã duyệt thành công</div>
+          <div id="wdrStatApproved" class="text-2xl font-black text-emerald-700 mt-0.5">0</div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-rose-50/80 border border-rose-200">
+          <div class="text-[11px] font-bold text-rose-800 uppercase">Đã từ chối &amp; hoàn tiền</div>
+          <div id="wdrStatRejected" class="text-2xl font-black text-rose-700 mt-0.5">0</div>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-indigo-50/80 border border-indigo-200">
+          <div class="text-[11px] font-bold text-indigo-800 uppercase">Tổng tiền đã giải ngân</div>
+          <div id="wdrStatTotalPaid" class="text-lg sm:text-xl font-black text-indigo-700 mt-1">0 đ</div>
+        </div>
+      </div>
+
+      <div id="adminWithdrawalsList" class="space-y-3">
+        <div class="text-center py-8 text-gray-400 text-xs">Đang tải danh sách yêu cầu rút tiền...</div>
       </div>
     </div>
 
@@ -1053,6 +1106,7 @@
       const btnK = document.getElementById('tabBtnKyc');
       const btnU = document.getElementById('tabBtnUsers');
       const btnArt = document.getElementById('tabBtnArticles');
+      const btnW = document.getElementById('tabBtnWithdrawals');
       const btnT = document.getElementById('tabBtnTrends');
 
       const secP = document.getElementById('sectionPending');
@@ -1061,6 +1115,7 @@
       const secK = document.getElementById('sectionKyc');
       const secU = document.getElementById('sectionUsers');
       const secArt = document.getElementById('sectionArticles');
+      const secW = document.getElementById('sectionWithdrawals');
       const secT = document.getElementById('sectionTrends');
 
       const activeClass = 'px-5 py-2.5 rounded-xl font-bold text-xs bg-indigo-600 text-white shadow-sm flex items-center gap-1.5 transition-all';
@@ -1072,6 +1127,7 @@
       if (btnK) btnK.className = inactiveClass;
       if (btnU) btnU.className = inactiveClass;
       if (btnArt) btnArt.className = inactiveClass;
+      if (btnW) btnW.className = inactiveClass;
       if (btnT) btnT.className = inactiveClass;
 
       if (secP) secP.classList.add('hidden');
@@ -1080,6 +1136,7 @@
       if (secK) secK.classList.add('hidden');
       if (secU) secU.classList.add('hidden');
       if (secArt) secArt.classList.add('hidden');
+      if (secW) secW.classList.add('hidden');
       if (secT) secT.classList.add('hidden');
 
       if (tab === 'pending') {
@@ -1106,6 +1163,10 @@
         if (btnArt) btnArt.className = activeClass;
         if (secArt) secArt.classList.remove('hidden');
         loadAdminRevenue();
+      } else if (tab === 'withdrawals') {
+        if (btnW) btnW.className = activeClass;
+        if (secW) secW.classList.remove('hidden');
+        loadAdminWithdrawals();
       } else if (tab === 'trends') {
         if (btnT) btnT.className = activeClass;
         if (secT) secT.classList.remove('hidden');
@@ -3046,11 +3107,185 @@
       });
     })();
 
+    // =========================================================================
+    // QUẢN LÝ & PHÊ DUYỆT YÊU CẦU RÚT TIỀN TỪ VÍ BĐS
+    // =========================================================================
+    let adminWithdrawalsCache = [];
+    let currentAdminWithdrawFilter = 'all';
+
+    function setAdminWithdrawFilter(statusKey) {
+      currentAdminWithdrawFilter = statusKey || 'all';
+      document.querySelectorAll('[data-awf]').forEach(b => {
+        const active = b.getAttribute('data-awf') === currentAdminWithdrawFilter;
+        b.className = active
+          ? 'px-2.5 py-1 rounded-lg bg-indigo-600 text-white cursor-pointer'
+          : 'px-2.5 py-1 rounded-lg bg-gray-100 text-gray-600 hover:bg-gray-200 cursor-pointer';
+      });
+      renderAdminWithdrawalsList();
+    }
+
+    async function loadAdminWithdrawals() {
+      const container = document.getElementById('adminWithdrawalsList');
+      try {
+        const res = await fetch('/api/subscriptions/withdrawals', {
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        if (!res.ok) throw new Error('Không thể tải danh sách rút tiền');
+        const data = await res.json();
+        adminWithdrawalsCache = data.withdrawals || [];
+
+        const tabCountEl = document.getElementById('tabCountWithdrawals');
+        if (tabCountEl) tabCountEl.textContent = data.pendingCount || 0;
+        const pEl = document.getElementById('wdrStatPending');
+        const aEl = document.getElementById('wdrStatApproved');
+        const rEl = document.getElementById('wdrStatRejected');
+        const tEl = document.getElementById('wdrStatTotalPaid');
+        if (pEl) pEl.textContent = data.pendingCount || 0;
+        if (aEl) aEl.textContent = data.approvedCount || 0;
+        if (rEl) rEl.textContent = data.rejectedCount || 0;
+        if (tEl) tEl.textContent = Number(data.totalApprovedAmount || 0).toLocaleString('vi-VN') + ' đ';
+
+        renderAdminWithdrawalsList();
+      } catch (err) {
+        if (container) container.innerHTML = `<div class="text-center py-8 text-rose-500 text-xs">${err.message}</div>`;
+      }
+    }
+
+    function renderAdminWithdrawalsList() {
+      const container = document.getElementById('adminWithdrawalsList');
+      if (!container) return;
+
+      const list = adminWithdrawalsCache.filter(w => {
+        if (currentAdminWithdrawFilter === 'all') return true;
+        return (w.status || '') === currentAdminWithdrawFilter;
+      });
+
+      if (list.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-10 bg-gray-50/70 rounded-2xl border border-dashed border-gray-200">
+            <span class="text-3xl block mb-1">💳</span>
+            <div class="font-bold text-gray-700 text-xs">Chưa có yêu cầu rút tiền nào trong mục này</div>
+            <p class="text-[11px] text-gray-400 mt-0.5">Khi thành viên gửi lệnh rút tiền từ Ví BĐS, yêu cầu sẽ xuất hiện tại đây để Admin duyệt.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = list.map((w, idx) => {
+        const isPending = w.status === 'Chờ duyệt';
+        const isApproved = w.status === 'Thành công';
+        const dtStr = w.createdAt ? new Date(w.createdAt).toLocaleString('vi-VN') : '--';
+        const statusBadge = isPending
+          ? '<span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 font-bold text-[10px]">⏳ Chờ duyệt</span>'
+          : isApproved
+            ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-[10px]">✓ Thành công</span>'
+            : '<span class="px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700 border border-rose-200 font-bold text-[10px]">✕ Từ chối (Đã hoàn tiền)</span>';
+
+        return `
+          <div class="admin-stagger-item relative p-4 rounded-2xl border ${isPending ? 'border-amber-300 bg-amber-50/25' : 'border-gray-200 bg-white'} flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-2xs" style="animation-delay:${Math.min(idx * 45, 320)}ms;">
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-mono text-xs font-extrabold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-100">${w.transactionCode}</span>
+                ${statusBadge}
+                <span class="text-[11px] text-gray-400">• ${dtStr}</span>
+              </div>
+              <div class="text-sm font-extrabold text-gray-900">${w.userName || 'Thành viên'} <span class="text-xs font-medium text-gray-500">(${w.userEmail || ''}${w.userPhone ? ' • ' + w.userPhone : ''})</span></div>
+              <div class="text-xs text-gray-700 font-semibold">${w.packageName || w.paymentMethod || 'Yêu cầu rút tiền'}</div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center gap-3 shrink-0">
+              <div class="text-left sm:text-right">
+                <div class="text-[10px] uppercase font-bold text-gray-400">Số tiền rút</div>
+                <div class="text-lg font-black text-rose-600 tabular-nums">${Number(w.amount || 0).toLocaleString('vi-VN')} đ</div>
+              </div>
+              ${isPending ? `
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="approveAdminWithdrawal(${w.id}, '${(w.transactionCode || '').replace(/'/g, '')}')"
+                    class="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs shadow-sm flex items-center gap-1 cursor-pointer transition-all">
+                    <span class="material-symbols-outlined text-sm">check_circle</span> Duyệt
+                  </button>
+                  <button type="button" onclick="rejectAdminWithdrawal(${w.id}, '${(w.transactionCode || '').replace(/'/g, '')}')"
+                    class="px-3.5 py-2 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl font-bold text-xs flex items-center gap-1 cursor-pointer transition-all">
+                    <span class="material-symbols-outlined text-sm">cancel</span> Từ chối
+                  </button>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function approveAdminWithdrawal(id, code) {
+      const ok = typeof window.showUiConfirm === 'function'
+        ? await window.showUiConfirm({
+            title: 'Phê duyệt lệnh rút tiền?',
+            message: `Xác nhận đã chuyển khoản và phê duyệt lệnh rút ${code}? Trạng thái giao dịch sẽ chuyển thành "Thành công".`,
+            confirmText: 'Xác nhận duyệt',
+            confirmStyle: 'success'
+          })
+        : confirm(`Phê duyệt lệnh rút ${code}?`);
+      if (!ok) return;
+
+      try {
+        const res = await fetch(`/api/subscriptions/withdrawals/${id}/approve`, {
+          method: 'PUT',
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        const data = await res.json();
+        if (res.ok) {
+          if (typeof window.showUiToast === 'function') window.showUiToast('✅ ' + (data.message || 'Đã duyệt rút tiền'), 'success');
+          loadAdminWithdrawals();
+        } else {
+          alert(data.message || 'Không thể duyệt yêu cầu');
+        }
+      } catch (err) {
+        alert('Lỗi kết nối: ' + err.message);
+      }
+    }
+
+    async function rejectAdminWithdrawal(id, code) {
+      let reason = '';
+      if (typeof window.showUiReasonPrompt === 'function') {
+        const r = await window.showUiReasonPrompt({
+          title: `Từ chối lệnh rút ${code}`,
+          subtitle: 'Số tiền tạm giữ sẽ được hoàn trả 100% vào Tài khoản chính của người dùng.',
+          placeholder: 'Nhập lý do từ chối (VD: Sai số tài khoản, không khớp tên chủ TK)...',
+          confirmText: 'Từ chối & Hoàn tiền',
+          required: false
+        });
+        if (r === null) return;
+        reason = r;
+      } else {
+        const r = prompt(`Nhập lý do từ chối lệnh rút ${code} (sẽ hoàn tiền về Tài khoản chính):`, '');
+        if (r === null) return;
+        reason = r;
+      }
+
+      try {
+        const res = await fetch(`/api/subscriptions/withdrawals/${id}/reject`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+          body: JSON.stringify({ reason })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          if (typeof window.showUiToast === 'function') window.showUiToast('↩️ ' + (data.message || 'Đã từ chối & hoàn tiền'), 'info');
+          loadAdminWithdrawals();
+        } else {
+          alert(data.message || 'Không thể từ chối yêu cầu');
+        }
+      } catch (err) {
+        alert('Lỗi kết nối: ' + err.message);
+      }
+    }
+
     loadPendingListings();
     loadApprovedListings();
     loadReports();
     loadAdminRevenue();
     loadAdminKycList();
+    loadAdminWithdrawals();
   </script>
   <!-- MODAL TỪ CHỐI TIN ĐĂNG DÀNH CHO ADMIN -->
   <div id="adminRejectModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">

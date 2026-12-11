@@ -479,6 +479,342 @@
     };
   }
 
+  // ==========================================================================
+  // 4B. POPUP GỌI ĐIỆN TƯ VẤN PHONG CÁCH ZALO / MESSENGER + YÊU CẦU GỌI LẠI
+  // ==========================================================================
+  window.openConsultCallModal = function (opts = {}) {
+    ensureHelperStyles();
+    closeIphoneCallUi();
+    document.getElementById('bds-consult-call-modal')?.remove();
+
+    const phoneRaw = String(opts.phone || '').replace(/^tel:/i, '').trim();
+    const formattedPhone = phoneRaw ? formatPhoneDisplay(phoneRaw) : 'Đang cập nhật SĐT';
+    const name = (opts.name || 'Chuyên viên tư vấn BĐS').trim();
+    const roleLabel = (opts.roleLabel || 'Môi giới BĐS').trim();
+    const avatarUrl = (opts.avatarUrl || '').trim();
+    const listingId = Number(opts.listingId || 0);
+    const listingTitle = (opts.listingTitle || '').trim();
+    const initial = name.charAt(0).toUpperCase() || 'M';
+
+    let isMuted = false;
+    let isSpeaker = false;
+    let isEnded = false;
+    let isConnected = false;
+    let callSec = 0;
+    let connectTimeout = null;
+    let timerInterval = null;
+    let ringInterval = null;
+
+    // Bổ sung keyframes sóng âm nhiều vòng nếu chưa có
+    if (!document.getElementById('bds-consult-call-styles')) {
+      const st = document.createElement('style');
+      st.id = 'bds-consult-call-styles';
+      st.textContent = `
+        @keyframes bdsSoundWave {
+          0% { transform: scale(0.95); opacity: 0.78; }
+          100% { transform: scale(1.62); opacity: 0; }
+        }
+        .bds-sound-wave-1 { animation: bdsSoundWave 1.8s cubic-bezier(0.22,1,0.36,1) infinite; }
+        .bds-sound-wave-2 { animation: bdsSoundWave 1.8s cubic-bezier(0.22,1,0.36,1) 0.6s infinite; }
+        .bds-sound-wave-3 { animation: bdsSoundWave 1.8s cubic-bezier(0.22,1,0.36,1) 1.2s infinite; }
+        .bds-consult-btn-on { background: #ffffff !important; color: #0f172a !important; box-shadow: 0 0 0 3px rgba(255,255,255,0.22); }
+      `;
+      document.head.appendChild(st);
+    }
+
+    const backdrop = document.createElement('div');
+    backdrop.id = 'bds-consult-call-modal';
+    backdrop.className = 'bds-fade-in';
+    backdrop.style.cssText = 'position:fixed;inset:0;z-index:10040;background:rgba(2,6,23,0.72);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;padding:16px;';
+
+    const avatarInnerHtml = avatarUrl
+      ? `<img src="${esc(avatarUrl)}" alt="${esc(name)}" style="width:100%;height:100%;object-fit:cover;" onerror="this.remove();"/>`
+      : `<span>${esc(initial)}</span>`;
+
+    backdrop.innerHTML = `
+      <div class="bds-pop-in" style="width:100%;max-width:380px;border-radius:30px;overflow:hidden;box-shadow:0 28px 75px rgba(0,0,0,0.52);border:1px solid rgba(255,255,255,0.16);background:linear-gradient(160deg,#0f172a 0%,#1e1b4b 48%,#0f172a 100%);color:#fff;position:relative;">
+        <!-- Nút đóng góc trên -->
+        <button type="button" id="bdsConsultCloseX" title="Đóng" style="position:absolute;top:14px;right:14px;width:32px;height:32px;border-radius:999px;background:rgba(255,255,255,0.12);border:none;color:#cbd5e1;cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:5;">
+          <span class="material-symbols-outlined" style="font-size:18px;">close</span>
+        </button>
+
+        <!-- MÀN HÌNH 1: GIAO DIỆN CUỘC GỌI HIỆN ĐẠI ZALO / MESSENGER -->
+        <div id="bdsConsultCallView" style="padding:30px 24px 24px;text-align:center;">
+          <div style="display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.14);font-size:11px;font-weight:700;color:#bae6fd;margin-bottom:22px;">
+            <span id="bdsConsultTopDot" style="width:8px;height:8px;border-radius:999px;background:#38bdf8;box-shadow:0 0 8px #38bdf8;"></span>
+            <span id="bdsConsultTopLabel">Cuộc gọi tư vấn trực tuyến</span>
+          </div>
+
+          <!-- Avatar + 3 vòng sóng âm lan tỏa khi đổ chuông -->
+          <div style="position:relative;width:104px;height:104px;margin:0 auto 18px;">
+            <span id="bdsWave1" class="bds-sound-wave-1" style="position:absolute;inset:0;border-radius:999px;border:2px solid rgba(56,189,248,0.68);"></span>
+            <span id="bdsWave2" class="bds-sound-wave-2" style="position:absolute;inset:0;border-radius:999px;border:2px solid rgba(99,102,241,0.55);"></span>
+            <span id="bdsWave3" class="bds-sound-wave-3" style="position:absolute;inset:0;border-radius:999px;border:2px solid rgba(56,189,248,0.4);"></span>
+            <div style="position:relative;width:104px;height:104px;border-radius:999px;overflow:hidden;background:linear-gradient(135deg,#0284c7,#4f46e5);border:3px solid rgba(255,255,255,0.3);display:flex;align-items:center;justify-content:center;font-size:38px;font-weight:900;box-shadow:0 14px 32px rgba(59,130,246,0.38);">
+              ${avatarInnerHtml}
+            </div>
+          </div>
+
+          <div style="font-size:21px;font-weight:800;line-height:1.25;word-break:break-word;">${esc(name)}</div>
+          <div style="font-size:12px;color:#cbd5e1;margin-top:4px;font-weight:600;">${esc(roleLabel)} • ${esc(formattedPhone)}</div>
+
+          <!-- Trạng thái & Bộ đếm thời gian -->
+          <div style="margin-top:14px;min-height:46px;">
+            <div id="bdsConsultStatus" style="font-size:14px;font-weight:700;color:#7dd3fc;">Đang đổ chuông...</div>
+            <div id="bdsConsultTimer" style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:18px;font-weight:800;color:#4ade80;letter-spacing:1.2px;margin-top:3px;display:none;">00:00</div>
+          </div>
+
+          <!-- 3 nút điều khiển: Micro, Kết thúc (Đỏ), Loa ngoài -->
+          <div style="display:flex;align-items:flex-start;justify-content:center;gap:22px;margin-top:22px;">
+            <button type="button" id="bdsConsultMuteBtn" style="background:none;border:none;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;width:74px;">
+              <span class="bds-ctrl-circle" style="width:54px;height:54px;border-radius:999px;background:rgba(255,255,255,0.14);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;transition:all 0.2s;">
+                <span class="material-symbols-outlined" id="bdsConsultMuteIcon" style="font-size:24px;">mic</span>
+              </span>
+              <span id="bdsConsultMuteLabel" style="font-size:11px;color:#cbd5e1;font-weight:600;">Micro: Bật</span>
+            </button>
+
+            <button type="button" id="bdsConsultEndBtn" style="background:none;border:none;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;width:78px;">
+              <span style="width:62px;height:62px;border-radius:999px;background:#ef4444;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 26px rgba(239,68,68,0.52);transition:transform 0.15s;">
+                <span class="material-symbols-outlined" style="font-size:29px;">call_end</span>
+              </span>
+              <span style="font-size:11px;color:#fecaca;font-weight:700;">Kết thúc</span>
+            </button>
+
+            <button type="button" id="bdsConsultSpeakerBtn" style="background:none;border:none;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;width:74px;">
+              <span class="bds-ctrl-circle" style="width:54px;height:54px;border-radius:999px;background:rgba(255,255,255,0.14);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;transition:all 0.2s;">
+                <span class="material-symbols-outlined" id="bdsConsultSpeakerIcon" style="font-size:24px;">volume_down</span>
+              </span>
+              <span id="bdsConsultSpeakerLabel" style="font-size:11px;color:#cbd5e1;font-weight:600;">Loa ngoài</span>
+            </button>
+          </div>
+
+          <!-- Nút phụ: Yêu cầu gọi lại -->
+          <div style="margin-top:22px;padding-top:16px;border-top:1px solid rgba(255,255,255,0.12);">
+            <button type="button" id="bdsConsultCallbackSwitchBtn" style="width:100%;padding:11px 14px;border-radius:14px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.18);color:#e0f2fe;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:background 0.2s;">
+              <span class="material-symbols-outlined" style="font-size:17px;">phone_callback</span>
+              <span>Yêu cầu gọi lại</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- MÀN HÌNH 2: FORM YÊU CẦU GỌI LẠI (LƯU VÀO DANH SÁCH KHÁCH HÀNG QUAN TÂM CỦA MÔI GIỚI) -->
+        <div id="bdsConsultCallbackView" style="display:none;background:#ffffff;color:#0f172a;padding:24px;">
+          <div style="display:flex;align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid #f1f5f9;">
+            <div style="width:40px;height:40px;border-radius:12px;background:#eef2ff;color:#4f46e5;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <span class="material-symbols-outlined" style="font-size:22px;">phone_callback</span>
+            </div>
+            <div style="padding-right:24px;">
+              <div style="font-size:15px;font-weight:800;color:#0f172a;">Yêu cầu gọi lại tư vấn</div>
+              <div style="font-size:11px;color:#64748b;">Gửi tới <strong>${esc(name)}</strong> • Lưu trực tiếp vào CRM</div>
+            </div>
+          </div>
+
+          <form id="bdsConsultCallbackForm" style="margin-top:14px;display:flex;flex-direction:column;gap:11px;font-size:12px;">
+            <div>
+              <label style="display:block;font-weight:700;color:#334155;margin-bottom:4px;font-size:11px;text-transform:uppercase;">Họ và tên của bạn *</label>
+              <input type="text" id="bdsCbName" required placeholder="VD: Nguyễn Minh Anh" style="width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #cbd5e1;border-radius:12px;font-size:13px;font-weight:600;outline:none;background:#f8fafc;"/>
+            </div>
+            <div>
+              <label style="display:block;font-weight:700;color:#334155;margin-bottom:4px;font-size:11px;text-transform:uppercase;">Số điện thoại liên hệ *</label>
+              <input type="tel" id="bdsCbPhone" required placeholder="VD: 0912 345 678" style="width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #cbd5e1;border-radius:12px;font-size:13px;font-weight:600;outline:none;background:#f8fafc;"/>
+            </div>
+            <div>
+              <label style="display:block;font-weight:700;color:#334155;margin-bottom:4px;font-size:11px;text-transform:uppercase;">Lời nhắn cho môi giới</label>
+              <textarea id="bdsCbNotes" rows="3" placeholder="VD: Xin gọi lại cho tôi vào khung giờ 18h-20h để tư vấn thêm về căn này..." style="width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #cbd5e1;border-radius:12px;font-size:12px;outline:none;background:#f8fafc;resize:none;"></textarea>
+            </div>
+            <div id="bdsCbMsg" style="display:none;padding:9px 11px;border-radius:10px;font-size:12px;font-weight:600;"></div>
+            <div style="display:flex;gap:8px;margin-top:4px;">
+              <button type="submit" id="bdsCbSubmitBtn" style="flex:1;padding:11px 14px;border-radius:12px;border:none;background:linear-gradient(135deg,#4f46e5,#2563eb);color:#fff;font-size:13px;font-weight:800;cursor:pointer;">
+                Gửi yêu cầu gọi lại
+              </button>
+              <button type="button" id="bdsCbCancelBtn" style="padding:11px 14px;border-radius:12px;border:none;background:#f1f5f9;color:#475569;font-size:12px;font-weight:700;cursor:pointer;">
+                Đóng
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(backdrop);
+
+    // Tự điền sẵn tên/SĐT nếu trang chi tiết đã có sẵn từ hồ sơ user
+    const existingLeadName = document.getElementById('lead_name')?.value?.trim() || '';
+    const existingLeadPhone = document.getElementById('lead_phone')?.value?.trim() || '';
+    if (existingLeadName) document.getElementById('bdsCbName').value = existingLeadName;
+    if (existingLeadPhone) document.getElementById('bdsCbPhone').value = existingLeadPhone;
+
+    const cleanupTimers = () => {
+      if (connectTimeout) { clearTimeout(connectTimeout); connectTimeout = null; }
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+      if (ringInterval) { clearInterval(ringInterval); ringInterval = null; }
+      stopRingTone();
+    };
+
+    const closeModal = () => {
+      cleanupTimers();
+      backdrop.remove();
+    };
+
+    const statusEl = document.getElementById('bdsConsultStatus');
+    const timerEl = document.getElementById('bdsConsultTimer');
+    const topDot = document.getElementById('bdsConsultTopDot');
+    const topLabel = document.getElementById('bdsConsultTopLabel');
+    const waves = [document.getElementById('bdsWave1'), document.getElementById('bdsWave2'), document.getElementById('bdsWave3')];
+
+    // Bắt đầu hiệu ứng đổ chuông 3 giây đầu
+    playSubtleRingBeep(false);
+    ringInterval = setInterval(() => {
+      if (!isMuted && !isConnected && !isEnded) playSubtleRingBeep(isSpeaker);
+    }, 1500);
+
+    // Sau đúng 3 giây -> Chuyển sang "Đang kết nối" màu xanh lá và đếm 00:01, 00:02...
+    connectTimeout = setTimeout(() => {
+      if (isEnded) return;
+      isConnected = true;
+      if (ringInterval) { clearInterval(ringInterval); ringInterval = null; }
+      waves.forEach(w => { if (w) w.style.borderColor = 'rgba(34,197,94,0.45)'; });
+      if (topDot) { topDot.style.background = '#22c55e'; topDot.style.boxShadow = '0 0 8px #22c55e'; }
+      if (topLabel) topLabel.textContent = 'Đang trò chuyện trực tuyến';
+      if (statusEl) {
+        statusEl.textContent = '● Đang kết nối';
+        statusEl.style.color = '#4ade80';
+      }
+      if (timerEl) {
+        timerEl.style.display = 'block';
+        timerEl.textContent = '00:01';
+      }
+      callSec = 1;
+      timerInterval = setInterval(() => {
+        if (isEnded) return;
+        callSec += 1;
+        const mm = String(Math.floor(callSec / 60)).padStart(2, '0');
+        const ss = String(callSec % 60).padStart(2, '0');
+        if (timerEl) timerEl.textContent = `${mm}:${ss}`;
+      }, 1000);
+    }, 3000);
+
+    // Nút Bật/Tắt Micro
+    document.getElementById('bdsConsultMuteBtn').onclick = () => {
+      if (isEnded) return;
+      isMuted = !isMuted;
+      const circle = document.querySelector('#bdsConsultMuteBtn .bds-ctrl-circle');
+      const icon = document.getElementById('bdsConsultMuteIcon');
+      const lbl = document.getElementById('bdsConsultMuteLabel');
+      circle?.classList.toggle('bds-consult-btn-on', isMuted);
+      if (icon) icon.textContent = isMuted ? 'mic_off' : 'mic';
+      if (lbl) lbl.textContent = isMuted ? 'Micro: Tắt' : 'Micro: Bật';
+    };
+
+    // Nút Bật/Tắt Loa ngoài
+    document.getElementById('bdsConsultSpeakerBtn').onclick = () => {
+      if (isEnded) return;
+      isSpeaker = !isSpeaker;
+      const circle = document.querySelector('#bdsConsultSpeakerBtn .bds-ctrl-circle');
+      const icon = document.getElementById('bdsConsultSpeakerIcon');
+      const lbl = document.getElementById('bdsConsultSpeakerLabel');
+      circle?.classList.toggle('bds-consult-btn-on', isSpeaker);
+      if (icon) icon.textContent = isSpeaker ? 'volume_up' : 'volume_down';
+      if (lbl) lbl.textContent = isSpeaker ? 'Loa ngoài: Bật' : 'Loa ngoài';
+    };
+
+    // Nút Kết thúc cuộc gọi (đỏ): dừng bộ đếm -> hiện "Cuộc gọi đã kết thúc" -> đóng sau 1 giây
+    document.getElementById('bdsConsultEndBtn').onclick = () => {
+      if (isEnded) return;
+      isEnded = true;
+      cleanupTimers();
+      waves.forEach(w => { if (w) w.style.display = 'none'; });
+      if (topDot) { topDot.style.background = '#ef4444'; topDot.style.boxShadow = 'none'; }
+      if (topLabel) topLabel.textContent = 'Đã ngắt kết nối';
+      if (statusEl) {
+        statusEl.textContent = 'Cuộc gọi đã kết thúc';
+        statusEl.style.color = '#fca5a5';
+      }
+      setTimeout(closeModal, 1000);
+    };
+
+    // Chuyển sang Form Yêu cầu gọi lại
+    document.getElementById('bdsConsultCallbackSwitchBtn').onclick = () => {
+      isEnded = true;
+      cleanupTimers();
+      document.getElementById('bdsConsultCallView').style.display = 'none';
+      document.getElementById('bdsConsultCallbackView').style.display = 'block';
+      const closeX = document.getElementById('bdsConsultCloseX');
+      if (closeX) { closeX.style.background = '#f1f5f9'; closeX.style.color = '#475569'; }
+      document.getElementById('bdsCbPhone')?.focus();
+    };
+
+    document.getElementById('bdsConsultCloseX').onclick = closeModal;
+    document.getElementById('bdsCbCancelBtn').onclick = closeModal;
+    backdrop.addEventListener('click', (e) => { if (e.target === backdrop) closeModal(); });
+
+    // Gửi Form Yêu cầu gọi lại -> POST /api/leads lưu trực tiếp vào danh sách khách quan tâm của môi giới
+    document.getElementById('bdsConsultCallbackForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const cbName = (document.getElementById('bdsCbName')?.value || '').trim();
+      const cbPhone = (document.getElementById('bdsCbPhone')?.value || '').trim();
+      const cbNotes = (document.getElementById('bdsCbNotes')?.value || '').trim();
+      const cbMsg = document.getElementById('bdsCbMsg');
+      const submitBtn = document.getElementById('bdsCbSubmitBtn');
+
+      const showCbMsg = (txt, ok) => {
+        if (!cbMsg) return;
+        cbMsg.style.display = 'block';
+        cbMsg.style.background = ok ? '#ecfdf5' : '#fef2f2';
+        cbMsg.style.color = ok ? '#065f46' : '#b91c1c';
+        cbMsg.style.border = ok ? '1px solid #a7f3d0' : '1px solid #fecaca';
+        cbMsg.textContent = txt;
+      };
+
+      if (!cbName || !cbPhone) {
+        showCbMsg('Vui lòng nhập đầy đủ Họ tên và Số điện thoại!', false);
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Đang gửi yêu cầu...';
+
+      try {
+        const authToken = localStorage.getItem('accessToken') || localStorage.getItem('token') || '';
+        const headers = { 'Content-Type': 'application/json' };
+        if (authToken) headers['Authorization'] = 'Bearer ' + authToken;
+        const emailVal = document.getElementById('lead_email')?.value?.trim() || '';
+        const fullNote = `[Yêu cầu gọi lại] ${cbNotes || ('Khách yêu cầu gọi lại tư vấn BĐS ' + (listingTitle || ''))}`;
+
+        if (listingId > 0) {
+          const res = await fetch('/api/leads', {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+              listingId,
+              customerName: cbName,
+              customerPhone: cbPhone,
+              customerEmail: emailVal,
+              notes: fullNote
+            })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (res.ok) {
+            showCbMsg(`✅ Đã gửi yêu cầu gọi lại cho ${name}! Thông tin của bạn đã được lưu vào danh sách khách hàng quan tâm.`, true);
+            window.showUiToast('📞 Đã gửi yêu cầu gọi lại thành công!', 'success');
+            setTimeout(closeModal, 1500);
+          } else {
+            showCbMsg('⚠️ ' + (data.message || 'Không thể gửi yêu cầu gọi lại.'), false);
+          }
+        } else {
+          showCbMsg(`✅ Đã ghi nhận yêu cầu gọi lại cho ${name}!`, true);
+          window.showUiToast('📞 Đã ghi nhận yêu cầu gọi lại!', 'success');
+          setTimeout(closeModal, 1300);
+        }
+      } catch (err) {
+        showCbMsg('❌ Lỗi kết nối máy chủ: ' + err.message, false);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Gửi yêu cầu gọi lại';
+      }
+    });
+  };
+
   // Tự động chặn mọi thẻ <a href="tel:..."> trên trang để mở thao tác gọi kiểu iPhone
   document.addEventListener('click', function (e) {
     const link = e.target && e.target.closest ? e.target.closest('a[href^="tel:"]') : null;
@@ -1205,4 +1541,81 @@
       } catch {}
     }
   };
+
+  // ==========================================================================
+  // 11. NÚT CUỘN LÊN ĐẦU TRANG (BACK-TO-TOP MƯỢT MÀ TOÀN WEBSITE)
+  // ==========================================================================
+  function initBackToTopButton() {
+    if (!document.body || document.getElementById('bdsBackToTopBtn')) return;
+    const btn = document.createElement('button');
+    btn.id = 'bdsBackToTopBtn';
+    btn.type = 'button';
+    btn.title = 'Cuộn lên đầu trang';
+    btn.setAttribute('aria-label', 'Cuộn lên đầu trang');
+    btn.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15l-6-6-6 6"/></svg>';
+    Object.assign(btn.style, {
+      position: 'fixed',
+      right: '18px',
+      bottom: '84px',
+      width: '44px',
+      height: '44px',
+      borderRadius: '9999px',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      background: 'rgba(255, 255, 255, 0.94)',
+      color: '#4f46e5',
+      border: '1px solid rgba(199, 210, 254, 0.95)',
+      boxShadow: '0 10px 25px -6px rgba(15, 23, 42, 0.22)',
+      backdropFilter: 'blur(8px)',
+      WebkitBackdropFilter: 'blur(8px)',
+      cursor: 'pointer',
+      zIndex: '46',
+      opacity: '0',
+      transform: 'translate3d(0, 14px, 0) scale(0.9)',
+      pointerEvents: 'none',
+      transition: 'opacity 0.26s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, color 0.2s ease, bottom 0.25s ease'
+    });
+
+    btn.addEventListener('mouseenter', () => {
+      btn.style.background = '#4f46e5';
+      btn.style.color = '#ffffff';
+      btn.style.transform = 'translate3d(0, -2px, 0) scale(1.04)';
+    });
+    btn.addEventListener('mouseleave', () => {
+      btn.style.background = 'rgba(255, 255, 255, 0.94)';
+      btn.style.color = '#4f46e5';
+      btn.style.transform = window.scrollY > 340 ? 'translate3d(0, 0, 0) scale(1)' : 'translate3d(0, 14px, 0) scale(0.9)';
+    });
+    btn.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    document.body.appendChild(btn);
+
+    const updateBtnState = () => {
+      const show = window.scrollY > 340;
+      const compareBar = document.getElementById('floatingCompareBar');
+      const compareVisible = Boolean(compareBar && compareBar.classList.contains('translate-y-0'));
+      btn.style.bottom = compareVisible ? '152px' : '84px';
+      btn.style.opacity = show ? '1' : '0';
+      btn.style.pointerEvents = show ? 'auto' : 'none';
+      if (!btn.matches(':hover')) {
+        btn.style.transform = show ? 'translate3d(0, 0, 0) scale(1)' : 'translate3d(0, 14px, 0) scale(0.9)';
+      }
+    };
+
+    window.addEventListener('scroll', updateBtnState, { passive: true });
+    const compareBarEl = document.getElementById('floatingCompareBar');
+    if (compareBarEl && typeof MutationObserver !== 'undefined') {
+      new MutationObserver(updateBtnState).observe(compareBarEl, { attributes: true, attributeFilter: ['class'] });
+    }
+    updateBtnState();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initBackToTopButton, { once: true });
+  } else {
+    initBackToTopButton();
+  }
 })();

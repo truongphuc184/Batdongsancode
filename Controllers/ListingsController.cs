@@ -402,6 +402,7 @@ public class ListingsController : ControllerBase
             OwnerName = listing.Owner?.FullName,
             OwnerEmail = listing.Owner?.Email,
             OwnerPhone = listing.Owner?.Phone,
+            OwnerAvatar = listing.Owner?.AvatarUrl,
             OwnerRole = listing.Owner?.Role.ToString(),
             IsOwnerVerified = listing.Owner?.IsVerified ?? false,
             OtherListings = otherListings,
@@ -1748,6 +1749,7 @@ public class ListingsController : ControllerBase
                 FullName = l.Owner.FullName,
                 Email = l.Owner.Email,
                 Phone = l.Owner.Phone,
+                AvatarUrl = l.Owner.AvatarUrl,
                 Role = l.Owner.Role,
                 IsVerified = l.Owner.IsVerified
             }
