@@ -72,10 +72,14 @@ public class ListingService : IListingService
         var query = _context.Listings.Include(l => l.Owner).AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(keyword))
-            query = query.Where(l => l.Title.Contains(keyword) || l.Description.Contains(keyword));
+            query = query.Where(l => l.Title.Contains(keyword)
+                                  || l.Description.Contains(keyword)
+                                  || l.Address.Contains(keyword)
+                                  || l.District.Contains(keyword)
+                                  || l.City.Contains(keyword));
 
         if (!string.IsNullOrWhiteSpace(city))
-            query = query.Where(l => l.City == city);
+            query = query.Where(l => l.City.Contains(city));
 
         if (type.HasValue)
             query = query.Where(l => l.Type == type.Value);

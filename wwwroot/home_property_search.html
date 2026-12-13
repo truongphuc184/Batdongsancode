@@ -3570,8 +3570,31 @@
         const t = new Date(/(Z|[+-]\d{2}:\d{2})$/i.test(s) ? s : s + 'Z').getTime();
         return isNaN(t) ? 0 : t;
       };
-      const applyClientFilters = (list) => {
+      const normalizeViSearch = (s) => String(s || '')
+        .replace(/[đĐ]/g, 'd')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .replace(/\b(?:tp\s*)?hcm\b|\btphcm\b|\bsai\s*gon\b/g, 'ho chi minh');
+      const applyClientFilters = (list, isFallback = false) => {
         let res = list || [];
+        if (isFallback) {
+          if (keyword) {
+            const kwN = normalizeViSearch(keyword);
+            if (kwN) {
+              res = res.filter(l => normalizeViSearch(`${l.title || ''} ${l.description || ''} ${l.address || ''} ${l.district || ''} ${l.city || ''}`).includes(kwN));
+            }
+          }
+          if (city) {
+            const cityN = normalizeViSearch(city);
+            if (cityN) {
+              res = res.filter(l => normalizeViSearch(l.city || '').includes(cityN));
+            }
+          }
+        }
         if (effectiveOnlyPushed) {
           const cutoff = Date.now() - 48 * 60 * 60 * 1000;
           res = res.filter(l => {
@@ -3582,10 +3605,10 @@
           });
         }
         if (currentQuickChip === 'hanoi') {
-          res = res.filter(l => (l.city || '').toLowerCase().includes('hà nội'));
+          res = res.filter(l => normalizeViSearch(l.city || '').includes('ha noi'));
         }
         if (currentQuickChip === 'hcm') {
-          res = res.filter(l => (l.city || '').toLowerCase().includes('hồ chí minh'));
+          res = res.filter(l => normalizeViSearch(l.city || '').includes('ho chi minh'));
         }
         if (currentQuickChip === 'sale_under_5b') {
           res = res.filter(l => (l.type === 'Sale' || l.type === 0) && Number(l.price) <= 5000000000);
@@ -3603,20 +3626,20 @@
           res = res.filter(l => (Number(l.bedrooms) || 0) >= selectedBeds);
         }
         if (category) {
-          const cat = category.toLowerCase();
-          res = res.filter(l => ((l.title || '') + ' ' + (l.description || '')).toLowerCase().includes(cat));
+          const cat = normalizeViSearch(category);
+          res = res.filter(l => normalizeViSearch((l.title || '') + ' ' + (l.description || '')).includes(cat));
         }
         if (legal) {
-          const leg = legal.toLowerCase();
-          res = res.filter(l => ((l.title || '') + ' ' + (l.description || '')).toLowerCase().includes(leg));
+          const leg = normalizeViSearch(legal);
+          res = res.filter(l => normalizeViSearch((l.title || '') + ' ' + (l.description || '')).includes(leg));
         }
         if (furniture) {
-          const furn = furniture.toLowerCase();
-          res = res.filter(l => ((l.title || '') + ' ' + (l.description || '')).toLowerCase().includes(furn));
+          const furn = normalizeViSearch(furniture);
+          res = res.filter(l => normalizeViSearch((l.title || '') + ' ' + (l.description || '')).includes(furn));
         }
         if (project) {
-          const proj = project.toLowerCase();
-          res = res.filter(l => ((l.title || '') + ' ' + (l.description || '') + ' ' + (l.address || '')).toLowerCase().includes(proj));
+          const proj = normalizeViSearch(project);
+          res = res.filter(l => normalizeViSearch((l.title || '') + ' ' + (l.description || '') + ' ' + (l.address || '')).includes(proj));
         }
         if (sortBy === 'views_desc') {
           res = [...res].sort((a, b) => (Number(b.viewCount) || 0) - (Number(a.viewCount) || 0));
@@ -3667,7 +3690,7 @@
           const dataFallback = await resFallback.json();
           cachedAllListings = dataFallback;
           updateHeroAndRegionStats(dataFallback);
-          renderListings(applyClientFilters(dataFallback), 1);
+          renderListings(applyClientFilters(dataFallback, true), 1);
         } catch {
           document.getElementById('listings').innerHTML = '<p class="text-red-500 text-center py-8">Lỗi tìm kiếm dữ liệu. Hãy khởi động lại Backend trong Visual Studio (F5).</p>';
         }

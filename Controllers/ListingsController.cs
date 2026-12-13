@@ -43,12 +43,66 @@ public class ListingsController : ControllerBase
         if (type.HasValue)
             query = query.Where(l => l.Type == type.Value);
 
-        if (!string.IsNullOrWhiteSpace(city))
-            query = query.Where(l => l.City.Contains(city));
-
         var listings = await ProjectLightweight(query).ToListAsync();
 
+        if (!string.IsNullOrWhiteSpace(city))
+        {
+            var cityNorm = NormalizeSearchTerm(city);
+            listings = listings.Where(l => NormalizeSearchTerm(l.City).Contains(cityNorm)).ToList();
+        }
+
         return Ok(DeduplicateAndMap(listings, null));
+    }
+
+    private static readonly string[] KnownSearchCities =
+    {
+        "ho chi minh", "ha noi", "da nang", "hung yen", "hai phong",
+        "can tho", "binh duong", "dong nai", "khanh hoa", "nha trang",
+        "quang ninh", "bac ninh", "vung tau", "ba ria vung tau", "da lat", "lam dong", "phu quoc"
+    };
+
+    private static string NormalizeSearchTerm(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return string.Empty;
+        var s = PropertyFingerprintHelper.RemoveDiacritics(text).ToLowerInvariant();
+        s = System.Text.RegularExpressions.Regex.Replace(s, @"[^a-z0-9\s]", " ");
+        s = System.Text.RegularExpressions.Regex.Replace(s, @"\s+", " ").Trim();
+        s = System.Text.RegularExpressions.Regex.Replace(s, @"\b(?:tp\s*)?hcm\b|\btphcm\b|\bsai\s*gon\b", "ho chi minh");
+        return s;
+    }
+
+    private static bool MatchesKeyword(Listing l, string kwNorm)
+    {
+        if (string.IsNullOrEmpty(kwNorm)) return true;
+
+        var titleNorm = NormalizeSearchTerm(l.Title);
+        var descNorm = NormalizeSearchTerm(l.Description);
+        var addrNorm = NormalizeSearchTerm(l.Address);
+        var distNorm = NormalizeSearchTerm(l.District);
+        var cityNorm = NormalizeSearchTerm(l.City);
+        var combined = $"{titleNorm} {descNorm} {addrNorm} {distNorm} {cityNorm}";
+
+        if (combined.Contains(kwNorm)) return true;
+
+        // Hỗ trợ tìm kiếm kết hợp loại BĐS/dự án + tỉnh/thành (VD: "căn hộ hà nội", "biệt thự hcm")
+        foreach (var knownCity in KnownSearchCities)
+        {
+            var cityRegex = $@"\b{knownCity}\b";
+            if (System.Text.RegularExpressions.Regex.IsMatch(kwNorm, cityRegex))
+            {
+                var remainder = System.Text.RegularExpressions.Regex.Replace(kwNorm, cityRegex, " ");
+                remainder = System.Text.RegularExpressions.Regex.Replace(remainder, @"\s+", " ").Trim();
+                if (!string.IsNullOrEmpty(remainder))
+                {
+                    bool cityOk = cityNorm.Contains(knownCity) || addrNorm.Contains(knownCity) || titleNorm.Contains(knownCity);
+                    bool remOk = combined.Contains(remainder);
+                    if (cityOk && remOk) return true;
+                }
+                break;
+            }
+        }
+
+        return false;
     }
 
     // 1.1 Thống kê xu hướng thị trường & Phân loại loại hình BĐS (Market Analytics & Trend Dashboard)
@@ -184,18 +238,6 @@ public class ListingsController : ControllerBase
                      && (l.ScheduledAt == null || l.ScheduledAt <= nowUtc)
                      && (l.ExpiresAt == null || l.ExpiresAt > nowUtc));
 
-        if (!string.IsNullOrWhiteSpace(keyword))
-        {
-            var kw = keyword.Trim().ToLower();
-            query = query.Where(l => l.Title.ToLower().Contains(kw) 
-                                  || l.Description.ToLower().Contains(kw) 
-                                  || l.Address.ToLower().Contains(kw) 
-                                  || l.District.ToLower().Contains(kw));
-        }
-
-        if (!string.IsNullOrWhiteSpace(city))
-            query = query.Where(l => l.City.ToLower().Contains(city.ToLower()));
-
         if (type.HasValue)
             query = query.Where(l => l.Type == type.Value);
 
@@ -234,31 +276,51 @@ public class ListingsController : ControllerBase
         if (!string.IsNullOrWhiteSpace(direction))
             query = query.Where(l => l.Direction == direction);
 
+        var results = await ProjectLightweight(query).ToListAsync();
+
+        // Lọc văn bản chuẩn hóa tiếng Việt (hỗ trợ cả có dấu, không dấu, City/District/Address/Title/Description & bí danh TP.HCM)
+        if (!string.IsNullOrWhiteSpace(keyword))
+        {
+            var kwNorm = NormalizeSearchTerm(keyword);
+            if (!string.IsNullOrEmpty(kwNorm))
+                results = results.Where(l => MatchesKeyword(l, kwNorm)).ToList();
+        }
+
+        if (!string.IsNullOrWhiteSpace(city))
+        {
+            var cityNorm = NormalizeSearchTerm(city);
+            if (!string.IsNullOrEmpty(cityNorm))
+                results = results.Where(l => NormalizeSearchTerm(l.City).Contains(cityNorm)).ToList();
+        }
+
         if (!string.IsNullOrWhiteSpace(category))
         {
-            var cat = category.Trim().ToLower();
-            query = query.Where(l => l.Title.ToLower().Contains(cat) || l.Description.ToLower().Contains(cat));
+            var catNorm = NormalizeSearchTerm(category);
+            if (!string.IsNullOrEmpty(catNorm))
+                results = results.Where(l => NormalizeSearchTerm($"{l.Title} {l.Description}").Contains(catNorm)).ToList();
         }
 
         if (!string.IsNullOrWhiteSpace(legal))
         {
-            var leg = legal.Trim().ToLower();
-            query = query.Where(l => l.Title.ToLower().Contains(leg) || l.Description.ToLower().Contains(leg));
+            var legNorm = NormalizeSearchTerm(legal);
+            if (!string.IsNullOrEmpty(legNorm))
+                results = results.Where(l => NormalizeSearchTerm($"{l.Title} {l.Description}").Contains(legNorm)).ToList();
         }
 
         if (!string.IsNullOrWhiteSpace(furniture))
         {
-            var furn = furniture.Trim().ToLower();
-            query = query.Where(l => l.Title.ToLower().Contains(furn) || l.Description.ToLower().Contains(furn));
+            var furnNorm = NormalizeSearchTerm(furniture);
+            if (!string.IsNullOrEmpty(furnNorm))
+                results = results.Where(l => NormalizeSearchTerm($"{l.Title} {l.Description}").Contains(furnNorm)).ToList();
         }
 
         if (!string.IsNullOrWhiteSpace(project))
         {
-            var proj = project.Trim().ToLower();
-            query = query.Where(l => l.Title.ToLower().Contains(proj) || l.Description.ToLower().Contains(proj) || l.Address.ToLower().Contains(proj));
+            var projNorm = NormalizeSearchTerm(project);
+            if (!string.IsNullOrEmpty(projNorm))
+                results = results.Where(l => NormalizeSearchTerm($"{l.Title} {l.Description} {l.Address}").Contains(projNorm)).ToList();
         }
 
-        var results = await ProjectLightweight(query).ToListAsync();
         return Ok(DeduplicateAndMap(results, sortBy));
     }
 
