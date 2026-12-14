@@ -34,11 +34,52 @@ public class LeadsController : ControllerBase
     {
         public string? Status { get; set; }
         public string? ResponseMessage { get; set; }
+        public bool AppendReply { get; set; } = false;
+    }
+
+    public class SellerReplyLeadDto
+    {
+        public string? Message { get; set; }
+        public string? Status { get; set; }
     }
 
     public class CustomerReplyLeadDto
     {
         public string? Message { get; set; }
+    }
+
+    private static string AppendTimestampedLine(string? existingRaw, string message, DateTime? legacySingleTimestampUtc, int maxChars = 4000)
+    {
+        var rawMsg = (message ?? string.Empty).Replace("\r\n", " ").Replace("\n", " ").Trim();
+        var vnTime = DateTime.UtcNow.AddHours(7).ToString("HH:mm:ss dd/MM/yyyy");
+        var entry = $"[Phản hồi {vnTime}]: {rawMsg}";
+        var existing = (existingRaw ?? string.Empty).Trim();
+
+        // Nếu dữ liệu cũ là 1 tin nhắn đơn thuần chưa gắn mốc thời gian, bảo toàn mốc thời gian gốc trước khi nối thêm tin mới
+        if (!string.IsNullOrEmpty(existing) && legacySingleTimestampUtc.HasValue && !existing.StartsWith("[Phản hồi "))
+        {
+            var prevStamp = legacySingleTimestampUtc.Value.AddHours(7).ToString("HH:mm:ss dd/MM/yyyy");
+            var safeExisting = existing.Replace("\r\n", " ").Replace("\n", " ").Trim();
+            existing = $"[Phản hồi {prevStamp}]: {safeExisting}";
+        }
+
+        var combined = string.IsNullOrEmpty(existing) ? entry : $"{existing}\n{entry}";
+        if (combined.Length <= maxChars) return combined;
+
+        if (entry.Length >= maxChars)
+            return entry.Substring(0, maxChars);
+
+        var lines = combined.Split('\n');
+        var kept = new System.Collections.Generic.List<string>();
+        int totalLen = 0;
+        for (int i = lines.Length - 1; i >= 0; i--)
+        {
+            int addLen = lines[i].Length + (kept.Count > 0 ? 1 : 0);
+            if (totalLen + addLen > maxChars) break;
+            kept.Insert(0, lines[i]);
+            totalLen += addLen;
+        }
+        return kept.Count > 0 ? string.Join("\n", kept) : entry;
     }
 
     // 1. Khách hàng gửi yêu cầu tư vấn / Đặt lịch xem BĐS
@@ -167,7 +208,11 @@ public class LeadsController : ControllerBase
         if (string.IsNullOrEmpty(userIdStr) || !int.TryParse(userIdStr, out var userId))
             return Unauthorized(new { message = "Không xác định được danh tính người dùng" });
 
-        var user = await _context.Users.FindAsync(userId);
+        var user = await _context.Users
+            .AsNoTracking()
+            .Where(u => u.Id == userId)
+            .Select(u => new { u.Id, u.IsActive, u.Role })
+            .FirstOrDefaultAsync();
         if (user == null)
             return Unauthorized(new { message = "Không tìm thấy thông tin tài khoản người dùng" });
         if (!user.IsActive)
@@ -254,7 +299,11 @@ public class LeadsController : ControllerBase
         if (string.IsNullOrEmpty(userIdStr) || !int.TryParse(userIdStr, out var userId))
             return Unauthorized(new { message = "Không xác định được danh tính người dùng" });
 
-        var user = await _context.Users.FindAsync(userId);
+        var user = await _context.Users
+            .AsNoTracking()
+            .Where(u => u.Id == userId)
+            .Select(u => new { u.Id, u.IsActive, u.Email, u.Role })
+            .FirstOrDefaultAsync();
         if (user == null)
             return Unauthorized(new { message = "Không tìm thấy thông tin tài khoản người dùng" });
         if (!user.IsActive)
@@ -347,7 +396,11 @@ public class LeadsController : ControllerBase
         if (string.IsNullOrEmpty(userIdStr) || !int.TryParse(userIdStr, out var userId))
             return Unauthorized(new { message = "Không xác định được danh tính" });
 
-        var user = await _context.Users.FindAsync(userId);
+        var user = await _context.Users
+            .AsNoTracking()
+            .Where(u => u.Id == userId)
+            .Select(u => new { u.Id, u.IsActive, u.Role })
+            .FirstOrDefaultAsync();
         if (user == null) return Unauthorized();
         if (!user.IsActive) return StatusCode(403, new { message = "Tài khoản của bạn đã bị tạm khóa nên không thể cập nhật trạng thái khách hàng." });
 
@@ -371,7 +424,14 @@ public class LeadsController : ControllerBase
         if (dto.ResponseMessage != null)
         {
             var resp = dto.ResponseMessage.Trim();
-            lead.ResponseMessage = resp.Length > 500 ? resp[..500] : resp;
+            if (dto.AppendReply && !string.IsNullOrWhiteSpace(resp))
+            {
+                lead.ResponseMessage = AppendTimestampedLine(lead.ResponseMessage, resp, lead.RespondedAt ?? lead.CreatedAt, 4000);
+            }
+            else
+            {
+                lead.ResponseMessage = resp.Length > 4000 ? resp[..4000] : resp;
+            }
             lead.RespondedAt = DateTime.UtcNow;
         }
 
@@ -380,11 +440,71 @@ public class LeadsController : ControllerBase
         return Ok(new { 
             message = "Đã cập nhật trạng thái và phản hồi khách hàng thành công!", 
             newStatus = lead.Status.ToString(),
-            responseMessage = lead.ResponseMessage
+            responseMessage = lead.ResponseMessage,
+            respondedAt = lead.RespondedAt
         });
     }
 
-    // 5. Khách hàng (Người mua / Người thuê) phản hồi lại Người bán / Cho thuê (lưu nối tiếp trong Leads.Notes, không đổi lược đồ CSDL)
+    // 4b. Người bán / Cho thuê / Môi giới nhắn tin phản hồi nhiều lượt lại cho khách hàng (nối tiếp mốc thời gian, không ghi đè tin cũ)
+    [Authorize]
+    [HttpPut("{id}/seller-reply")]
+    public async Task<IActionResult> SellerReply(int id, [FromBody] SellerReplyLeadDto dto)
+    {
+        var userIdStr = User.FindFirst("sub")?.Value
+                     ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userIdStr) || !int.TryParse(userIdStr, out var userId))
+            return Unauthorized(new { message = "Không xác định được danh tính" });
+
+        var user = await _context.Users
+            .AsNoTracking()
+            .Where(u => u.Id == userId)
+            .Select(u => new { u.Id, u.IsActive, u.Role })
+            .FirstOrDefaultAsync();
+        if (user == null)
+            return Unauthorized(new { message = "Không tìm thấy thông tin tài khoản người dùng" });
+        if (!user.IsActive)
+            return StatusCode(403, new { message = "Tài khoản của bạn đã bị tạm khóa nên không thể gửi phản hồi." });
+
+        var lead = await _context.Leads.FindAsync(id);
+        if (lead == null)
+            return NotFound(new { message = "Không tìm thấy khách hàng" });
+
+        bool isAdmin = user.Role.HasFlag(Role.Admin);
+        if (lead.OwnerId != userId && !isAdmin)
+            return Forbid();
+
+        if (lead.Status == LeadStatus.CANCELED)
+            return BadRequest(new { message = "Yêu cầu này đã hủy, vui lòng đổi trạng thái trước khi nhắn tin lại cho khách." });
+
+        var rawMsg = (dto?.Message ?? string.Empty).Replace("\r\n", " ").Replace("\n", " ").Trim();
+        if (string.IsNullOrWhiteSpace(rawMsg))
+            return BadRequest(new { message = "Vui lòng nhập nội dung tin nhắn gửi tới khách hàng." });
+        if (rawMsg.Length > 500)
+            return BadRequest(new { message = "Mỗi lượt tin nhắn tối đa 500 ký tự." });
+
+        if (!string.IsNullOrWhiteSpace(dto?.Status))
+        {
+            var rawSt = dto.Status.Trim();
+            if (!int.TryParse(rawSt, out _) && Enum.TryParse<LeadStatus>(rawSt, true, out var parsedStatus))
+            {
+                lead.Status = parsedStatus;
+            }
+        }
+
+        lead.ResponseMessage = AppendTimestampedLine(lead.ResponseMessage, rawMsg, lead.RespondedAt ?? lead.CreatedAt, 4000);
+        lead.RespondedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+
+        return Ok(new
+        {
+            message = "Đã gửi tin nhắn tới khách hàng thành công!",
+            newStatus = lead.Status.ToString(),
+            responseMessage = lead.ResponseMessage,
+            respondedAt = lead.RespondedAt
+        });
+    }
+
+    // 5. Khách hàng (Người mua / Người thuê) phản hồi lại Người bán / Cho thuê (lưu nối tiếp trong Leads.Notes)
     [Authorize]
     [HttpPut("{id}/customer-reply")]
     public async Task<IActionResult> CustomerReply(int id, [FromBody] CustomerReplyLeadDto dto)
@@ -394,7 +514,11 @@ public class LeadsController : ControllerBase
         if (string.IsNullOrEmpty(userIdStr) || !int.TryParse(userIdStr, out var userId))
             return Unauthorized(new { message = "Không xác định được danh tính" });
 
-        var user = await _context.Users.FindAsync(userId);
+        var user = await _context.Users
+            .AsNoTracking()
+            .Where(u => u.Id == userId)
+            .Select(u => new { u.Id, u.IsActive, u.Email })
+            .FirstOrDefaultAsync();
         if (user == null)
             return Unauthorized(new { message = "Không tìm thấy thông tin tài khoản người dùng" });
         if (!user.IsActive)
@@ -415,36 +539,10 @@ public class LeadsController : ControllerBase
         var rawMsg = (dto?.Message ?? string.Empty).Replace("\r\n", " ").Replace("\n", " ").Trim();
         if (string.IsNullOrWhiteSpace(rawMsg))
             return BadRequest(new { message = "Vui lòng nhập nội dung phản hồi." });
+        if (rawMsg.Length > 500)
+            return BadRequest(new { message = "Mỗi lượt tin nhắn tối đa 500 ký tự." });
 
-        var vnTime = DateTime.UtcNow.AddHours(7).ToString("HH:mm dd/MM");
-        var entry = $"[Phản hồi {vnTime}]: {rawMsg}";
-        var existing = (lead.Notes ?? string.Empty).Trim();
-        var combined = string.IsNullOrEmpty(existing) ? entry : $"{existing}\n{entry}";
-
-        // Giữ dữ liệu luôn nằm trong giới hạn NVARCHAR(500) của cột Leads.Notes
-        if (combined.Length > 500)
-        {
-            if (entry.Length >= 500)
-            {
-                combined = entry.Substring(0, 500);
-            }
-            else
-            {
-                var lines = combined.Split('\n');
-                var kept = new System.Collections.Generic.List<string>();
-                int totalLen = 0;
-                for (int i = lines.Length - 1; i >= 0; i--)
-                {
-                    int addLen = lines[i].Length + (kept.Count > 0 ? 1 : 0);
-                    if (totalLen + addLen > 500) break;
-                    kept.Insert(0, lines[i]);
-                    totalLen += addLen;
-                }
-                combined = kept.Count > 0 ? string.Join("\n", kept) : entry;
-            }
-        }
-
-        lead.Notes = combined;
+        lead.Notes = AppendTimestampedLine(lead.Notes, rawMsg, null, 4000);
         await _context.SaveChangesAsync();
 
         return Ok(new

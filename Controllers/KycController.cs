@@ -14,11 +14,52 @@ namespace Batdongsancode.Controllers;
 public class KycController : ControllerBase
 {
     private readonly AppDbContext _context;
+    private readonly IWebHostEnvironment _env;
     private static readonly ConcurrentDictionary<string, (string Code, DateTime Expiry)> _otpCache = new();
 
-    public KycController(AppDbContext context)
+    public KycController(AppDbContext context, IWebHostEnvironment env)
     {
         _context = context;
+        _env = env;
+    }
+
+    private async Task<string?> PersistKycPhotoIfBase64Async(string? raw, int userId, string part)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+        var trimmed = raw.Trim();
+        if (!trimmed.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+            return trimmed;
+
+        var commaIdx = trimmed.IndexOf(',');
+        if (commaIdx <= 5) return trimmed;
+        var meta = trimmed.Substring(5, commaIdx - 5).ToLowerInvariant();
+        var mime = meta.Split(';')[0].Trim();
+        var ext = mime switch
+        {
+            "image/png" => ".png",
+            "image/webp" => ".webp",
+            "image/gif" => ".gif",
+            _ => ".jpg"
+        };
+
+        try
+        {
+            var bytes = Convert.FromBase64String(trimmed.Substring(commaIdx + 1));
+            if (bytes.Length == 0 || bytes.Length > 10 * 1024 * 1024) return trimmed;
+
+            var webRoot = _env.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+            var dir = Path.Combine(webRoot, "uploads", "kyc");
+            if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
+
+            var fileName = $"kyc_{userId}_{part}_{Guid.NewGuid():N}{ext}";
+            var fullPath = Path.Combine(dir, fileName);
+            await System.IO.File.WriteAllBytesAsync(fullPath, bytes);
+            return $"/uploads/kyc/{fileName}";
+        }
+        catch
+        {
+            return trimmed;
+        }
     }
 
     private int? GetCurrentUserId()
@@ -206,6 +247,11 @@ public class KycController : ControllerBase
             oldReq.ReviewedAt = DateTime.UtcNow;
         }
 
+        // Lưu ảnh CCCD/CCHN dạng file tĩnh gọn nhẹ (/uploads/kyc/...) thay vì lưu chuỗi base64 hàng MB vào bảng SQL
+        var savedFront = await PersistKycPhotoIfBase64Async(req.IdCardFront, user.Id, "front") ?? req.IdCardFront.Trim();
+        var savedBack = await PersistKycPhotoIfBase64Async(req.IdCardBack, user.Id, "back") ?? req.IdCardBack.Trim();
+        var savedBrokerImg = await PersistKycPhotoIfBase64Async(req.BrokerLicenseImage, user.Id, "broker");
+
         // Tạo yêu cầu KYC mới
         var kyc = new KycRequest
         {
@@ -213,13 +259,13 @@ public class KycController : ControllerBase
             FullName = req.FullName.Trim(),
             Phone = phone,
             IdCardNumber = normalizedIdCard,
-            IdCardFront = req.IdCardFront.Trim(),
-            IdCardBack = req.IdCardBack.Trim(),
+            IdCardFront = savedFront,
+            IdCardBack = savedBack,
             TaxCode = string.IsNullOrWhiteSpace(req.TaxCode) ? null : req.TaxCode.Trim(),
             TaxType = string.IsNullOrWhiteSpace(req.TaxType) ? "Cá nhân" : req.TaxType.Trim(),
             RequestedRole = requestedRoleStr,
             BrokerLicenseNumber = string.IsNullOrWhiteSpace(req.BrokerLicenseNumber) ? null : req.BrokerLicenseNumber.Trim(),
-            BrokerLicenseImage = string.IsNullOrWhiteSpace(req.BrokerLicenseImage) ? null : req.BrokerLicenseImage.Trim(),
+            BrokerLicenseImage = savedBrokerImg,
             Status = "PENDING",
             CreatedAt = DateTime.UtcNow
         };
@@ -231,8 +277,8 @@ public class KycController : ControllerBase
         user.Phone = phone;
         user.PhoneVerified = true;
         user.IdCardNumber = normalizedIdCard;
-        user.IdCardFront = req.IdCardFront.Trim();
-        user.IdCardBack = req.IdCardBack.Trim();
+        user.IdCardFront = savedFront;
+        user.IdCardBack = savedBack;
         user.TaxCode = kyc.TaxCode;
         user.TaxType = kyc.TaxType;
         user.BrokerLicenseNumber = kyc.BrokerLicenseNumber;
@@ -263,7 +309,7 @@ public class KycController : ControllerBase
         });
     }
 
-    // 3. XEM TRẠNG THÁI KYC CỦA TÔI
+    // 3. XEM TRẠNG THÁI KYC CỦA TÔI (Projection gọn nhẹ, không tải chuỗi base64 hàng MB)
     [HttpGet("my-status")]
     [Authorize]
     public async Task<IActionResult> GetMyStatus()
@@ -271,13 +317,41 @@ public class KycController : ControllerBase
         var userId = GetCurrentUserId();
         if (!userId.HasValue) return Unauthorized();
 
-        var user = await _context.Users.FindAsync(userId.Value);
+        var user = await _context.Users
+            .AsNoTracking()
+            .Where(u => u.Id == userId.Value)
+            .Select(u => new
+            {
+                u.Id,
+                u.IsVerified,
+                u.KycStatus,
+                u.Phone,
+                u.PhoneVerified,
+                u.IdCardNumber,
+                IdCardFront = u.IdCardFront != null && u.IdCardFront.StartsWith("data:") ? "__BLOB__" : u.IdCardFront,
+                IdCardBack = u.IdCardBack != null && u.IdCardBack.StartsWith("data:") ? "__BLOB__" : u.IdCardBack,
+                u.TaxCode,
+                u.TaxType,
+                u.BrokerLicenseNumber,
+                u.PendingRoles,
+                u.KycRejectReason
+            })
+            .FirstOrDefaultAsync();
         if (user == null) return NotFound();
 
         var latestKyc = await _context.KycRequests
+            .AsNoTracking()
             .Where(k => k.UserId == user.Id)
             .OrderByDescending(k => k.CreatedAt)
+            .Select(k => new { k.Id, k.CreatedAt, k.Status })
             .FirstOrDefaultAsync();
+
+        var frontUrl = user.IdCardFront == "__BLOB__" && latestKyc != null
+            ? $"/api/kyc/{latestKyc.Id}/photo/front"
+            : (user.IdCardFront == "__BLOB__" ? null : user.IdCardFront);
+        var backUrl = user.IdCardBack == "__BLOB__" && latestKyc != null
+            ? $"/api/kyc/{latestKyc.Id}/photo/back"
+            : (user.IdCardBack == "__BLOB__" ? null : user.IdCardBack);
 
         return Ok(new
         {
@@ -286,8 +360,8 @@ public class KycController : ControllerBase
             phone = user.Phone,
             phoneVerified = user.PhoneVerified,
             idCardNumber = user.IdCardNumber,
-            idCardFront = user.IdCardFront,
-            idCardBack = user.IdCardBack,
+            idCardFront = frontUrl,
+            idCardBack = backUrl,
             taxCode = user.TaxCode,
             taxType = user.TaxType,
             brokerLicenseNumber = user.BrokerLicenseNumber,
@@ -323,6 +397,58 @@ public class KycController : ControllerBase
         return map;
     }
 
+    private sealed class KycListRow
+    {
+        public int Id { get; set; }
+        public int UserId { get; set; }
+        public string? UserEmail { get; set; }
+        public string FullName { get; set; } = string.Empty;
+        public string Phone { get; set; } = string.Empty;
+        public string IdCardNumber { get; set; } = string.Empty;
+        public string? IdCardFront { get; set; }
+        public string? IdCardBack { get; set; }
+        public string? TaxCode { get; set; }
+        public string? TaxType { get; set; }
+        public string RequestedRole { get; set; } = string.Empty;
+        public string? BrokerLicenseNumber { get; set; }
+        public string? BrokerLicenseImage { get; set; }
+        public string Status { get; set; } = string.Empty;
+        public string? RejectReason { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public DateTime? ReviewedAt { get; set; }
+        public int? ReviewedBy { get; set; }
+        public Role? UserRole { get; set; }
+        public bool IsVerified { get; set; }
+    }
+
+    private IQueryable<KycListRow> ProjectKycList(IQueryable<KycRequest> source)
+    {
+        // Không tải chuỗi base64 dung lượng lớn (hàng MB) vào JSON danh sách; thay bằng đường dẫn lazy-load /api/kyc/{id}/photo/{part}
+        return source.AsNoTracking().Select(k => new KycListRow
+        {
+            Id = k.Id,
+            UserId = k.UserId,
+            UserEmail = k.User != null ? k.User.Email : null,
+            FullName = k.FullName,
+            Phone = k.Phone,
+            IdCardNumber = k.IdCardNumber,
+            IdCardFront = k.IdCardFront != null && k.IdCardFront.StartsWith("data:") ? "__BLOB__" : k.IdCardFront,
+            IdCardBack = k.IdCardBack != null && k.IdCardBack.StartsWith("data:") ? "__BLOB__" : k.IdCardBack,
+            TaxCode = k.TaxCode,
+            TaxType = k.TaxType,
+            RequestedRole = k.RequestedRole,
+            BrokerLicenseNumber = k.BrokerLicenseNumber,
+            BrokerLicenseImage = k.BrokerLicenseImage != null && k.BrokerLicenseImage.StartsWith("data:") ? "__BLOB__" : k.BrokerLicenseImage,
+            Status = k.Status,
+            RejectReason = k.RejectReason,
+            CreatedAt = k.CreatedAt,
+            ReviewedAt = k.ReviewedAt,
+            ReviewedBy = k.ReviewedBy,
+            UserRole = k.User != null ? k.User.Role : (Role?)null,
+            IsVerified = k.User != null && k.User.IsVerified
+        });
+    }
+
     // 4. [ADMIN] DANH SÁCH HỒ SƠ KYC CHỜ DUYỆT (PENDING)
     [HttpGet("pending")]
     [Authorize]
@@ -331,14 +457,14 @@ public class KycController : ControllerBase
         if (!IsAdmin())
             return StatusCode(403, new { message = "Chỉ Quản trị viên mới có quyền xem danh sách duyệt KYC" });
 
-        var pendingList = await _context.KycRequests
-            .Include(k => k.User)
-            .Where(k => k.Status == "PENDING")
-            .OrderByDescending(k => k.CreatedAt)
+        var pendingList = await ProjectKycList(
+                _context.KycRequests
+                    .Where(k => k.Status == "PENDING")
+                    .OrderByDescending(k => k.CreatedAt))
             .ToListAsync();
 
         var ownerMap = await BuildActiveIdCardOwnersMapAsync();
-        return Ok(pendingList.Select(k => FormatKycDto(k, ownerMap)));
+        return Ok(pendingList.Select(k => FormatKycRowDto(k, ownerMap)));
     }
 
     // 5. [ADMIN] TẤT CẢ HỒ SƠ KYC
@@ -349,13 +475,67 @@ public class KycController : ControllerBase
         if (!IsAdmin())
             return StatusCode(403, new { message = "Chỉ Quản trị viên mới có quyền xem danh sách duyệt KYC" });
 
-        var allList = await _context.KycRequests
-            .Include(k => k.User)
-            .OrderByDescending(k => k.CreatedAt)
+        var allList = await ProjectKycList(
+                _context.KycRequests
+                    .OrderByDescending(k => k.CreatedAt))
             .ToListAsync();
 
         var ownerMap = await BuildActiveIdCardOwnersMapAsync();
-        return Ok(allList.Select(k => FormatKycDto(k, ownerMap)));
+        return Ok(allList.Select(k => FormatKycRowDto(k, ownerMap)));
+    }
+
+    // 5.1 [ADMIN / CHỦ HỒ SƠ] TẢI RIÊNG ẢNH GIẤY TỜ KYC DẠNG NHỊ PHÂN (TRÁNH PHÌNH JSON DANH SÁCH)
+    [HttpGet("{id}/photo/{part}")]
+    [Authorize]
+    public async Task<IActionResult> GetKycPhoto(int id, string part)
+    {
+        var userId = GetCurrentUserId();
+        if (!userId.HasValue) return Unauthorized();
+
+        var partKey = (part ?? string.Empty).Trim().ToLowerInvariant();
+        if (partKey != "front" && partKey != "back" && partKey != "broker")
+            return BadRequest(new { message = "Loại ảnh giấy tờ không hợp lệ" });
+
+        var row = await _context.KycRequests
+            .AsNoTracking()
+            .Where(k => k.Id == id)
+            .Select(k => new
+            {
+                k.UserId,
+                Photo = partKey == "front" ? k.IdCardFront
+                    : partKey == "back" ? k.IdCardBack
+                    : k.BrokerLicenseImage
+            })
+            .FirstOrDefaultAsync();
+
+        if (row == null || string.IsNullOrWhiteSpace(row.Photo))
+            return NotFound();
+
+        if (!IsAdmin() && row.UserId != userId.Value)
+            return StatusCode(403, new { message = "Bạn không có quyền xem ảnh giấy tờ KYC này" });
+
+        var raw = row.Photo.Trim();
+        if (raw.StartsWith("data:", StringComparison.OrdinalIgnoreCase))
+        {
+            var commaIdx = raw.IndexOf(',');
+            if (commaIdx <= 5) return NotFound();
+            var meta = raw.Substring(5, commaIdx - 5);
+            var mime = meta.Split(';')[0].Trim();
+            if (string.IsNullOrWhiteSpace(mime) || !mime.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+                mime = "image/jpeg";
+            try
+            {
+                var bytes = Convert.FromBase64String(raw.Substring(commaIdx + 1));
+                Response.Headers.CacheControl = "private, max-age=3600";
+                return File(bytes, mime);
+            }
+            catch
+            {
+                return NotFound();
+            }
+        }
+
+        return Redirect(raw);
     }
 
     // 6. [ADMIN] PHÊ DUYỆT HỒ SƠ KYC (APPROVE)
@@ -423,6 +603,9 @@ public class KycController : ControllerBase
             {
                 user.Role = newRole;
             }
+
+            // Đồng bộ tạm ẩn / khôi phục tin đăng nếu vai trò thay đổi sau khi duyệt KYC
+            await AuthController.SyncUserListingsByRoleAsync(_context, user.Id, user.Role, DateTime.UtcNow);
 
             // Chỉ cấp 5 lượt đẩy khởi tạo DUY NHẤT 1 lần khi duyệt KYC lần đầu (chống cày lượt)
             if (!user.HasReceivedStarterPushes)
@@ -506,35 +689,39 @@ public class KycController : ControllerBase
         });
     }
 
-    private static object FormatKycDto(KycRequest k, Dictionary<string, List<(int UserId, string Email)>>? ownerMap = null)
+    private static object FormatKycRowDto(KycListRow k, Dictionary<string, List<(int UserId, string Email)>>? ownerMap = null)
     {
         var norm = NormalizeIdCard(k.IdCardNumber);
         var otherOwners = (ownerMap != null && !string.IsNullOrEmpty(norm) && ownerMap.TryGetValue(norm, out var owners))
             ? owners.Where(o => o.UserId != k.UserId).ToList()
             : new List<(int UserId, string Email)>();
 
+        var frontUrl = k.IdCardFront == "__BLOB__" ? $"/api/kyc/{k.Id}/photo/front" : k.IdCardFront;
+        var backUrl = k.IdCardBack == "__BLOB__" ? $"/api/kyc/{k.Id}/photo/back" : k.IdCardBack;
+        var brokerUrl = k.BrokerLicenseImage == "__BLOB__" ? $"/api/kyc/{k.Id}/photo/broker" : k.BrokerLicenseImage;
+
         return new
         {
             k.Id,
             k.UserId,
-            UserEmail = k.User?.Email,
+            k.UserEmail,
             k.FullName,
             k.Phone,
             k.IdCardNumber,
-            k.IdCardFront,
-            k.IdCardBack,
+            IdCardFront = frontUrl,
+            IdCardBack = backUrl,
             k.TaxCode,
             k.TaxType,
             k.RequestedRole,
             k.BrokerLicenseNumber,
-            k.BrokerLicenseImage,
+            BrokerLicenseImage = brokerUrl,
             k.Status,
             k.RejectReason,
             k.CreatedAt,
             k.ReviewedAt,
             k.ReviewedBy,
-            CurrentRole = k.User?.Role.ToString(),
-            IsVerified = k.User?.IsVerified ?? false,
+            CurrentRole = k.UserRole?.ToString(),
+            k.IsVerified,
             IsDuplicateIdCard = otherOwners.Count > 0,
             DuplicateUserEmail = otherOwners.FirstOrDefault().Email
         };

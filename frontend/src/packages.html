@@ -70,9 +70,7 @@
     }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" defer></script>
-  <script src="js/ui_helpers.js?v=20261211c"></script>
-  <link rel="stylesheet" href="css/christmas-snow.css?v=20261211" />
-  <script src="js/christmas-snow.js?v=20261211" defer></script>
+  <script src="js/ui_helpers.js?v=20261214"></script>
 </head>
 
 <body class="bg-slate-50 min-h-screen text-gray-800 pb-16">
@@ -260,7 +258,7 @@
                 </li>
                 <li class="flex items-center justify-between">
                   <span class="flex items-center gap-1.5"><span class="text-amber-600 font-bold">🤖</span> Mở khóa Đẩy
-                    tin tự động theo giờ vàng</span>
+                    tin tự động (Tối đa 2 khung/ngày)</span>
                   <span class="font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded shrink-0">Độc quyền</span>
                 </li>
                 <li class="flex items-center justify-between">
@@ -322,7 +320,7 @@
                 </li>
                 <li class="flex items-center justify-between">
                   <span class="flex items-center gap-1.5"><span class="text-amber-600 font-bold">🤖</span> Đẩy tin tự
-                    động đa khung giờ vàng</span>
+                    động đa khung (Tối đa 4 khung/ngày)</span>
                   <span class="font-bold text-amber-800 bg-amber-50 px-2 py-0.5 rounded shrink-0">Ưu tiên</span>
                 </li>
                 <li class="flex items-center justify-between">
@@ -1075,21 +1073,45 @@
 
         const nowMs = Date.now();
         tbody.innerHTML = pkgTxns.map(t => {
-          const createdDate = new Date(t.createdAt);
-          const createdStr = createdDate.toLocaleDateString('vi-VN');
-          const createdTime = createdDate.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+          const rawCreated = String(t.createdAt || '').trim();
+          const createdDate = new Date(/(Z|[+-]\d{2}:\d{2})$/i.test(rawCreated) ? rawCreated : (rawCreated + 'Z'));
+          const createdStr = createdDate.toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+          const createdTime = createdDate.toLocaleTimeString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', hour12: false });
           const invCode = `INV-${createdDate.getFullYear()}${String(createdDate.getMonth() + 1).padStart(2, '0')}${String(createdDate.getDate()).padStart(2, '0')}-${String(t.id || 0).padStart(4, '0')}`;
           const pushes = t.addedPushes || 0;
+
+          const pidLower = String(t.packageId || '').toLowerCase();
+          const isVipUpgrade = pidLower === 'upgrade_vip';
+          const isDirectWalletPush = pidLower === 'push_retail_direct' || pidLower === 'push_bulk_wallet' || pidLower === 'push_auto_wallet';
+          const pkgNameStr = String(t.packageName || '');
 
           let expireStr = 'Vĩnh viễn';
           let isActivePkg = true;
           if (!t.isRetail) {
-            const pkgNameStr = String(t.packageName || '');
             const months = pkgNameStr.includes('6 tháng') ? 6 : (pkgNameStr.includes('3 tháng') ? 3 : 1);
             const expDate = new Date(createdDate.getTime() + months * 30 * 24 * 60 * 60 * 1000);
             expireStr = expDate.toLocaleDateString('vi-VN');
             isActivePkg = expDate.getTime() >= nowMs;
+          } else if (isVipUpgrade) {
+            const days = pkgNameStr.includes('30 ngày') ? 30 : (pkgNameStr.includes('15 ngày') ? 15 : 7);
+            const expDate = new Date(createdDate.getTime() + days * 24 * 60 * 60 * 1000);
+            expireStr = expDate.toLocaleDateString('vi-VN');
+            isActivePkg = expDate.getTime() >= nowMs;
+          } else if (isDirectWalletPush) {
+            expireStr = 'Tức thì';
           }
+
+          const typeBadgeCls = isVipUpgrade
+            ? 'text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded'
+            : (isDirectWalletPush
+              ? 'text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded'
+              : (t.isRetail ? 'text-teal-700 bg-teal-50 px-1.5 py-0.5 rounded' : 'text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded'));
+          const typeBadgeText = isVipUpgrade
+            ? '⭐ Nâng Tin Nổi bật'
+            : (isDirectWalletPush ? '🚀 Đẩy trực tiếp (Ví)' : (t.isRetail ? 'Gói đẩy lẻ / Chính chủ' : 'Gói hội viên'));
+          const pushesBadgeHtml = pushes > 0
+            ? `<span class="text-[10px] font-bold text-emerald-700">+${pushes} lượt đẩy</span>`
+            : '';
 
           const statusHtml = isActivePkg
             ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[10px] whitespace-nowrap">● Đang hoạt động</span>'
@@ -1104,10 +1126,10 @@
               <td class="py-3.5 px-4">
                 <div class="font-bold text-gray-900">${t.packageName}</div>
                 <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
-                  <span class="text-[10px] font-semibold ${t.isRetail ? 'text-teal-700 bg-teal-50 px-1.5 py-0.5 rounded' : 'text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded'}">
-                    ${t.isRetail ? 'Gói đẩy lẻ' : 'Gói hội viên'}
+                  <span class="text-[10px] font-semibold ${typeBadgeCls}">
+                    ${typeBadgeText}
                   </span>
-                  <span class="text-[10px] font-bold text-emerald-700">+${pushes} lượt đẩy</span>
+                  ${pushesBadgeHtml}
                 </div>
               </td>
               <td class="py-3.5 px-4 whitespace-nowrap">
@@ -1266,7 +1288,7 @@
 
       document.getElementById('modalPkgName').textContent = selectedPackageName;
       document.getElementById('modalPkgPrice').textContent = selectedPackagePrice.toLocaleString('vi-VN') + ' đ';
-      document.getElementById('modalPkgPushes').textContent = `+ ${selectedPackagePushes} lượt đẩy tin ưu tiên` + (isMonthly ? ' & voucher hội viên' : ' (không hết hạn)');
+      document.getElementById('modalPkgPushes').textContent = `+ ${selectedPackagePushes} lượt đẩy tin ưu tiên` + (isMonthly ? ' & quyền lợi hội viên' : ' (vĩnh viễn, không hết hạn)');
       updatePaymentActionUI();
     }
 

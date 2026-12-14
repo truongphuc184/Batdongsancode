@@ -1026,41 +1026,22 @@
   };
 
   // ==========================================================================
-  // 4. SỐ ĐẾM NHẢY TỰ ĐỘNG (COUNT-UP ANIMATION)
+  // 4. HIỂN THỊ SỐ THỐNG KÊ TRỰC TIẾP (ĐÃ TẮT HIỆU ỨNG ĐẾM NHẢY TỪ 0)
   // ==========================================================================
   window.animateCountUp = function (el, targetVal, opts = {}) {
     if (!el) return;
     const target = Number(targetVal) || 0;
     const prefix = opts.prefix || '';
     const suffix = opts.suffix || '';
-    const duration = opts.duration || 680;
     const useLocale = opts.locale !== false;
 
-    if (el._bdsCountRaf) cancelAnimationFrame(el._bdsCountRaf);
-
-    const fmt = (n) => {
-      const rounded = Math.round(n);
-      return prefix + (useLocale ? rounded.toLocaleString('vi-VN') : String(rounded)) + suffix;
-    };
-
-    if (target <= 0) {
-      el.textContent = fmt(0);
-      return;
+    if (el._bdsCountRaf) {
+      cancelAnimationFrame(el._bdsCountRaf);
+      el._bdsCountRaf = null;
     }
 
-    const startTime = performance.now();
-    function step(now) {
-      const progress = Math.min((now - startTime) / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      el.textContent = fmt(target * eased);
-      if (progress < 1) {
-        el._bdsCountRaf = requestAnimationFrame(step);
-      } else {
-        el.textContent = fmt(target);
-        el._bdsCountRaf = null;
-      }
-    }
-    el._bdsCountRaf = requestAnimationFrame(step);
+    const rounded = Math.round(target);
+    el.textContent = prefix + (useLocale ? rounded.toLocaleString('vi-VN') : String(rounded)) + suffix;
   };
 
   // ==========================================================================

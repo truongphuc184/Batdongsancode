@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Batdongsancode.DTOs.Auth;
 using Batdongsancode.Models;
 using Batdongsancode.Services.Interfaces;
@@ -45,16 +46,54 @@ public class AuthController : ControllerBase
         if (string.IsNullOrEmpty(subClaim) || !int.TryParse(subClaim, out var userId))
             return Unauthorized();
 
-        var user = await context.Users.FindAsync(userId);
+        // Chỉ SELECT các cột nhẹ (tránh kéo 2+ MB cột IdCardFront/IdCardBack từ bảng Users)
+        var user = await context.Users
+            .AsNoTracking()
+            .Where(u => u.Id == userId)
+            .Select(u => new
+            {
+                u.Id,
+                u.Email,
+                u.FullName,
+                u.AvatarUrl,
+                u.Role,
+                u.IsActive,
+                u.IsVerified,
+                u.KycStatus,
+                u.Phone,
+                u.PhoneVerified,
+                u.Bio,
+                u.SocialLinks,
+                u.Gender,
+                u.Nationality,
+                u.Location,
+                u.TaxCode,
+                u.TaxType,
+                u.PendingRoles,
+                u.KycRejectReason,
+                u.RemainingPushes,
+                u.CurrentPackage,
+                u.PackageExpiresAt,
+                u.WalletBalance,
+                u.PromoBalance
+            })
+            .FirstOrDefaultAsync();
         if (user == null)
             return NotFound();
         if (!user.IsActive)
             return StatusCode(403, new { message = "Tài khoản của bạn đã bị tạm khóa." });
-        if (user.PackageExpiresAt.HasValue && user.PackageExpiresAt.Value <= DateTime.UtcNow)
+
+        var currentPkg = user.CurrentPackage;
+        var pkgExp = user.PackageExpiresAt;
+        if (pkgExp.HasValue && pkgExp.Value <= DateTime.UtcNow)
         {
-            user.CurrentPackage = "Thành viên thường";
-            user.PackageExpiresAt = null;
-            await context.SaveChangesAsync();
+            currentPkg = "Thành viên thường";
+            pkgExp = null;
+            await context.Users
+                .Where(u => u.Id == userId)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(u => u.CurrentPackage, "Thành viên thường")
+                    .SetProperty(u => u.PackageExpiresAt, (DateTime?)null));
         }
         return Ok(new 
         { 
@@ -77,8 +116,8 @@ public class AuthController : ControllerBase
             user.PendingRoles,
             user.KycRejectReason,
             user.RemainingPushes,
-            user.CurrentPackage,
-            user.PackageExpiresAt,
+            CurrentPackage = currentPkg,
+            PackageExpiresAt = pkgExp,
             user.WalletBalance,
             user.PromoBalance,
             TotalBalance = user.WalletBalance + user.PromoBalance,
@@ -98,27 +137,29 @@ public class AuthController : ControllerBase
         if (!isAdmin)
             return StatusCode(403, new { message = "Chỉ Quản trị viên mới có quyền xem danh sách người dùng" });
 
-        var users = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
-            context.Users.OrderByDescending(u => u.CreatedAt)
-        );
+        var users = await context.Users
+            .AsNoTracking()
+            .OrderByDescending(u => u.CreatedAt)
+            .Select(u => new
+            {
+                u.Id,
+                u.Email,
+                u.FullName,
+                Role = u.Role.ToString(),
+                u.CurrentPackage,
+                u.RemainingPushes,
+                u.WalletBalance,
+                u.PromoBalance,
+                u.IsActive,
+                u.IsVerified,
+                u.KycStatus,
+                u.Phone,
+                u.TaxCode,
+                u.CreatedAt
+            })
+            .ToListAsync();
 
-        return Ok(users.Select(u => new
-        {
-            u.Id,
-            u.Email,
-            u.FullName,
-            Role = u.Role.ToString(),
-            u.CurrentPackage,
-            u.RemainingPushes,
-            u.WalletBalance,
-            u.PromoBalance,
-            u.IsActive,
-            u.IsVerified,
-            u.KycStatus,
-            u.Phone,
-            u.TaxCode,
-            u.CreatedAt
-        }));
+        return Ok(users);
     }
 
     // [ADMIN] Khóa / Mở khóa tài khoản người dùng (IsActive) — chặn tự khóa chính mình hoặc khóa Admin khác
@@ -467,6 +508,7 @@ public class AuthController : ControllerBase
         if (!wantsPostingRole)
         {
             user.Role = targetRole;
+            var syncRes = await SyncUserListingsByRoleAsync(context, user.Id, user.Role, DateTime.UtcNow);
             await context.SaveChangesAsync();
 
             var newToken = Batdongsancode.Helpers.JwtHelper.GenerateToken(user, config);
@@ -476,12 +518,17 @@ public class AuthController : ControllerBase
             if (roleSetLower.Contains("Tenant")) labelParts.Add("Người thuê");
 
             string friendlyName = labelParts.Count > 0 ? string.Join(" & ", labelParts) : targetRole.ToString();
+            string msg = BuildRoleUpdateMessage(friendlyName, syncRes);
 
             return Ok(new
             {
                 success = true,
                 requiresKyc = false,
-                message = $"Đã cập nhật vai trò thành '{friendlyName}' thành công!",
+                message = msg,
+                pausedListingsCount = syncRes.PausedCount,
+                restoredApprovedCount = syncRes.RestoredApprovedCount,
+                restoredPendingCount = syncRes.RestoredPendingCount,
+                expiredWhilePausedCount = syncRes.ExpiredWhilePausedCount,
                 user = new { user.Id, user.Email, user.FullName, Role = user.Role.ToString(), user.IsVerified, user.KycStatus },
                 roles = selectedRoles,
                 roleLabel = friendlyName,
@@ -521,7 +568,7 @@ public class AuthController : ControllerBase
             });
         }
 
-        // 3. Nếu tài khoản ĐÃ ĐƯỢC XÁC MINH KYC từ trước: Kích hoạt vai trò đăng tin
+        // 3. Nếu tài khoản ĐÃ ĐƯỢC XÁC MINH KYC từ trước: Kích hoạt vai trò đăng tin & đồng bộ tạm ẩn/khôi phục tin theo vai trò
         user.Role = targetRole;
         bool canPost = targetRole.HasFlag(Role.Seller) || targetRole.HasFlag(Role.Landlord) || targetRole.HasFlag(Role.Agent) || targetRole.HasFlag(Role.Broker) || targetRole.HasFlag(Role.Admin);
         if (canPost && !user.HasReceivedStarterPushes)
@@ -532,6 +579,7 @@ public class AuthController : ControllerBase
             }
             user.HasReceivedStarterPushes = true;
         }
+        var postingSyncRes = await SyncUserListingsByRoleAsync(context, user.Id, user.Role, DateTime.UtcNow);
         await context.SaveChangesAsync();
 
         // Tạo JWT Token mới mang vai trò đã được nâng cấp
@@ -549,19 +597,151 @@ public class AuthController : ControllerBase
             ? string.Join(" & ", grantedLabelParts) 
             : targetRole.ToString();
 
-        var friendlyMessage = $"Đã cập nhật vai trò thành '{friendlyRoleName}' thành công!";
+        var friendlyMessage = BuildRoleUpdateMessage(friendlyRoleName, postingSyncRes);
 
         return Ok(new
         {
             success = true,
             requiresKyc = false,
             message = friendlyMessage,
+            pausedListingsCount = postingSyncRes.PausedCount,
+            restoredApprovedCount = postingSyncRes.RestoredApprovedCount,
+            restoredPendingCount = postingSyncRes.RestoredPendingCount,
+            expiredWhilePausedCount = postingSyncRes.ExpiredWhilePausedCount,
             user = new { user.Id, user.Email, user.FullName, Role = user.Role.ToString(), user.IsVerified, user.KycStatus },
             roles = selectedRoles,
             roleLabel = friendlyRoleName,
             accessToken = newGrantedToken,
             token = newGrantedToken
         });
+    }
+
+    internal sealed record RoleListingSyncResult(int PausedCount, int RestoredApprovedCount, int RestoredPendingCount, int ExpiredWhilePausedCount);
+
+    internal const string RolePausedApprovedMarker = "[ROLE_PAUSED_APPROVED]";
+    internal const string RolePausedPendingMarker = "[ROLE_PAUSED_PENDING]";
+
+    internal static string BuildRoleUpdateMessage(string friendlyRoleName, RoleListingSyncResult sync)
+    {
+        var parts = new List<string> { $"Đã cập nhật vai trò thành '{friendlyRoleName}' thành công!" };
+        if (sync.PausedCount > 0)
+            parts.Add($"Đã tự động tạm ẩn {sync.PausedCount} tin thuộc vai trò vừa tắt (sẽ tự hiển thị lại không cần duyệt khi bạn bật lại vai trò).");
+        if (sync.RestoredApprovedCount > 0)
+            parts.Add($"Đã tự động hiển thị lại {sync.RestoredApprovedCount} tin đã duyệt trước đó (không cần Admin duyệt lại).");
+        if (sync.RestoredPendingCount > 0)
+            parts.Add($"Đã đưa {sync.RestoredPendingCount} tin chờ duyệt trở lại hàng đợi kiểm duyệt.");
+        if (sync.ExpiredWhilePausedCount > 0)
+            parts.Add($"{sync.ExpiredWhilePausedCount} tin đã hết hạn hiển thị trong thời gian tạm ẩn.");
+        return string.Join(" ", parts);
+    }
+
+    internal static async Task<RoleListingSyncResult> SyncUserListingsByRoleAsync(
+        Batdongsancode.Data.AppDbContext context, int userId, Role effectiveRole, DateTime nowUtc)
+    {
+        bool isAdmin = effectiveRole.HasFlag(Role.Admin);
+        bool canPostSale = isAdmin || effectiveRole.HasFlag(Role.Seller) || effectiveRole.HasFlag(Role.Agent) || effectiveRole.HasFlag(Role.Broker);
+        bool canPostRent = isAdmin || effectiveRole.HasFlag(Role.Landlord) || effectiveRole.HasFlag(Role.Agent) || effectiveRole.HasFlag(Role.Broker);
+
+        var userListings = await context.Listings
+            .Where(l => l.OwnerId == userId
+                     && (l.Status == ListingStatus.Approved
+                      || l.Status == ListingStatus.Pending
+                      || l.Status == ListingStatus.Hidden))
+            .ToListAsync();
+
+        int pausedCount = 0;
+        int restoredApprovedCount = 0;
+        int restoredPendingCount = 0;
+        int expiredWhilePausedCount = 0;
+
+        // 1. Tạm ẩn các tin Approved / Pending thuộc loại giao dịch mà tài khoản vừa tắt vai trò
+        foreach (var listing in userListings)
+        {
+            bool allowed = listing.Type == PropertyType.Sale ? canPostSale : canPostRent;
+            if (!allowed && (listing.Status == ListingStatus.Approved || listing.Status == ListingStatus.Pending))
+            {
+                bool wasApproved = listing.Status == ListingStatus.Approved;
+                string roleVi = listing.Type == PropertyType.Sale ? "Người bán" : "Người cho thuê";
+                listing.Status = ListingStatus.Hidden;
+                listing.AutoPushEnabled = false;
+                listing.RejectReason = wasApproved
+                    ? $"{RolePausedApprovedMarker} Tạm ẩn do tài khoản đã tắt vai trò {roleVi}."
+                    : $"{RolePausedPendingMarker} Tạm ẩn tin chờ duyệt do tài khoản đã tắt vai trò {roleVi}.";
+                listing.UpdatedAt = nowUtc;
+                pausedCount++;
+            }
+        }
+
+        // 2. Tự động khôi phục các tin đã tạm ẩn theo vai trò khi tài khoản bật lại vai trò tương ứng
+        var activeKeys = new HashSet<(PropertyType, string)>();
+        foreach (var active in userListings.Where(l =>
+            (l.Status == ListingStatus.Approved || l.Status == ListingStatus.Pending)
+            && (!l.ExpiresAt.HasValue || l.ExpiresAt.Value > nowUtc)))
+        {
+            var fp = string.IsNullOrWhiteSpace(active.PropertyFingerprint)
+                ? Batdongsancode.Helpers.PropertyFingerprintHelper.GenerateFingerprint(active.City, active.District, active.Address, active.Area, active.Bedrooms)
+                : active.PropertyFingerprint;
+            if (!string.IsNullOrWhiteSpace(fp))
+                activeKeys.Add((active.Type, fp));
+        }
+
+        foreach (var listing in userListings.OrderByDescending(l => l.PriorityTime ?? l.CreatedAt ?? DateTime.MinValue))
+        {
+            if (listing.Status != ListingStatus.Hidden) continue;
+            bool allowed = listing.Type == PropertyType.Sale ? canPostSale : canPostRent;
+            if (!allowed) continue;
+
+            var reason = listing.RejectReason ?? string.Empty;
+            bool isPausedApproved = reason.StartsWith(RolePausedApprovedMarker, StringComparison.Ordinal) && listing.IsVerified == true;
+            bool isPausedPending = reason.StartsWith(RolePausedPendingMarker, StringComparison.Ordinal);
+            if (!isPausedApproved && !isPausedPending) continue;
+
+            if (listing.ExpiresAt.HasValue && listing.ExpiresAt.Value <= nowUtc)
+            {
+                listing.Status = ListingStatus.Expired;
+                listing.VipTier = 0;
+                listing.IsVip = false;
+                listing.VipExpiresAt = null;
+                listing.AutoPushEnabled = false;
+                listing.RejectReason = null;
+                listing.UpdatedAt = nowUtc;
+                expiredWhilePausedCount++;
+                continue;
+            }
+
+            var fp = string.IsNullOrWhiteSpace(listing.PropertyFingerprint)
+                ? Batdongsancode.Helpers.PropertyFingerprintHelper.GenerateFingerprint(listing.City, listing.District, listing.Address, listing.Area, listing.Bedrooms)
+                : listing.PropertyFingerprint;
+            if (!string.IsNullOrWhiteSpace(fp) && activeKeys.Contains((listing.Type, fp)))
+                continue;
+
+            if ((listing.VipTier > 0 || listing.IsVip == true) && listing.VipExpiresAt.HasValue && listing.VipExpiresAt.Value <= nowUtc)
+            {
+                listing.VipTier = 0;
+                listing.IsVip = false;
+                listing.VipExpiresAt = null;
+            }
+
+            if (isPausedApproved)
+            {
+                listing.Status = ListingStatus.Approved;
+                listing.RejectReason = null;
+                listing.UpdatedAt = nowUtc;
+                restoredApprovedCount++;
+            }
+            else
+            {
+                listing.Status = ListingStatus.Pending;
+                listing.RejectReason = null;
+                listing.UpdatedAt = nowUtc;
+                restoredPendingCount++;
+            }
+
+            if (!string.IsNullOrWhiteSpace(fp))
+                activeKeys.Add((listing.Type, fp));
+        }
+
+        return new RoleListingSyncResult(pausedCount, restoredApprovedCount, restoredPendingCount, expiredWhilePausedCount);
     }
 
     private static bool IsSafeAvatarUrl(string url)

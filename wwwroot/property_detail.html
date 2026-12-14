@@ -12,9 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@400,0" rel="stylesheet"/>
   <style>html{scroll-behavior:smooth;}body{font-family:'Be Vietnam Pro','Inter',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;}</style>
-  <script src="js/ui_helpers.js?v=20261211b"></script>
-  <link rel="stylesheet" href="css/christmas-snow.css?v=20261211"/>
-  <script src="js/christmas-snow.js?v=20261211" defer></script>
+  <script src="js/ui_helpers.js?v=20261214"></script>
 </head>
 <body class="bg-slate-50 min-h-screen pb-24 text-gray-800">
   <!-- Header kính mờ đồng bộ -->
@@ -1524,7 +1522,9 @@
       let myRole = '';
       if (token) {
         try {
-          const payload = JSON.parse(decodeURIComponent(escape(atob(token.split('.')[1]))));
+          const base64Url = token.split('.')[1];
+          const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+          const payload = JSON.parse(decodeURIComponent(atob(base64).split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join('')));
           myUserId = parseInt(payload.sub || payload.nameid);
           myRole = payload.role || payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] || '';
         } catch (e) {}

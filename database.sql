@@ -27,6 +27,8 @@ BEGIN
         CreatedAt DATETIME2 NOT NULL DEFAULT GETDATE(),
         RemainingPushes INT NOT NULL DEFAULT 5,
         CurrentPackage NVARCHAR(100) NULL DEFAULT N'Thành viên thường',
+        PackageExpiresAt DATETIME2 NULL,
+        HasReceivedStarterPushes BIT NOT NULL DEFAULT 0,
         IsVerified BIT NOT NULL DEFAULT 0,
         KycStatus NVARCHAR(50) NOT NULL DEFAULT 'None',
         Phone NVARCHAR(50) NULL,
@@ -57,6 +59,15 @@ BEGIN
 
     IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'CurrentPackage')
         ALTER TABLE Users ADD CurrentPackage NVARCHAR(100) NULL DEFAULT N'Thành viên thường';
+
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'PackageExpiresAt')
+        ALTER TABLE Users ADD PackageExpiresAt DATETIME2 NULL;
+
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'HasReceivedStarterPushes')
+    BEGIN
+        ALTER TABLE Users ADD HasReceivedStarterPushes BIT NOT NULL DEFAULT 0;
+        EXEC('SET QUOTED_IDENTIFIER ON; UPDATE Users SET HasReceivedStarterPushes = 1 WHERE RemainingPushes > 0 OR Role LIKE ''%Seller%'' OR Role LIKE ''%Landlord%'' OR Role LIKE ''%Agent%'' OR Role LIKE ''%Broker%'';');
+    END
 
     IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Users') AND name = 'IsVerified')
         ALTER TABLE Users ADD IsVerified BIT NOT NULL DEFAULT 0;
@@ -147,6 +158,7 @@ BEGIN
         ViewCount INT NOT NULL DEFAULT 0,
         IsVip BIT NOT NULL DEFAULT 0,
         VipTier INT NOT NULL DEFAULT 0,
+        VipExpiresAt DATETIME2 NULL,
         IsVerified BIT NOT NULL DEFAULT 1,
         PriorityTime DATETIME2 NULL,
         AutoPushEnabled BIT NOT NULL DEFAULT 0,
@@ -198,6 +210,9 @@ BEGIN
 
     IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'VipTier')
         ALTER TABLE Listings ADD VipTier INT NOT NULL DEFAULT 0;
+
+    IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'VipExpiresAt')
+        ALTER TABLE Listings ADD VipExpiresAt DATETIME2 NULL;
 
     IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Listings') AND name = 'AutoPushEnabled')
         ALTER TABLE Listings ADD AutoPushEnabled BIT NOT NULL DEFAULT 0;
@@ -255,9 +270,9 @@ BEGIN
         CustomerName NVARCHAR(100) NOT NULL,
         CustomerPhone NVARCHAR(50) NOT NULL,
         CustomerEmail NVARCHAR(100) NULL,
-        Notes NVARCHAR(500) NULL,
+        Notes NVARCHAR(4000) NULL,
         Status NVARCHAR(50) NOT NULL DEFAULT 'NEW',
-        ResponseMessage NVARCHAR(500) NULL,
+        ResponseMessage NVARCHAR(4000) NULL,
         RespondedAt DATETIME2 NULL,
         CreatedAt DATETIME2 NOT NULL DEFAULT GETDATE(),
         CONSTRAINT FK_Leads_Listings FOREIGN KEY (ListingId) REFERENCES Listings(Id) ON DELETE NO ACTION,
@@ -267,7 +282,13 @@ END
 ELSE
 BEGIN
     IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Leads') AND name = 'ResponseMessage')
-        ALTER TABLE Leads ADD ResponseMessage NVARCHAR(500) NULL;
+        ALTER TABLE Leads ADD ResponseMessage NVARCHAR(4000) NULL;
+
+    IF EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Leads') AND name = 'Notes' AND max_length > 0 AND max_length < 8000)
+        ALTER TABLE Leads ALTER COLUMN Notes NVARCHAR(4000) NULL;
+
+    IF EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Leads') AND name = 'ResponseMessage' AND max_length > 0 AND max_length < 8000)
+        ALTER TABLE Leads ALTER COLUMN ResponseMessage NVARCHAR(4000) NULL;
 
     IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Leads') AND name = 'RespondedAt')
         ALTER TABLE Leads ADD RespondedAt DATETIME2 NULL;
@@ -320,9 +341,23 @@ GO
 -- 5. ĐỒNG BỘ MẬT KHẨU '123456' VÀ CÁC TÀI KHOẢN MẪU ĐẦY ĐỦ CÁC GÓI
 DECLARE @DefaultHash NVARCHAR(MAX) = '$2a$11$qNA0JOrSYqjFIXS/Z.kpjOSt./3QxrNL/BZHqEjK70cHOU/CDARY.';
 
-UPDATE Users SET PasswordHash = @DefaultHash;
--- Quy tắc: Tất cả tài khoản đã lập từ trước đều mặc định đã được xác minh KYC (Approved)
-UPDATE Users SET IsVerified = 1, KycStatus = 'Approved';
+-- Chỉ đồng bộ mật khẩu & trạng thái KYC mặc định cho các tài khoản demo mẫu (KHÔNG ghi đè tài khoản người dùng mới tự đăng ký)
+UPDATE Users
+SET PasswordHash = @DefaultHash
+WHERE Email IN (
+    'admin@batdongsan.vn', 'seller@batdongsan.vn', 'landlord@batdongsan.vn', 'agent@batdongsan.vn',
+    'owner10@batdongsan.vn', 'weekend@batdongsan.vn', 'quick3@batdongsan.vn', 'single@batdongsan.vn',
+    'buyer@batdongsan.vn', 'tenant@batdongsan.vn', 'nopush@batdongsan.vn',
+    'kyc_pending1@batdongsan.vn', 'kyc_pending2@batdongsan.vn', 'kyc_rejected@batdongsan.vn'
+);
+
+UPDATE Users
+SET IsVerified = 1, KycStatus = 'Approved'
+WHERE Email IN (
+    'admin@batdongsan.vn', 'seller@batdongsan.vn', 'landlord@batdongsan.vn', 'agent@batdongsan.vn',
+    'owner10@batdongsan.vn', 'weekend@batdongsan.vn', 'quick3@batdongsan.vn', 'single@batdongsan.vn',
+    'nopush@batdongsan.vn'
+);
 
 -- Tài khoản Quản trị & Hội viên tháng
 IF NOT EXISTS (SELECT 1 FROM Users WHERE Email = 'admin@batdongsan.vn')
@@ -523,7 +558,7 @@ BEGIN
 
     (N'Cho thuê Căn hộ 3PN Vinhomes Metropolis Liễu Giai full nội thất cao cấp',
      N'Cho thuê căn hộ cao cấp 3 phòng ngủ Vinhomes Metropolis 29 Liễu Giai. Nhà tầng cao view hồ Tây, đầy đủ nội thất sang trọng chỉ việc xách vali vào ở. Hỗ trợ khách nước ngoài hoặc gia đình thuê dài hạn.',
-     38000000, 115, 3, 2, N'29 Liễu Giai, Phường Ngọc Khánh', N'Hà Nội', N'Ba Đình', N'Đông Nam', 'Rent', 'Approved', @SellerId, GETDATE(), GETDATE(),
+     38000000, 115, 3, 2, N'29 Liễu Giai, Phường Ngọc Khánh', N'Hà Nội', N'Ba Đình', N'Đông Nam', 'Rent', 'Approved', @LandlordId, GETDATE(), GETDATE(),
      'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1200&q=80',
      165, 0, 1, NULL, 'a932cd33b5fd82976cdea465dd01346a5fca5c0f44b5ec3ed5f213d63e62ef07'),
 
@@ -549,7 +584,7 @@ BEGIN
 
     (N'Cho thuê Shophouse 4 tầng đường Bạch Đằng Hải Châu Đà Nẵng view sông Hàn',
      N'Chính chủ cho thuê dài hạn shophouse 4 tầng mặt tiền đường Bạch Đằng, Hải Châu 1. Diện tích 130m2 x 4 tầng sàn thông suốt, hệ thống PCCC đạt chuẩn, vị trí cực đẹp để đặt trụ sở công ty hoặc kinh doanh dịch vụ du lịch.',
-     55000000, 130, 4, 4, N'180 Bạch Đằng, Phường Hải Châu 1', N'Đà Nẵng', N'Hải Châu', N'Đông', 'Rent', 'Approved', @SellerId, GETDATE(), GETDATE(),
+     55000000, 130, 4, 4, N'180 Bạch Đằng, Phường Hải Châu 1', N'Đà Nẵng', N'Hải Châu', N'Đông', 'Rent', 'Approved', @LandlordId, GETDATE(), GETDATE(),
      'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1512918728675-ed5a9ecdebfd?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1200&q=80',
      130, 0, 1, NULL, '29f0126ca6bb6a167221a9c75450d5a55dd5c5f573b123b37d46a6d16ee98e2b'),
 
@@ -969,7 +1004,7 @@ BEGIN
             N'Cho thuê nhà xưởng tiêu chuẩn công nghiệp tại KCN Tân Bình. Diện tích mái che 800m2 cao 9m, sàn bê tông chịu lực 3 tấn/m2. Hệ thống PCCC tự động nghiệm thu, trạm biến áp 250kVA riêng biệt, xe container ra vào 24/24.',
             55000000, 800, 0, 2,
             N'Khu Công Nghiệp Tân Bình, Phường Tây Thạnh', N'Hồ Chí Minh', N'Tân Bình', N'Tây',
-            'Rent', 'Approved', @SellerId,
+            'Rent', 'Approved', @LandlordId,
             DATEADD(HOUR, -48, GETDATE()), GETDATE(),
             N'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1587293852726-70cdb56c2866?auto=format&fit=crop&w=1200&q=80,https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=1200&q=80',
             130, 0, 1, NULL,
@@ -1339,10 +1374,12 @@ END
 -- ====================================================================
 -- BẢNG LEADS: THÊM 12 LỊCH HẸN / YÊU CẦU TƯ VẤN THỰC TẾ
 -- ====================================================================
+DECLARE @TargetListingId INT, @TargetOwnerId INT;
+
 IF NOT EXISTS (SELECT 1 FROM Leads WHERE CustomerPhone = '0912345678' AND Notes = N'Tôi muốn hẹn xem nhà vào 9h sáng thứ 7 tuần này.')
 BEGIN
-    DECLARE @TargetListingId INT = (SELECT TOP 1 Id FROM Listings WHERE Title = N'Bán Nhà phố Mặt tiền Phố Huế Hoàn Kiếm vị trí kim cương kinh doanh đỉnh');
-    DECLARE @TargetOwnerId INT = (SELECT TOP 1 OwnerId FROM Listings WHERE Id = @TargetListingId);
+    SET @TargetListingId = (SELECT TOP 1 Id FROM Listings WHERE Title = N'Bán Nhà phố Mặt tiền Phố Huế Hoàn Kiếm vị trí kim cương kinh doanh đỉnh');
+    SET @TargetOwnerId = (SELECT TOP 1 OwnerId FROM Listings WHERE Id = @TargetListingId);
     IF @TargetListingId IS NOT NULL
     BEGIN
         INSERT INTO Leads (ListingId, OwnerId, CustomerName, CustomerPhone, CustomerEmail, Notes, Status, ResponseMessage, RespondedAt, CreatedAt)
@@ -1352,8 +1389,8 @@ END
 
 IF NOT EXISTS (SELECT 1 FROM Leads WHERE CustomerPhone = '0987654321' AND Notes = N'Nhà có sổ đỏ sẵn sàng công chứng luôn không bạn?')
 BEGIN
-    DECLARE @TargetListingId INT = (SELECT TOP 1 Id FROM Listings WHERE Title = N'Bán Nhà phố Mặt tiền Phố Huế Hoàn Kiếm vị trí kim cương kinh doanh đỉnh');
-    DECLARE @TargetOwnerId INT = (SELECT TOP 1 OwnerId FROM Listings WHERE Id = @TargetListingId);
+    SET @TargetListingId = (SELECT TOP 1 Id FROM Listings WHERE Title = N'Bán Nhà phố Mặt tiền Phố Huế Hoàn Kiếm vị trí kim cương kinh doanh đỉnh');
+    SET @TargetOwnerId = (SELECT TOP 1 OwnerId FROM Listings WHERE Id = @TargetListingId);
     IF @TargetListingId IS NOT NULL
     BEGIN
         INSERT INTO Leads (ListingId, OwnerId, CustomerName, CustomerPhone, CustomerEmail, Notes, Status, ResponseMessage, RespondedAt, CreatedAt)
@@ -1363,8 +1400,8 @@ END
 
 IF NOT EXISTS (SELECT 1 FROM Leads WHERE CustomerPhone = '0909123456' AND Notes = N'I would like to rent this apartment for 1 year starting next month.')
 BEGIN
-    DECLARE @TargetListingId INT = (SELECT TOP 1 Id FROM Listings WHERE Title = N'Cho thuê Căn hộ 2PN Landmark 4 Vinhomes Central Park view sông cực đẹp');
-    DECLARE @TargetOwnerId INT = (SELECT TOP 1 OwnerId FROM Listings WHERE Id = @TargetListingId);
+    SET @TargetListingId = (SELECT TOP 1 Id FROM Listings WHERE Title = N'Cho thuê Căn hộ 2PN Landmark 4 Vinhomes Central Park view sông cực đẹp');
+    SET @TargetOwnerId = (SELECT TOP 1 OwnerId FROM Listings WHERE Id = @TargetListingId);
     IF @TargetListingId IS NOT NULL
     BEGIN
         INSERT INTO Leads (ListingId, OwnerId, CustomerName, CustomerPhone, CustomerEmail, Notes, Status, ResponseMessage, RespondedAt, CreatedAt)
@@ -1374,8 +1411,8 @@ END
 
 IF NOT EXISTS (SELECT 1 FROM Leads WHERE CustomerPhone = '0934567890' AND Notes = N'Có thương lượng bớt phí quản lý được không chủ nhà?')
 BEGIN
-    DECLARE @TargetListingId INT = (SELECT TOP 1 Id FROM Listings WHERE Title = N'Cho thuê Căn hộ 2PN Landmark 4 Vinhomes Central Park view sông cực đẹp');
-    DECLARE @TargetOwnerId INT = (SELECT TOP 1 OwnerId FROM Listings WHERE Id = @TargetListingId);
+    SET @TargetListingId = (SELECT TOP 1 Id FROM Listings WHERE Title = N'Cho thuê Căn hộ 2PN Landmark 4 Vinhomes Central Park view sông cực đẹp');
+    SET @TargetOwnerId = (SELECT TOP 1 OwnerId FROM Listings WHERE Id = @TargetListingId);
     IF @TargetListingId IS NOT NULL
     BEGIN
         INSERT INTO Leads (ListingId, OwnerId, CustomerName, CustomerPhone, CustomerEmail, Notes, Status, ResponseMessage, RespondedAt, CreatedAt)
@@ -1385,8 +1422,8 @@ END
 
 IF NOT EXISTS (SELECT 1 FROM Leads WHERE CustomerPhone = '0977889900' AND Notes = N'Tôi muốn đặt cọc giữ chỗ căn này.')
 BEGIN
-    DECLARE @TargetListingId INT = (SELECT TOP 1 Id FROM Listings WHERE Title = N'Bán Căn hộ The Filmore Da Nang 2PN view trực diện Cầu Rồng sông Hàn');
-    DECLARE @TargetOwnerId INT = (SELECT TOP 1 OwnerId FROM Listings WHERE Id = @TargetListingId);
+    SET @TargetListingId = (SELECT TOP 1 Id FROM Listings WHERE Title = N'Bán Căn hộ The Filmore Da Nang 2PN view trực diện Cầu Rồng sông Hàn');
+    SET @TargetOwnerId = (SELECT TOP 1 OwnerId FROM Listings WHERE Id = @TargetListingId);
     IF @TargetListingId IS NOT NULL
     BEGIN
         INSERT INTO Leads (ListingId, OwnerId, CustomerName, CustomerPhone, CustomerEmail, Notes, Status, ResponseMessage, RespondedAt, CreatedAt)
@@ -1396,8 +1433,8 @@ END
 
 IF NOT EXISTS (SELECT 1 FROM Leads WHERE CustomerPhone = '0966554433' AND Notes = N'Tôi cần thuê gấp trong tuần này để kịp chuyển công tác.')
 BEGIN
-    DECLARE @TargetListingId INT = (SELECT TOP 1 Id FROM Listings WHERE Title = N'Cho thuê Căn hộ The Filmore Da Nang 2PN full nội thất cao cấp view sông Hàn');
-    DECLARE @TargetOwnerId INT = (SELECT TOP 1 OwnerId FROM Listings WHERE Id = @TargetListingId);
+    SET @TargetListingId = (SELECT TOP 1 Id FROM Listings WHERE Title = N'Cho thuê Căn hộ The Filmore Da Nang 2PN full nội thất cao cấp view sông Hàn');
+    SET @TargetOwnerId = (SELECT TOP 1 OwnerId FROM Listings WHERE Id = @TargetListingId);
     IF @TargetListingId IS NOT NULL
     BEGIN
         INSERT INTO Leads (ListingId, OwnerId, CustomerName, CustomerPhone, CustomerEmail, Notes, Status, ResponseMessage, RespondedAt, CreatedAt)
@@ -1407,8 +1444,8 @@ END
 
 IF NOT EXISTS (SELECT 1 FROM Leads WHERE CustomerPhone = '0915678901' AND Notes = N'Căn này có vay được ngân hàng Techcombank gói 70% không?')
 BEGIN
-    DECLARE @TargetListingId INT = (SELECT TOP 1 Id FROM Listings WHERE Title = N'Bán Căn hộ 3PN góc toà S1 Vinhomes Smart City Tây Mỗ ban công Đông Nam');
-    DECLARE @TargetOwnerId INT = (SELECT TOP 1 OwnerId FROM Listings WHERE Id = @TargetListingId);
+    SET @TargetListingId = (SELECT TOP 1 Id FROM Listings WHERE Title = N'Bán Căn hộ 3PN góc toà S1 Vinhomes Smart City Tây Mỗ ban công Đông Nam');
+    SET @TargetOwnerId = (SELECT TOP 1 OwnerId FROM Listings WHERE Id = @TargetListingId);
     IF @TargetListingId IS NOT NULL
     BEGIN
         INSERT INTO Leads (ListingId, OwnerId, CustomerName, CustomerPhone, CustomerEmail, Notes, Status, ResponseMessage, RespondedAt, CreatedAt)
@@ -1418,8 +1455,8 @@ END
 
 IF NOT EXISTS (SELECT 1 FROM Leads WHERE CustomerPhone = '0989012345' AND Notes = N'Đường trước đất ô tô 7 chỗ có vào được tận nơi không?')
 BEGIN
-    DECLARE @TargetListingId INT = (SELECT TOP 1 Id FROM Listings WHERE Title = N'Bán Đất nền phân lô KĐT Nam An Khánh Hoài Đức sổ đỏ trao tay');
-    DECLARE @TargetOwnerId INT = (SELECT TOP 1 OwnerId FROM Listings WHERE Id = @TargetListingId);
+    SET @TargetListingId = (SELECT TOP 1 Id FROM Listings WHERE Title = N'Bán Đất nền phân lô KĐT Nam An Khánh Hoài Đức sổ đỏ trao tay');
+    SET @TargetOwnerId = (SELECT TOP 1 OwnerId FROM Listings WHERE Id = @TargetListingId);
     IF @TargetListingId IS NOT NULL
     BEGIN
         INSERT INTO Leads (ListingId, OwnerId, CustomerName, CustomerPhone, CustomerEmail, Notes, Status, ResponseMessage, RespondedAt, CreatedAt)
@@ -1429,8 +1466,8 @@ END
 
 IF NOT EXISTS (SELECT 1 FROM Leads WHERE CustomerPhone = '0903456789' AND Notes = N'Cần thuê mặt bằng mở chuỗi cafe trà sữa cao cấp.')
 BEGIN
-    DECLARE @TargetListingId INT = (SELECT TOP 1 Id FROM Listings WHERE Title = N'Cho thuê Shophouse chân đế Times City Park Hill Minh Khai kinh doanh sầm uất');
-    DECLARE @TargetOwnerId INT = (SELECT TOP 1 OwnerId FROM Listings WHERE Id = @TargetListingId);
+    SET @TargetListingId = (SELECT TOP 1 Id FROM Listings WHERE Title = N'Cho thuê Shophouse chân đế Times City Park Hill Minh Khai kinh doanh sầm uất');
+    SET @TargetOwnerId = (SELECT TOP 1 OwnerId FROM Listings WHERE Id = @TargetListingId);
     IF @TargetListingId IS NOT NULL
     BEGIN
         INSERT INTO Leads (ListingId, OwnerId, CustomerName, CustomerPhone, CustomerEmail, Notes, Status, ResponseMessage, RespondedAt, CreatedAt)
@@ -1440,8 +1477,8 @@ END
 
 IF NOT EXISTS (SELECT 1 FROM Leads WHERE CustomerPhone = '0923456789' AND Notes = N'Căn hộ còn thương lượng không bạn ơi?')
 BEGIN
-    DECLARE @TargetListingId INT = (SELECT TOP 1 Id FROM Listings WHERE Title = N'Bán Căn hộ 2PN Masteri Thảo Điền tháp T3 view xa lộ Hà Nội thoáng đãng');
-    DECLARE @TargetOwnerId INT = (SELECT TOP 1 OwnerId FROM Listings WHERE Id = @TargetListingId);
+    SET @TargetListingId = (SELECT TOP 1 Id FROM Listings WHERE Title = N'Bán Căn hộ 2PN Masteri Thảo Điền tháp T3 view xa lộ Hà Nội thoáng đãng');
+    SET @TargetOwnerId = (SELECT TOP 1 OwnerId FROM Listings WHERE Id = @TargetListingId);
     IF @TargetListingId IS NOT NULL
     BEGIN
         INSERT INTO Leads (ListingId, OwnerId, CustomerName, CustomerPhone, CustomerEmail, Notes, Status, ResponseMessage, RespondedAt, CreatedAt)
@@ -1451,8 +1488,8 @@ END
 
 IF NOT EXISTS (SELECT 1 FROM Leads WHERE CustomerPhone = '0938112233' AND Notes = N'Xưởng có hệ thống chữa cháy sprinkler tự động không?')
 BEGIN
-    DECLARE @TargetListingId INT = (SELECT TOP 1 Id FROM Listings WHERE Title = N'Cho thuê Kho xưởng 800m2 KCN Tân Bình tiêu chuẩn PCCC tự động đường cont');
-    DECLARE @TargetOwnerId INT = (SELECT TOP 1 OwnerId FROM Listings WHERE Id = @TargetListingId);
+    SET @TargetListingId = (SELECT TOP 1 Id FROM Listings WHERE Title = N'Cho thuê Kho xưởng 800m2 KCN Tân Bình tiêu chuẩn PCCC tự động đường cont');
+    SET @TargetOwnerId = (SELECT TOP 1 OwnerId FROM Listings WHERE Id = @TargetListingId);
     IF @TargetListingId IS NOT NULL
     BEGIN
         INSERT INTO Leads (ListingId, OwnerId, CustomerName, CustomerPhone, CustomerEmail, Notes, Status, ResponseMessage, RespondedAt, CreatedAt)
@@ -1462,8 +1499,8 @@ END
 
 IF NOT EXISTS (SELECT 1 FROM Leads WHERE CustomerPhone = '0908889999' AND Notes = N'Tôi muốn đặt lịch xem thực tế biệt thự cùng gia đình.')
 BEGIN
-    DECLARE @TargetListingId INT = (SELECT TOP 1 Id FROM Listings WHERE Title = N'Bán Biệt thự Lâu đài Chateau Phú Mỹ Hưng Quận 7 view sông đẳng cấp thượng lưu');
-    DECLARE @TargetOwnerId INT = (SELECT TOP 1 OwnerId FROM Listings WHERE Id = @TargetListingId);
+    SET @TargetListingId = (SELECT TOP 1 Id FROM Listings WHERE Title = N'Bán Biệt thự Lâu đài Chateau Phú Mỹ Hưng Quận 7 view sông đẳng cấp thượng lưu');
+    SET @TargetOwnerId = (SELECT TOP 1 OwnerId FROM Listings WHERE Id = @TargetListingId);
     IF @TargetListingId IS NOT NULL
     BEGIN
         INSERT INTO Leads (ListingId, OwnerId, CustomerName, CustomerPhone, CustomerEmail, Notes, Status, ResponseMessage, RespondedAt, CreatedAt)
@@ -1474,9 +1511,11 @@ END
 -- ====================================================================
 -- BẢNG REPORTS: THÊM 8 BÁO CÁO VI PHẠM (ĐỦ CÁC TRƯỜNG HỢP TEST)
 -- ====================================================================
+DECLARE @RepListingId INT;
+
 IF NOT EXISTS (SELECT 1 FROM Reports WHERE Details = N'Giá đăng trên web 15 tỷ nhưng liên hệ thì báo giá thật 38 tỷ, cố tình để giá thấp để kéo khách gọi.')
 BEGIN
-    DECLARE @RepListingId INT = (SELECT TOP 1 Id FROM Listings WHERE Title = N'Bán Biệt thự Thảo Điền Quận 2 ven sông giá rẻ bất ngờ');
+    SET @RepListingId = (SELECT TOP 1 Id FROM Listings WHERE Title = N'Bán Biệt thự Thảo Điền Quận 2 ven sông giá rẻ bất ngờ');
     IF @RepListingId IS NOT NULL
     BEGIN
         INSERT INTO Reports (ListingId, Reason, Details, ReporterName, ReporterPhone, Status, CreatedAt)
@@ -1486,7 +1525,7 @@ END
 
 IF NOT EXISTS (SELECT 1 FROM Reports WHERE Details = N'Tôi đã đến tận nơi xem và hàng xóm bảo nhà đã bán cách đây 2 tháng, chủ mới đã ở.')
 BEGIN
-    DECLARE @RepListingId INT = (SELECT TOP 1 Id FROM Listings WHERE Title = N'Bán Biệt thự Thảo Điền Quận 2 ven sông giá rẻ bất ngờ');
+    SET @RepListingId = (SELECT TOP 1 Id FROM Listings WHERE Title = N'Bán Biệt thự Thảo Điền Quận 2 ven sông giá rẻ bất ngờ');
     IF @RepListingId IS NOT NULL
     BEGIN
         INSERT INTO Reports (ListingId, Reason, Details, ReporterName, ReporterPhone, Status, CreatedAt)
@@ -1496,7 +1535,7 @@ END
 
 IF NOT EXISTS (SELECT 1 FROM Reports WHERE Details = N'Toàn bộ hình ảnh là lấy từ dự án resort bên Thái Lan, không phải ảnh thực tế căn nhà.')
 BEGIN
-    DECLARE @RepListingId INT = (SELECT TOP 1 Id FROM Listings WHERE Title = N'Bán Biệt thự Thảo Điền Quận 2 ven sông giá rẻ bất ngờ');
+    SET @RepListingId = (SELECT TOP 1 Id FROM Listings WHERE Title = N'Bán Biệt thự Thảo Điền Quận 2 ven sông giá rẻ bất ngờ');
     IF @RepListingId IS NOT NULL
     BEGIN
         INSERT INTO Reports (ListingId, Reason, Details, ReporterName, ReporterPhone, Status, CreatedAt)
@@ -1506,7 +1545,7 @@ END
 
 IF NOT EXISTS (SELECT 1 FROM Reports WHERE Details = N'Địa chỉ ghi chung cư nhưng thực tế là nhà tập thể cũ nát xây cơi nới không an toàn.')
 BEGIN
-    DECLARE @RepListingId INT = (SELECT TOP 1 Id FROM Listings WHERE Title = N'Bán Căn hộ chung cư giá rẻ Cầu Giấy cắt lỗ sâu');
+    SET @RepListingId = (SELECT TOP 1 Id FROM Listings WHERE Title = N'Bán Căn hộ chung cư giá rẻ Cầu Giấy cắt lỗ sâu');
     IF @RepListingId IS NOT NULL
     BEGIN
         INSERT INTO Reports (ListingId, Reason, Details, ReporterName, ReporterPhone, Status, CreatedAt)
@@ -1516,7 +1555,7 @@ END
 
 IF NOT EXISTS (SELECT 1 FROM Reports WHERE Details = N'Dự án ma chưa có quy hoạch 1/500 nhưng đã rao bán nhận tiền cọc khách hàng.')
 BEGIN
-    DECLARE @RepListingId INT = (SELECT TOP 1 Id FROM Listings WHERE Title = N'Bán Đất dự án phân lô Dĩ An cam kết lợi nhuận 50%');
+    SET @RepListingId = (SELECT TOP 1 Id FROM Listings WHERE Title = N'Bán Đất dự án phân lô Dĩ An cam kết lợi nhuận 50%');
     IF @RepListingId IS NOT NULL
     BEGIN
         INSERT INTO Reports (ListingId, Reason, Details, ReporterName, ReporterPhone, Status, CreatedAt)
@@ -1526,7 +1565,7 @@ END
 
 IF NOT EXISTS (SELECT 1 FROM Reports WHERE Details = N'Nghi ngờ môi giới đăng trùng nhưng kiểm tra có hợp đồng ủy quyền phân phối hợp lệ.')
 BEGIN
-    DECLARE @RepListingId INT = (SELECT TOP 1 Id FROM Listings WHERE Title = N'Bán Căn hộ 3PN góc toà S1 Vinhomes Smart City Tây Mỗ ban công Đông Nam');
+    SET @RepListingId = (SELECT TOP 1 Id FROM Listings WHERE Title = N'Bán Căn hộ 3PN góc toà S1 Vinhomes Smart City Tây Mỗ ban công Đông Nam');
     IF @RepListingId IS NOT NULL
     BEGIN
         INSERT INTO Reports (ListingId, Reason, Details, ReporterName, ReporterPhone, Status, CreatedAt)
@@ -1536,7 +1575,7 @@ END
 
 IF NOT EXISTS (SELECT 1 FROM Reports WHERE Details = N'Gọi 5 cuộc vào các khung giờ khác nhau đều báo thuê bao không liên lạc được.')
 BEGIN
-    DECLARE @RepListingId INT = (SELECT TOP 1 Id FROM Listings WHERE Title = N'Cho thuê Căn hộ view biển Sơn Trà giá cực mềm');
+    SET @RepListingId = (SELECT TOP 1 Id FROM Listings WHERE Title = N'Cho thuê Căn hộ view biển Sơn Trà giá cực mềm');
     IF @RepListingId IS NOT NULL
     BEGIN
         INSERT INTO Reports (ListingId, Reason, Details, ReporterName, ReporterPhone, Status, CreatedAt)
@@ -1546,7 +1585,7 @@ END
 
 IF NOT EXISTS (SELECT 1 FROM Reports WHERE Details = N'Ghi diện tích 130m2 nhưng trong trích lục chỉ có 110m2 đất ở, còn lại là đất lưu không.')
 BEGIN
-    DECLARE @RepListingId INT = (SELECT TOP 1 Id FROM Listings WHERE Title = N'Bán Đất nền phân lô KĐT Nam An Khánh Hoài Đức sổ đỏ trao tay');
+    SET @RepListingId = (SELECT TOP 1 Id FROM Listings WHERE Title = N'Bán Đất nền phân lô KĐT Nam An Khánh Hoài Đức sổ đỏ trao tay');
     IF @RepListingId IS NOT NULL
     BEGIN
         INSERT INTO Reports (ListingId, Reason, Details, ReporterName, ReporterPhone, Status, CreatedAt)

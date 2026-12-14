@@ -105,10 +105,41 @@ public class ListingsController : ControllerBase
         return false;
     }
 
-    // 1.1 Thống kê xu hướng thị trường & Phân loại loại hình BĐS (Market Analytics & Trend Dashboard)
+    // 1.1 Thống kê xu hướng thị trường & Phân loại loại hình BĐS (Chỉ dành cho Admin hoặc Hội viên Cao cấp còn hiệu lực)
     [HttpGet("market-trends")]
+    [Authorize]
     public async Task<IActionResult> GetMarketTrends()
     {
+        var userId = GetCurrentUserId();
+        if (!userId.HasValue) return Unauthorized();
+
+        bool isAdmin = IsAdminClaim();
+        if (!isAdmin)
+        {
+            var caller = await _context.Users
+                .AsNoTracking()
+                .Where(u => u.Id == userId.Value)
+                .Select(u => new { u.Id, u.IsActive, u.Role, u.CurrentPackage, u.PackageExpiresAt })
+                .FirstOrDefaultAsync();
+            if (caller == null) return Unauthorized();
+            if (!caller.IsActive) return StatusCode(403, new { message = "Tài khoản của bạn đã bị tạm khóa." });
+
+            isAdmin = caller.Role.HasFlag(Role.Admin);
+            var activePkg = (caller.PackageExpiresAt.HasValue && caller.PackageExpiresAt.Value <= DateTime.UtcNow)
+                ? "Thành viên thường"
+                : caller.CurrentPackage;
+
+            if (!isAdmin && !SupportsMarketTrendsPackage(activePkg))
+            {
+                return StatusCode(403, new
+                {
+                    code = "MARKET_TRENDS_PACKAGE_REQUIRED",
+                    currentPackage = activePkg ?? "Thành viên thường",
+                    requiredPackage = "Hội viên Cao cấp",
+                    message = "Báo cáo xu hướng & thị phần thị trường BĐS chỉ dành cho gói Hội viên Cao cấp còn hiệu lực. Vui lòng nâng cấp để mở khóa!"
+                });
+            }
+        }
         var allListings = await _context.Listings
             .AsNoTracking()
             .Select(l => new
@@ -273,10 +304,15 @@ public class ListingsController : ControllerBase
         if (bathrooms.HasValue && bathrooms.Value > 0)
             query = query.Where(l => (l.Bathrooms ?? 0) >= bathrooms.Value);
 
-        if (!string.IsNullOrWhiteSpace(direction))
-            query = query.Where(l => l.Direction == direction);
-
         var results = await ProjectLightweight(query).ToListAsync();
+
+        // Lọc hướng nhà chuẩn hóa (khớp cả "Đông Nam", "Đông - Nam", khoảng trắng thừa)
+        if (!string.IsNullOrWhiteSpace(direction))
+        {
+            var dirNorm = NormalizeSearchTerm(direction);
+            if (!string.IsNullOrEmpty(dirNorm))
+                results = results.Where(l => NormalizeSearchTerm(l.Direction) == dirNorm).ToList();
+        }
 
         // Lọc văn bản chuẩn hóa tiếng Việt (hỗ trợ cả có dấu, không dấu, City/District/Address/Title/Description & bí danh TP.HCM)
         if (!string.IsNullOrWhiteSpace(keyword))
@@ -297,7 +333,22 @@ public class ListingsController : ControllerBase
         {
             var catNorm = NormalizeSearchTerm(category);
             if (!string.IsNullOrEmpty(catNorm))
-                results = results.Where(l => NormalizeSearchTerm($"{l.Title} {l.Description}").Contains(catNorm)).ToList();
+            {
+                var catSynonyms = catNorm switch
+                {
+                    "can ho" => new[] { "can ho", "chung cu", "penthouse", "duplex", "officetel" },
+                    "shophouse" => new[] { "shophouse", "mat bang", "kiot", "cua hang" },
+                    "studio" => new[] { "studio", "duplex", "officetel" },
+                    "biet thu" => new[] { "biet thu", "villa", "dinh thu" },
+                    "dat" => new[] { "dat", "tho cu", "lo dat" },
+                    _ => new[] { catNorm }
+                };
+                results = results.Where(l =>
+                {
+                    var text = NormalizeSearchTerm($"{l.Title} {l.Description}");
+                    return catSynonyms.Any(syn => text.Contains(syn));
+                }).ToList();
+            }
         }
 
         if (!string.IsNullOrWhiteSpace(legal))
@@ -972,6 +1023,20 @@ public class ListingsController : ControllerBase
             return StatusCode(403, new { message = "Tài khoản của bạn đã bị tạm khóa nên không thể thực hiện đẩy tin." });
         }
 
+        bool isAdmin = IsAdminClaim() || user.Role.HasFlag(Role.Admin);
+        NormalizeExpiredPackage(user, nowUtc);
+        if (!isAdmin && !SupportsBulkPushPackage(user.CurrentPackage))
+        {
+            await dbTx.RollbackAsync();
+            return StatusCode(403, new
+            {
+                code = "BULK_PUSH_PACKAGE_REQUIRED",
+                currentPackage = user.CurrentPackage ?? "Thành viên thường",
+                requiredPackage = "Hội viên Cơ bản",
+                message = "Tính năng Đẩy đồng loạt toàn bộ tin đăng chỉ áp dụng từ gói Hội viên Cơ bản trở lên còn hiệu lực. Bạn vẫn có thể đẩy lẻ từng tin hoặc nâng cấp Gói Hội viên!"
+            });
+        }
+
         // Lọc toàn bộ tin hợp lệ của chính user: Approved, không bị từ chối/đóng, đã qua giờ hẹn và chưa hết hạn
         var eligibleListings = await _context.Listings
             .Where(l => l.OwnerId == userId.Value
@@ -993,7 +1058,6 @@ public class ListingsController : ControllerBase
             });
         }
 
-        bool isAdmin = IsAdminClaim() || user.Role.HasFlag(Role.Admin);
         const long retailPushFee = 15000;
         int currentPushes = Math.Max(0, user.RemainingPushes);
         long totalBalance = user.WalletBalance + user.PromoBalance;
@@ -1374,9 +1438,22 @@ public class ListingsController : ControllerBase
         if (validSlots.Count == 0)
             return BadRequest(new { message = "Vui lòng chọn ít nhất 1 khung giờ đẩy hợp lệ (định dạng HH:mm, VD: 08:30, 19:30)." });
 
+        int maxSlotsAllowed = GetMaxAutoPushPerDay(user.CurrentPackage, isAdmin);
+        int requestedPerDay = req.PerDay > 0 ? req.PerDay : validSlots.Count;
+        if (!isAdmin && (validSlots.Count > maxSlotsAllowed || requestedPerDay > maxSlotsAllowed))
+        {
+            return StatusCode(403, new
+            {
+                code = "AUTO_PUSH_LIMIT_EXCEEDED",
+                currentPackage = user.CurrentPackage ?? "Thành viên thường",
+                maxPerDay = maxSlotsAllowed,
+                message = $"Gói {user.CurrentPackage} hỗ trợ tối đa {maxSlotsAllowed} khung giờ đẩy tự động/ngày. Nâng cấp lên Hội viên Cao cấp để mở khóa tối đa 4 khung giờ vàng/ngày!"
+            });
+        }
+
         listing.AutoPushEnabled = true;
-        listing.AutoPushTimes = string.Join(",", validSlots);
-        listing.AutoPushPerDay = Math.Clamp(req.PerDay > 0 ? req.PerDay : validSlots.Count, 1, 6);
+        listing.AutoPushTimes = string.Join(",", validSlots.Take(maxSlotsAllowed));
+        listing.AutoPushPerDay = Math.Clamp(requestedPerDay, 1, maxSlotsAllowed);
         listing.AutoPushUseWallet = req.UseWallet;
         listing.UpdatedAt = DateTime.UtcNow;
 
@@ -1387,7 +1464,8 @@ public class ListingsController : ControllerBase
             autoPushEnabled = listing.AutoPushEnabled,
             autoPushTimes = listing.AutoPushTimes,
             autoPushPerDay = listing.AutoPushPerDay,
-            autoPushUseWallet = listing.AutoPushUseWallet
+            autoPushUseWallet = listing.AutoPushUseWallet,
+            maxPerDay = maxSlotsAllowed
         });
     }
 
@@ -1733,6 +1811,21 @@ public class ListingsController : ControllerBase
         DateTime? scheduledAtUtc = null;
         if (request.ScheduledAt.HasValue)
         {
+            var nowCheckPkg = DateTime.UtcNow;
+            var activeCreatePkg = (user.PackageExpiresAt.HasValue && user.PackageExpiresAt.Value <= nowCheckPkg)
+                ? "Thành viên thường"
+                : user.CurrentPackage;
+            if (!SupportsSchedulePackage(activeCreatePkg))
+            {
+                return StatusCode(403, new
+                {
+                    code = "SCHEDULE_PACKAGE_REQUIRED",
+                    currentPackage = activeCreatePkg ?? "Thành viên thường",
+                    requiredPackage = "Hội viên Cơ bản",
+                    message = "Tính năng Hẹn giờ công khai tin chỉ áp dụng cho tài khoản có Gói Hội viên (Cơ bản, Tiêu chuẩn hoặc Cao cấp) còn hiệu lực. Thành viên thường vui lòng chọn 'Đăng ngay sau khi Quản trị viên duyệt' hoặc nâng cấp Gói Hội viên!"
+                });
+            }
+
             var schedUtc = request.ScheduledAt.Value.Kind == DateTimeKind.Utc
                 ? request.ScheduledAt.Value
                 : request.ScheduledAt.Value.ToUniversalTime();
@@ -2001,6 +2094,22 @@ public class ListingsController : ControllerBase
                     return BadRequest(new { message = "Thời gian hẹn giờ đăng tin phải từ thời điểm hiện tại trở đi." });
 
                 scheduleChanged = !hadFutureSchedule || Math.Abs((oldScheduledAt!.Value - newSchedUtc).TotalSeconds) >= 60;
+                if (scheduleChanged)
+                {
+                    var activeUpdatePkg = (user.PackageExpiresAt.HasValue && user.PackageExpiresAt.Value <= nowUtc)
+                        ? "Thành viên thường"
+                        : user.CurrentPackage;
+                    if (!user.Role.HasFlag(Role.Admin) && !SupportsSchedulePackage(activeUpdatePkg))
+                    {
+                        return StatusCode(403, new
+                        {
+                            code = "SCHEDULE_PACKAGE_REQUIRED",
+                            currentPackage = activeUpdatePkg ?? "Thành viên thường",
+                            requiredPackage = "Hội viên Cơ bản",
+                            message = "Tính năng Hẹn giờ công khai tin chỉ áp dụng cho tài khoản có Gói Hội viên (Cơ bản, Tiêu chuẩn hoặc Cao cấp) còn hiệu lực. Vui lòng để trống ô hẹn giờ để đăng ngay hoặc nâng cấp Gói Hội viên!"
+                        });
+                    }
+                }
                 scheduledAtUtc = newSchedUtc;
             }
         }
@@ -2422,12 +2531,20 @@ public class ListingsController : ControllerBase
         }
     }
 
-    private static bool SupportsAutoPushPackage(string? currentPackage)
+    private static int GetPackageRank(string? currentPackage)
     {
-        if (string.IsNullOrWhiteSpace(currentPackage)) return false;
-        return currentPackage.Contains("Tiêu chuẩn", StringComparison.OrdinalIgnoreCase)
-            || currentPackage.Contains("Cao cấp", StringComparison.OrdinalIgnoreCase);
+        if (string.IsNullOrWhiteSpace(currentPackage)) return 0;
+        if (currentPackage.Contains("Cao cấp", StringComparison.OrdinalIgnoreCase)) return 3;
+        if (currentPackage.Contains("Tiêu chuẩn", StringComparison.OrdinalIgnoreCase)) return 2;
+        if (currentPackage.Contains("Cơ bản", StringComparison.OrdinalIgnoreCase)) return 1;
+        return 0;
     }
+
+    private static bool SupportsSchedulePackage(string? currentPackage) => GetPackageRank(currentPackage) >= 1;
+    private static bool SupportsBulkPushPackage(string? currentPackage) => GetPackageRank(currentPackage) >= 1;
+    private static bool SupportsAutoPushPackage(string? currentPackage) => GetPackageRank(currentPackage) >= 2;
+    private static int GetMaxAutoPushPerDay(string? currentPackage, bool isAdmin) => (isAdmin || GetPackageRank(currentPackage) >= 3) ? 4 : 2;
+    private static bool SupportsMarketTrendsPackage(string? currentPackage) => GetPackageRank(currentPackage) >= 3;
 
     private static async Task<bool> HasValidImageSignatureAsync(IFormFile file, string ext)
     {

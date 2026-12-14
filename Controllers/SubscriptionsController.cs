@@ -81,9 +81,9 @@ public class SubscriptionsController : ControllerBase
                 Features = new[]
                 {
                     "15 lượt đẩy tin (dùng đẩy lẻ, đẩy đồng loạt hoặc quy đổi nâng Tin Nổi bật / VIP)",
-                    "Đẩy đồng loạt toàn bộ tin đang hiển thị (push-all)",
-                    "Hẹn giờ công khai tin & Quản lý khách quan tâm (CRM 6 bước)",
-                    "Thống kê lượt xem & Xuất Hóa đơn VAT 10% khổ A4"
+                    "Mở khóa Đẩy đồng loạt toàn bộ tin đang hiển thị (push-all)",
+                    "Mở khóa Hẹn giờ công khai tin & Quản lý khách quan tâm (CRM 6 bước)",
+                    "Xuất Hóa đơn VAT 10% khổ A4"
                 },
                 IsHot = false
             },
@@ -101,10 +101,9 @@ public class SubscriptionsController : ControllerBase
                 Features = new[]
                 {
                     "30 lượt đẩy tin (dùng đẩy lẻ, đẩy đồng loạt hoặc quy đổi nâng Tin Nổi bật / VIP)",
-                    "Mở khóa Đẩy tin tự động theo khung giờ vàng (Auto-Push)",
-                    "Đẩy đồng loạt toàn bộ tin đang hiển thị (push-all)",
-                    "Hẹn giờ công khai tin & CRM 6 bước theo dõi khách hàng",
-                    "Thống kê hiệu suất lượt xem & Xuất Hóa đơn VAT 10% A4"
+                    "Mở khóa Đẩy tin tự động theo giờ vàng (tối đa 2 khung giờ/ngày)",
+                    "Mở khóa Đẩy đồng loạt (push-all) & Hẹn giờ công khai tin",
+                    "Báo cáo hiệu suất lượt xem, CRM 6 bước & Xuất Hóa đơn VAT 10% A4"
                 },
                 IsHot = true
             },
@@ -122,10 +121,9 @@ public class SubscriptionsController : ControllerBase
                 Features = new[]
                 {
                     "50 lượt đẩy tin (dùng đẩy lẻ, đẩy đồng loạt hoặc quy đổi nâng Tin Nổi bật / VIP)",
-                    "Mở khóa Đẩy tin tự động đa khung giờ vàng (Auto-Push)",
-                    "Đẩy đồng loạt toàn bộ tin đang hiển thị (push-all)",
-                    "Hẹn giờ đăng tin, CRM 6 bước & Báo cáo xu hướng thị trường BĐS",
-                    "Thống kê hiệu suất chuyên sâu & Xuất Hóa đơn VAT 10% A4"
+                    "Mở khóa Đẩy tin tự động đa khung giờ vàng (tối đa 4 khung giờ/ngày)",
+                    "Mở khóa Báo cáo xu hướng & thị phần thị trường BĐS (Market Analytics)",
+                    "Đẩy đồng loạt (push-all), Hẹn giờ công khai tin, CRM 6 bước & Hóa đơn VAT 10% A4"
                 },
                 IsHot = false
             }
@@ -134,7 +132,7 @@ public class SubscriptionsController : ControllerBase
         return Ok(packages);
     }
 
-    // 2. Lấy trạng thái gói, số dư ví và số lượt đẩy tin của user hiện tại
+    // 2. Lấy trạng thái gói, số dư ví và số lượt đẩy tin của user hiện tại (Projection gọn nhẹ)
     [HttpGet("my-status")]
     [Authorize]
     public async Task<IActionResult> GetMyStatus()
@@ -142,22 +140,50 @@ public class SubscriptionsController : ControllerBase
         var userId = GetCurrentUserId();
         if (!userId.HasValue) return Unauthorized();
 
-        var user = await _context.Users.FindAsync(userId.Value);
+        var user = await _context.Users
+            .AsNoTracking()
+            .Where(u => u.Id == userId.Value)
+            .Select(u => new
+            {
+                u.Id,
+                u.FullName,
+                u.Email,
+                u.Role,
+                u.CurrentPackage,
+                u.PackageExpiresAt,
+                u.RemainingPushes,
+                u.WalletBalance,
+                u.PromoBalance
+            })
+            .FirstOrDefaultAsync();
         if (user == null) return NotFound();
 
-        if (NormalizeExpiredPackage(user, DateTime.UtcNow))
+        var currentPkg = user.CurrentPackage;
+        var pkgExp = user.PackageExpiresAt;
+        if (pkgExp.HasValue && pkgExp.Value <= DateTime.UtcNow)
         {
-            await _context.SaveChangesAsync();
+            currentPkg = "Thành viên thường";
+            pkgExp = null;
+            await _context.Users
+                .Where(u => u.Id == userId.Value)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(u => u.CurrentPackage, "Thành viên thường")
+                    .SetProperty(u => u.PackageExpiresAt, (DateTime?)null));
         }
+
+        bool canBuy = user.Role.HasFlag(Role.Seller)
+            || user.Role.HasFlag(Role.Landlord)
+            || user.Role.HasFlag(Role.Agent)
+            || user.Role.HasFlag(Role.Broker);
 
         return Ok(new
         {
             user.FullName,
             user.Email,
             Role = user.Role.ToString(),
-            CanBuyPackages = CanUserBuyPackages(user),
-            user.CurrentPackage,
-            user.PackageExpiresAt,
+            CanBuyPackages = canBuy,
+            CurrentPackage = currentPkg,
+            PackageExpiresAt = pkgExp,
             user.RemainingPushes,
             user.WalletBalance,
             user.PromoBalance,
@@ -250,10 +276,18 @@ public class SubscriptionsController : ControllerBase
         var userId = GetCurrentUserId();
         if (!userId.HasValue) return Unauthorized();
 
-        var user = await _context.Users.FindAsync(userId.Value);
+        var user = await _context.Users
+            .AsNoTracking()
+            .Where(u => u.Id == userId.Value)
+            .Select(u => new { u.Id, u.Email, u.Role })
+            .FirstOrDefaultAsync();
         if (user == null) return NotFound();
 
-        if (!CanUserBuyPackages(user))
+        bool canBuy = user.Role.HasFlag(Role.Seller)
+            || user.Role.HasFlag(Role.Landlord)
+            || user.Role.HasFlag(Role.Agent)
+            || user.Role.HasFlag(Role.Broker);
+        if (!canBuy)
         {
             return StatusCode(403, new
             {
@@ -512,7 +546,11 @@ public class SubscriptionsController : ControllerBase
         var userId = GetCurrentUserId();
         if (!userId.HasValue) return Unauthorized();
 
-        var caller = await _context.Users.FindAsync(userId.Value);
+        var caller = await _context.Users
+            .AsNoTracking()
+            .Where(u => u.Id == userId.Value)
+            .Select(u => new { u.Id, u.Email, u.Role })
+            .FirstOrDefaultAsync();
         if (caller == null) return NotFound();
 
         bool isAdmin = caller.Role.HasFlag(Role.Admin);
@@ -541,7 +579,11 @@ public class SubscriptionsController : ControllerBase
         {
             return StatusCode(403, new { message = "Bạn không có quyền xem hoặc xuất hóa đơn của người dùng khác." });
         }
-        if (!isAdmin && txn.PackageId != "wallet_topup" && !CanUserBuyPackages(caller))
+        bool callerCanBuy = caller.Role.HasFlag(Role.Seller)
+            || caller.Role.HasFlag(Role.Landlord)
+            || caller.Role.HasFlag(Role.Agent)
+            || caller.Role.HasFlag(Role.Broker);
+        if (!isAdmin && txn.PackageId != "wallet_topup" && !callerCanBuy)
         {
             return StatusCode(403, new
             {
@@ -549,16 +591,22 @@ public class SubscriptionsController : ControllerBase
             });
         }
 
-        // Bổ sung thông tin khách hàng từ bảng Users (nếu có)
-        User? buyerUser = null;
-        if (txn.UserId.HasValue)
-        {
-            buyerUser = await _context.Users.FindAsync(txn.UserId.Value);
-        }
+        // Bổ sung thông tin khách hàng từ bảng Users (Projection gọn nhẹ, không tải ảnh KYC)
+        var buyerUser = txn.UserId.HasValue
+            ? await _context.Users
+                .AsNoTracking()
+                .Where(u => u.Id == txn.UserId.Value)
+                .Select(u => new { u.FullName, u.Email, u.Phone, u.TaxCode, u.TaxType, u.Role })
+                .FirstOrDefaultAsync()
+            : null;
         if (buyerUser == null && !string.IsNullOrWhiteSpace(txn.UserEmail))
         {
             var emailLower = txn.UserEmail.ToLower();
-            buyerUser = await _context.Users.FirstOrDefaultAsync(u => u.Email.ToLower() == emailLower);
+            buyerUser = await _context.Users
+                .AsNoTracking()
+                .Where(u => u.Email.ToLower() == emailLower)
+                .Select(u => new { u.FullName, u.Email, u.Phone, u.TaxCode, u.TaxType, u.Role })
+                .FirstOrDefaultAsync();
         }
 
         int addedPushes = txn.AddedPushes > 0 ? txn.AddedPushes : ResolvePackagePushes(txn.PackageId);

@@ -396,7 +396,13 @@ static async Task EnsureDatabaseSchemaUpdatedAsync(AppDbContext db)
 
         -- 3. BẢNG LEADS
         IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Leads') AND name = 'ResponseMessage')
-            ALTER TABLE Leads ADD ResponseMessage NVARCHAR(500) NULL;
+            ALTER TABLE Leads ADD ResponseMessage NVARCHAR(4000) NULL;
+
+        IF EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Leads') AND name = 'Notes' AND max_length > 0 AND max_length < 8000)
+            ALTER TABLE Leads ALTER COLUMN Notes NVARCHAR(4000) NULL;
+
+        IF EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Leads') AND name = 'ResponseMessage' AND max_length > 0 AND max_length < 8000)
+            ALTER TABLE Leads ALTER COLUMN ResponseMessage NVARCHAR(4000) NULL;
 
         IF NOT EXISTS (SELECT * FROM sys.columns WHERE object_id = OBJECT_ID('Leads') AND name = 'RespondedAt')
             ALTER TABLE Leads ADD RespondedAt DATETIME2 NULL;
@@ -625,7 +631,8 @@ public class AutoPushBackgroundService : BackgroundService
                         listing.AutoPushCountToday = 0;
                     }
 
-                    int maxPerDay = Math.Clamp(listing.AutoPushPerDay, 1, 6);
+                    int tierMax = (isAdmin || (owner.CurrentPackage ?? "").Contains("Cao cấp", StringComparison.OrdinalIgnoreCase)) ? 4 : 2;
+                    int maxPerDay = Math.Clamp(listing.AutoPushPerDay, 1, tierMax);
                     if (listing.AutoPushCountToday >= maxPerDay) continue;
 
                     // Kiểm tra khung giờ trong cửa sổ dung sai 3 phút để không bỏ lỡ slot nếu vòng lặp bị trễ,

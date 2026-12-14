@@ -68,9 +68,7 @@
     }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" defer></script>
-  <script src="js/ui_helpers.js?v=20261211c"></script>
-  <link rel="stylesheet" href="css/christmas-snow.css?v=20261211" />
-  <script src="js/christmas-snow.js?v=20261211" defer></script>
+  <script src="js/ui_helpers.js?v=20261214"></script>
 </head>
 
 <body class="bg-slate-50 min-h-screen pb-24">
@@ -147,10 +145,10 @@
           class="inline-block px-3.5 py-1 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200"
           id="role"></span>
         <span id="kycStatusBadge" onclick="toggleKycSection(true)"
-          class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 cursor-pointer shadow-xs hover:bg-emerald-200 transition-colors hidden"
+          class="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-gray-100 text-gray-700 border border-gray-300 cursor-pointer shadow-xs hover:bg-gray-200 transition-colors hidden"
           title="Bấm để xem chi tiết hồ sơ xác minh KYC">
-          <span class="material-symbols-outlined text-xs text-emerald-600" id="kycBadgeIcon">verified</span>
-          <span id="kycBadgeHeaderLabel">✓ Đã xác minh KYC</span>
+          <span class="material-symbols-outlined text-xs text-gray-500" id="kycBadgeIcon">shield</span>
+          <span id="kycBadgeHeaderLabel">Chưa xác minh KYC</span>
         </span>
         <button type="button" id="openSwitchRoleBtn" onclick="openSwitchRoleModal()"
           class="px-2.5 py-1 text-[11px] font-bold text-indigo-600 hover:text-indigo-800 bg-white hover:bg-indigo-50 border border-indigo-200 rounded-full transition-all flex items-center gap-0.5 shadow-xs cursor-pointer"
@@ -374,8 +372,8 @@
           <div class="flex items-center gap-2 flex-wrap">
             <span class="font-bold text-gray-800 text-sm">Xác minh danh tính (KYC)</span>
             <span id="menuKycBadge"
-              class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300">
-              ✓ Đã xác minh
+              class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-gray-100 text-gray-700 border border-gray-300">
+              Chưa xác minh
             </span>
           </div>
           <p class="text-[11px] text-gray-500 truncate mt-0.5" id="menuKycDesc">Hồ sơ CCCD, Thuế & Quyền Đăng tin BĐS
@@ -567,7 +565,7 @@
                 <span class="text-gray-500">Gửi lúc:</span> <strong id="tabPendingSubmittedAt">--</strong>
               </div>
               <span class="text-amber-700 font-bold flex items-center gap-1">
-                <span class="w-2 h-2 rounded-full bg-amber-500 animate-ping"></span> Hệ thống sẽ tự động mở quyền đăng
+                <span class="w-2 h-2 rounded-full bg-amber-500"></span> Hệ thống sẽ tự động mở quyền đăng
                 tin ngay khi duyệt
               </span>
             </div>
@@ -899,61 +897,90 @@
           <h3 class="text-base font-bold text-gray-900 flex items-center gap-2">
             <span class="material-symbols-outlined text-emerald-600">query_stats</span>
             Thống kê thị trường & Xu hướng BĐS (Market Analytics)
+            <span
+              class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-purple-100 text-purple-800 border border-purple-200">Hội
+              viên Cao cấp</span>
           </h3>
           <p class="text-xs text-gray-500 mt-0.5">Phân tích loại hình BĐS đang sôi động nhất, thị phần & giá tham khảo
             để tối ưu hóa đăng tin & đẩy tin</p>
         </div>
-        <button onclick="loadSellerMarketAnalytics()"
+        <button id="btnRefreshMarketAnalytics" onclick="loadSellerMarketAnalytics()"
           class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 rounded-xl text-xs font-semibold text-gray-700 flex items-center gap-1 transition-colors">
           <span class="material-symbols-outlined text-sm">refresh</span> Làm mới
         </button>
       </div>
 
-      <!-- Thẻ tóm tắt xu hướng nhanh cho Người bán / Môi giới -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
-        <div class="p-3.5 bg-gradient-to-br from-emerald-500 to-teal-700 rounded-xl text-white shadow-sm">
-          <span class="text-[11px] font-bold uppercase text-emerald-100 tracking-wider">🔥 Đang được đăng nhiều
-            nhất</span>
-          <div class="text-lg font-black mt-1 flex items-center gap-1.5">
-            <span id="sellerTopIcon" class="text-xl">🏢</span>
-            <span id="sellerTopCategory">Đang tải...</span>
-          </div>
-          <p class="text-[11px] text-emerald-100 mt-1">
-            Chiếm <span id="sellerTopPct" class="font-extrabold text-white">--%</span> (<span id="sellerTopCount"
-              class="font-bold">--</span> tin đang có)
+      <!-- Khung khóa quyền lợi dành cho tài khoản chưa có Gói Hội viên Cao cấp -->
+      <div id="marketAnalyticsLockedBox"
+        class="hidden p-5 sm:p-6 rounded-2xl bg-gradient-to-br from-purple-50 via-indigo-50/60 to-white border border-purple-200 text-center space-y-3">
+        <div
+          class="w-12 h-12 rounded-2xl bg-purple-600 text-white flex items-center justify-center mx-auto shadow-md shadow-purple-500/20">
+          <span class="material-symbols-outlined text-2xl">lock</span>
+        </div>
+        <div>
+          <h4 class="text-sm sm:text-base font-black text-gray-900">Tính năng độc quyền Gói Hội viên Cao cấp</h4>
+          <p class="text-xs text-gray-600 mt-1 max-w-lg mx-auto leading-relaxed">
+            Báo cáo xu hướng, tỷ trọng Mua bán / Cho thuê và phân bổ thị phần theo loại hình BĐS hiện chỉ mở cho tài
+            khoản
+            <strong>Hội viên Cao cấp</strong> còn hiệu lực (Gói hiện tại của bạn: <strong id="marketLockedCurPkg">Thành
+              viên thường</strong>).
           </p>
         </div>
-
-        <div class="p-3.5 bg-gray-50 border border-gray-100 rounded-xl">
-          <span class="text-[11px] font-bold uppercase text-gray-400 tracking-wider">⚖️ Tỷ trọng Bán vs Cho thuê</span>
-          <div class="text-sm font-extrabold text-gray-800 mt-1 flex items-center gap-2">
-            <span class="text-emerald-600" id="sellerRatioSale">Bán: --</span>
-            <span class="text-gray-300">|</span>
-            <span class="text-blue-600" id="sellerRatioRent">Thuê: --</span>
-          </div>
-          <div class="w-full bg-gray-200 h-2 rounded-full overflow-hidden mt-2 flex">
-            <div id="sellerRatioSaleBar" class="bg-emerald-500 h-full" style="width: 50%"></div>
-            <div id="sellerRatioRentBar" class="bg-blue-500 h-full" style="width: 50%"></div>
-          </div>
-        </div>
-
-        <div class="p-3.5 bg-amber-50/70 border border-amber-200/80 rounded-xl">
-          <span class="text-[11px] font-bold uppercase text-amber-700 tracking-wider">💡 Gợi ý chiến lược đăng
-            tin</span>
-          <p id="sellerStrategyTip" class="text-xs text-amber-900 mt-1 leading-relaxed font-medium">
-            Tận dụng gói Hội viên và lượt Đẩy tin vào khung giờ vàng cho loại hình đang dẫn đầu để tăng gấp 3 lần lượt
-            xem.
-          </p>
-        </div>
+        <a href="packages.html"
+          class="inline-flex items-center gap-1.5 px-5 py-2.5 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white rounded-xl text-xs font-extrabold shadow-sm transition-all">
+          <span class="material-symbols-outlined text-base">workspace_premium</span>
+          Nâng cấp lên Hội viên Cao cấp →
+        </a>
       </div>
 
-      <!-- Biểu đồ phân bổ tỷ lệ các loại hình BĐS -->
-      <div>
-        <h4 class="text-xs font-bold uppercase text-gray-500 tracking-wider mb-2.5">
-          Phân bố thị phần & Giá trung bình theo Loại hình BĐS
-        </h4>
-        <div id="sellerTrendBarsList" class="space-y-2.5">
-          <div class="text-center py-4 text-gray-400 text-xs">Đang tải dữ liệu phân tích...</div>
+      <div id="marketAnalyticsContentWrap">
+        <!-- Thẻ tóm tắt xu hướng nhanh cho Người bán / Môi giới -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+          <div class="p-3.5 bg-gradient-to-br from-emerald-500 to-teal-700 rounded-xl text-white shadow-sm">
+            <span class="text-[11px] font-bold uppercase text-emerald-100 tracking-wider">🔥 Đang được đăng nhiều
+              nhất</span>
+            <div class="text-lg font-black mt-1 flex items-center gap-1.5">
+              <span id="sellerTopIcon" class="text-xl">🏢</span>
+              <span id="sellerTopCategory">Đang tải...</span>
+            </div>
+            <p class="text-[11px] text-emerald-100 mt-1">
+              Chiếm <span id="sellerTopPct" class="font-extrabold text-white">--%</span> (<span id="sellerTopCount"
+                class="font-bold">--</span> tin đang có)
+            </p>
+          </div>
+
+          <div class="p-3.5 bg-gray-50 border border-gray-100 rounded-xl">
+            <span class="text-[11px] font-bold uppercase text-gray-400 tracking-wider">⚖️ Tỷ trọng Bán vs Cho
+              thuê</span>
+            <div class="text-sm font-extrabold text-gray-800 mt-1 flex items-center gap-2">
+              <span class="text-emerald-600" id="sellerRatioSale">Bán: --</span>
+              <span class="text-gray-300">|</span>
+              <span class="text-blue-600" id="sellerRatioRent">Thuê: --</span>
+            </div>
+            <div class="w-full bg-gray-200 h-2 rounded-full overflow-hidden mt-2 flex">
+              <div id="sellerRatioSaleBar" class="bg-emerald-500 h-full" style="width: 50%"></div>
+              <div id="sellerRatioRentBar" class="bg-blue-500 h-full" style="width: 50%"></div>
+            </div>
+          </div>
+
+          <div class="p-3.5 bg-amber-50/70 border border-amber-200/80 rounded-xl">
+            <span class="text-[11px] font-bold uppercase text-amber-700 tracking-wider">💡 Gợi ý chiến lược đăng
+              tin</span>
+            <p id="sellerStrategyTip" class="text-xs text-amber-900 mt-1 leading-relaxed font-medium">
+              Tận dụng gói Hội viên và lượt Đẩy tin vào khung giờ vàng cho loại hình đang dẫn đầu để tăng gấp 3 lần lượt
+              xem.
+            </p>
+          </div>
+        </div>
+
+        <!-- Biểu đồ phân bổ tỷ lệ các loại hình BĐS -->
+        <div>
+          <h4 class="text-xs font-bold uppercase text-gray-500 tracking-wider mb-2.5">
+            Phân bố thị phần & Giá trung bình theo Loại hình BĐS
+          </h4>
+          <div id="sellerTrendBarsList" class="space-y-2.5">
+            <div class="text-center py-4 text-gray-400 text-xs">Đang tải dữ liệu phân tích...</div>
+          </div>
         </div>
       </div>
     </div>
@@ -1085,6 +1112,11 @@
             </p>
           </div>
         </label>
+
+        <div class="p-2.5 rounded-xl bg-amber-50/80 border border-amber-200 text-[11px] text-amber-900 leading-relaxed flex items-start gap-2">
+          <span class="material-symbols-outlined text-amber-600 text-base shrink-0 mt-0.5">info</span>
+          <span>Nếu tắt vai trò <strong>Người bán</strong> hoặc <strong>Cho thuê</strong> khi đang có tin hiển thị, hệ thống sẽ <strong>tự động tạm ẩn</strong> các tin thuộc vai trò đó và <strong>tự mở lại ngay (không cần duyệt lại)</strong> khi bạn bật lại vai trò.</span>
+        </div>
 
         <div id="switchRoleErrorMsg"
           class="text-xs font-semibold text-red-500 bg-red-50 p-2.5 rounded-xl border border-red-200 hidden"></div>
@@ -1413,30 +1445,37 @@
           <input type="checkbox" id="ap_enabled" checked class="w-4 h-4 accent-indigo-600" />
         </label>
         <div>
-          <label class="block font-bold text-gray-700 mb-1.5">Chọn khung giờ vàng (Giờ VN):</label>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block font-bold text-gray-700">Chọn khung giờ vàng (Giờ VN):</label>
+            <span id="ap_slotCounter"
+              class="text-[11px] font-extrabold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md">0/2 khung</span>
+          </div>
           <div class="flex flex-wrap gap-1.5 mb-2">
             <label
               class="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 border border-amber-200 rounded-lg cursor-pointer font-semibold text-amber-900">
-              <input type="checkbox" class="ap-slot" value="08:00" /> 08:00
+              <input type="checkbox" class="ap-slot" value="08:00" onchange="enforceAutoPushSlotLimit(this)" /> 08:00
             </label>
             <label
               class="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 border border-amber-200 rounded-lg cursor-pointer font-semibold text-amber-900">
-              <input type="checkbox" class="ap-slot" value="09:00" checked /> 09:00
+              <input type="checkbox" class="ap-slot" value="09:00" checked onchange="enforceAutoPushSlotLimit(this)" />
+              09:00
             </label>
             <label
               class="inline-flex items-center gap-1 px-2.5 py-1 bg-gray-50 border border-gray-200 rounded-lg cursor-pointer font-semibold text-gray-800">
-              <input type="checkbox" class="ap-slot" value="12:00" /> 12:00
+              <input type="checkbox" class="ap-slot" value="12:00" onchange="enforceAutoPushSlotLimit(this)" /> 12:00
             </label>
             <label
               class="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 border border-amber-200 rounded-lg cursor-pointer font-semibold text-amber-900">
-              <input type="checkbox" class="ap-slot" value="19:30" checked /> 19:30
+              <input type="checkbox" class="ap-slot" value="19:30" checked onchange="enforceAutoPushSlotLimit(this)" />
+              19:30
             </label>
             <label
               class="inline-flex items-center gap-1 px-2.5 py-1 bg-amber-50 border border-amber-200 rounded-lg cursor-pointer font-semibold text-amber-900">
-              <input type="checkbox" class="ap-slot" value="20:30" /> 20:30
+              <input type="checkbox" class="ap-slot" value="20:30" onchange="enforceAutoPushSlotLimit(this)" /> 20:30
             </label>
           </div>
-          <input type="text" id="ap_customTimes" placeholder="Hoặc nhập thêm giờ tùy chọn (VD: 08:30, 21:00)"
+          <input type="text" id="ap_customTimes" oninput="updateAutoPushSlotCounter()"
+            placeholder="Hoặc nhập thêm giờ tùy chọn (VD: 08:30, 21:00)"
             class="w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-xl outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
         <div class="grid grid-cols-2 gap-2.5">
@@ -1454,6 +1493,9 @@
             <input type="checkbox" id="ap_useWallet" checked class="w-4 h-4 accent-emerald-600" />
             <span class="text-[11px] font-bold text-emerald-900 leading-tight">Dùng 15.000đ Ví nếu hết lượt đẩy</span>
           </label>
+        </div>
+        <div id="ap_tierHintBox"
+          class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 font-semibold hidden">
         </div>
         <div class="flex justify-end gap-2 pt-3 border-t">
           <button type="button" onclick="closeAutoPushModal()"
@@ -1587,11 +1629,27 @@
       return viParts.length > 0 ? viParts.join(' & ') : roleStr;
     }
 
+    // Trạng thái KYC & Gói dịch vụ toàn cục (khai báo trước applyProfileRole để tránh lỗi Temporal Dead Zone)
+    let currentKycState = { isVerified: false, kycStatus: 'None', phone: '', phoneVerified: false, rejectReason: '' };
+    let currentKycPendingRoles = ['Seller'];
+    let isPhoneOtpVerified = false;
+    let currentUserRemainingPushes = 0;
+    let currentUserPackage = 'Thành viên thường';
+
     // Áp dụng vai trò trên giao diện: Phân tách rõ ràng giữa Người mua và Người bán
-    function applyProfileRole(uRole) {
+    function applyProfileRole(uRole, userObj) {
       currentUserRole = uRole || '';
       const isAdmin = currentUserRole.includes('Admin');
       const canPost = !isAdmin && (currentUserRole.includes('Seller') || currentUserRole.includes('Landlord') || currentUserRole.includes('Agent') || currentUserRole.includes('Broker'));
+      const kycStateSrc = userObj || currentKycState || {};
+      const kycStLower = String(kycStateSrc.kycStatus || '').toLowerCase();
+      const hasKycActivity = !isAdmin && (
+        canPost ||
+        Boolean(kycStateSrc.pendingRoles) ||
+        kycStLower === 'pending' ||
+        kycStLower === 'rejected' ||
+        kycStLower === 'unverified'
+      );
 
       const myListingLink = document.getElementById('myListingsMenu');
       const pkgPushBox = document.getElementById('packagePushBox');
@@ -1637,9 +1695,12 @@
         if (menuPkg) menuPkg.classList.add('hidden');
         if (menuPkgHistory) menuPkgHistory.classList.add('hidden');
         if (pkgHistorySec) pkgHistorySec.classList.add('hidden');
-        if (kycMenuTab) kycMenuTab.classList.add('hidden');
-        if (kycBadge) kycBadge.classList.add('hidden');
-        if (kycSection) kycSection.classList.add('hidden');
+        if (kycMenuTab) {
+          if (hasKycActivity) kycMenuTab.classList.remove('hidden');
+          else kycMenuTab.classList.add('hidden');
+        }
+        if (kycBadge && !hasKycActivity) kycBadge.classList.add('hidden');
+        if (kycSection && !hasKycActivity) kycSection.classList.add('hidden');
 
         // Linh hoạt tiêu đề: Khách thuê -> "từ Người cho thuê"; Người mua -> "từ Người bán"
         const sentTitleEl = document.getElementById('sentRequestsTitle');
@@ -1674,7 +1735,6 @@
         if (menuPkg) menuPkg.classList.remove('hidden');
         if (menuPkgHistory) menuPkgHistory.classList.remove('hidden');
         if (kycMenuTab) kycMenuTab.classList.remove('hidden');
-        if (kycBadge) kycBadge.classList.remove('hidden');
         if (upgradeBanner) upgradeBanner.classList.add('hidden');
         if (sellerActionsBox) {
           sellerActionsBox.classList.remove('hidden');
@@ -1697,9 +1757,17 @@
         }
         if (marketAnalyticsBox) {
           marketAnalyticsBox.classList.remove('hidden');
-          loadSellerMarketAnalytics();
+          applyProfilePackageLocks();
         }
-        if (sentReqSec) sentReqSec.classList.add('hidden');
+        const canInquire = currentUserRole.includes('Buyer') || currentUserRole.includes('Tenant');
+        if (sentReqSec) {
+          if (canInquire) {
+            sentReqSec.classList.remove('hidden');
+            loadMySentRequests();
+          } else {
+            sentReqSec.classList.add('hidden');
+          }
+        }
         loadSubscriptionStatus();
         loadMyPackageHistory(true);
         loadMyProfileListings();
@@ -1842,8 +1910,13 @@
             phoneDisplay.innerHTML = `<a href="tel:${u.phone}" data-call-name="${escapeLeadHtml(u.fullName || 'Thành viên BĐS')}" class="text-indigo-700 hover:underline font-bold">${u.phone}</a>`;
           }
           if (u.isVerified) {
-            document.getElementById('kycStatusBadge')?.classList.remove('hidden');
-            document.getElementById('kycStatusBadge')?.removeAttribute('onclick');
+            const pubBadge = document.getElementById('kycStatusBadge');
+            if (pubBadge) {
+              pubBadge.className = 'inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 shadow-xs';
+              pubBadge.innerHTML = '<span class="material-symbols-outlined text-xs text-emerald-600" id="kycBadgeIcon">verified</span> <span id="kycBadgeHeaderLabel">✓ Đã xác minh (KYC)</span>';
+              pubBadge.classList.remove('hidden');
+              pubBadge.removeAttribute('onclick');
+            }
           }
           const pubRole = u.role || '';
           const pubCanPost = !pubRole.includes('Admin') && (pubRole.includes('Seller') || pubRole.includes('Landlord') || pubRole.includes('Agent') || pubRole.includes('Broker'));
@@ -1988,7 +2061,45 @@
       }
     }
 
-    let currentUserRemainingPushes = 0;
+    function getProfilePackageRank(pkgName) {
+      const s = String(pkgName || '').toLowerCase();
+      if (s.includes('cao cấp')) return 3;
+      if (s.includes('tiêu chuẩn')) return 2;
+      if (s.includes('cơ bản')) return 1;
+      return 0;
+    }
+
+    function applyProfilePackageLocks() {
+      const isAdmin = (currentUserRole || '').includes('Admin');
+      const rank = isAdmin ? 3 : getProfilePackageRank(currentUserPackage);
+
+      // 1. Báo cáo xu hướng & thị phần BĐS: Chỉ mở cho Hội viên Cao cấp (rank >= 3)
+      const lockBox = document.getElementById('marketAnalyticsLockedBox');
+      const contentWrap = document.getElementById('marketAnalyticsContentWrap');
+      const refreshBtn = document.getElementById('btnRefreshMarketAnalytics');
+      const curPkgLbl = document.getElementById('marketLockedCurPkg');
+      if (curPkgLbl) curPkgLbl.textContent = currentUserPackage || 'Thành viên thường';
+
+      if (rank >= 3) {
+        if (lockBox) lockBox.classList.add('hidden');
+        if (contentWrap) contentWrap.classList.remove('hidden');
+        if (refreshBtn) refreshBtn.classList.remove('hidden');
+      } else {
+        if (lockBox) lockBox.classList.remove('hidden');
+        if (contentWrap) contentWrap.classList.add('hidden');
+        if (refreshBtn) refreshBtn.classList.add('hidden');
+      }
+
+      // 2. Nút Đẩy đồng loạt (push-all): Yêu cầu từ Hội viên Cơ bản (rank >= 1)
+      const bulkBtn = document.getElementById('btnBulkPushMyListings');
+      if (bulkBtn) {
+        if (rank >= 1) {
+          bulkBtn.title = 'Đẩy đồng loạt tất cả tin đăng đang hiển thị công khai lên đầu danh sách';
+        } else {
+          bulkBtn.title = 'Tính năng Đẩy đồng loạt yêu cầu từ Gói Hội viên Cơ bản trở lên';
+        }
+      }
+    }
 
     function loadSubscriptionStatus() {
       fetch('/api/subscriptions/my-status', { headers: { 'Authorization': 'Bearer ' + token } })
@@ -1996,8 +2107,13 @@
         .then(s => {
           if (s) {
             currentUserRemainingPushes = Number(s.remainingPushes !== undefined ? s.remainingPushes : 0);
-            document.getElementById('userPackageName').textContent = s.currentPackage || 'Thành viên thường';
+            currentUserPackage = s.currentPackage || 'Thành viên thường';
+            document.getElementById('userPackageName').textContent = currentUserPackage;
             document.getElementById('userPushesCount').textContent = currentUserRemainingPushes + ' lượt';
+            applyProfilePackageLocks();
+            if (getProfilePackageRank(currentUserPackage) >= 3 || (currentUserRole || '').includes('Admin')) {
+              loadSellerMarketAnalytics();
+            }
             renderWalletDisplay(s);
             if (s.canBuyPackages && typeof loadWalletTxHistory === 'function') {
               loadWalletTxHistory();
@@ -2043,12 +2159,16 @@
               phoneUnverifiedBadge.classList.remove('hidden');
             }
 
-            // 2. Trạng thái xác minh danh tính (Users.KycStatus & KycRejectReason)
+            // 2. Cập nhật layout theo vai trò trước (kèm dữ liệu KYC để không ẩn nhầm tab/badge Chờ duyệt), sau đó đồng bộ Badge KYC
+            applyProfileRole(u.role, u);
             updateKycStatusBadge(u);
 
             // 3. Gói hiện tại & Lượt đẩy tin còn lại (Users.CurrentPackage, Users.RemainingPushes)
-            if (u.currentPackage) {
-              document.getElementById('userPackageName').textContent = u.currentPackage;
+            currentUserPackage = u.currentPackage || 'Thành viên thường';
+            document.getElementById('userPackageName').textContent = currentUserPackage;
+            applyProfilePackageLocks();
+            if (getProfilePackageRank(currentUserPackage) >= 3 || (u.role && u.role.includes('Admin'))) {
+              loadSellerMarketAnalytics();
             }
             if (u.remainingPushes !== undefined) {
               currentUserRemainingPushes = Number(u.remainingPushes || 0);
@@ -2063,7 +2183,6 @@
               const adminBtn = document.getElementById('adminPortalBtn');
               if (adminBtn) adminBtn.classList.remove('hidden');
             }
-            applyProfileRole(u.role);
           }
         })
         .catch(() => { });
@@ -2166,10 +2285,6 @@
     // ====================================================================
     // HỆ THỐNG XÁC THỰC DANH TÍNH (KYC) & PHÂN QUYỀN ĐĂNG TIN
     // ====================================================================
-    let currentKycState = { isVerified: false, kycStatus: 'None', phone: '', phoneVerified: false, rejectReason: '' };
-    let currentKycPendingRoles = ['Seller'];
-    let isPhoneOtpVerified = false;
-
     function toggleKycSection(forceOpen) {
       const sec = document.getElementById('kycTabSection');
       if (!sec) return;
@@ -2190,22 +2305,27 @@
     async function loadMyProfileKycStatus() {
       if (!token) return;
       try {
-        const res = await fetch('/api/kyc/my-status', {
+        const res = await fetch('/api/kyc/my-status?_t=' + Date.now(), {
+          cache: 'no-store',
           headers: { 'Authorization': 'Bearer ' + token }
         });
         if (!res.ok) return;
         const data = await res.json();
         currentKycState = data;
 
-        const isVerified = data.isVerified || (data.kycStatus && data.kycStatus.toLowerCase() === 'approved');
+        const stLower = String(data.kycStatus || '').toLowerCase();
+        const isVerified = Boolean(data.isVerified) || stLower === 'approved';
+        const isPending = !isVerified && stLower === 'pending';
+        const isRejected = !isVerified && stLower === 'rejected';
         const isPosterRole = currentUserRole.includes('Seller') ||
           currentUserRole.includes('Landlord') ||
           currentUserRole.includes('Agent') ||
           currentUserRole.includes('Broker') ||
-          Boolean(data.pendingRoles);
+          Boolean(data.pendingRoles) ||
+          isPending ||
+          isRejected;
 
         // 1. Quản lý hiển thị Tab / Menu KYC trong màn hình Hồ sơ cá nhân
-        // Chỉ hiển thị đối với người bán, cho thuê, môi giới (hoặc tài khoản đang chờ vai trò)
         const menuTab = document.getElementById('menuKycTab');
         const menuBadge = document.getElementById('menuKycBadge');
         if (menuTab) {
@@ -2220,10 +2340,10 @@
           if (isVerified) {
             menuBadge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800 border border-emerald-300';
             menuBadge.innerHTML = '✓ Đã xác minh';
-          } else if (data.kycStatus === 'Pending') {
+          } else if (isPending) {
             menuBadge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-900 border border-amber-300';
             menuBadge.innerHTML = '⏳ Chờ duyệt';
-          } else if (data.kycStatus === 'Rejected') {
+          } else if (isRejected) {
             menuBadge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-900 border border-rose-300';
             menuBadge.innerHTML = '✕ Bị từ chối';
           } else {
@@ -2232,28 +2352,14 @@
           }
         }
 
-        // 2. Cập nhật Badge trên Header hồ sơ (Chỉ hiển thị cho người có vai trò Đăng tin BĐS)
-        const badgeEl = document.getElementById('kycStatusBadge');
-        if (badgeEl) {
-          if (!isPosterRole) {
-            badgeEl.classList.add('hidden');
-          } else {
-            badgeEl.classList.remove('hidden');
-            if (isVerified) {
-              badgeEl.className = 'inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 cursor-pointer shadow-xs hover:bg-emerald-200 transition-colors';
-              badgeEl.innerHTML = '<span class="material-symbols-outlined text-xs text-emerald-600">verified</span> <span>✓ Đã xác minh (KYC)</span>';
-            } else if (data.kycStatus === 'Pending') {
-              badgeEl.className = 'inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 cursor-pointer shadow-xs hover:bg-amber-200 transition-colors';
-              badgeEl.innerHTML = '<span class="material-symbols-outlined text-xs text-amber-600">hourglass_top</span> <span>⏳ Chờ duyệt KYC</span>';
-            } else if (data.kycStatus === 'Rejected') {
-              badgeEl.className = 'inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-900 border border-red-300 cursor-pointer shadow-xs hover:bg-red-200 transition-colors';
-              badgeEl.innerHTML = '<span class="material-symbols-outlined text-xs text-red-600">cancel</span> <span>✕ KYC bị từ chối</span>';
-            } else {
-              badgeEl.className = 'inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-gray-100 text-gray-700 border border-gray-300 cursor-pointer shadow-xs hover:bg-gray-200 transition-colors';
-              badgeEl.innerHTML = '<span class="material-symbols-outlined text-xs text-gray-500">shield</span> <span>Chưa xác minh KYC</span>';
-            }
-          }
-        }
+        // 2. Cập nhật Badge trên Header hồ sơ (Giữ nguyên id con & đồng bộ qua 1 nguồn sự thật)
+        updateKycStatusBadge({
+          role: currentUserRole,
+          isVerified: data.isVerified,
+          kycStatus: data.kycStatus,
+          pendingRoles: data.pendingRoles,
+          kycRejectReason: data.rejectReason
+        });
 
         // 3. Cập nhật Section Tab KYC
         const approvedBox = document.getElementById('kycTabApprovedBox');
@@ -2285,7 +2391,7 @@
             document.getElementById('tabApprovedBrokerBox').classList.remove('hidden');
             document.getElementById('tabApprovedBrokerNum').textContent = data.brokerLicenseNumber;
           }
-        } else if (data.kycStatus === 'Pending') {
+        } else if (isPending) {
           if (approvedBox) approvedBox.classList.add('hidden');
           if (pendingBox) pendingBox.classList.remove('hidden');
           if (formBox) formBox.classList.add('hidden');
@@ -2306,7 +2412,7 @@
           if (formBox) formBox.classList.remove('hidden');
 
           const rejBanner = document.getElementById('tabKycRejectedBanner');
-          if (data.kycStatus === 'Rejected') {
+          if (isRejected) {
             if (rejBanner) rejBanner.classList.remove('hidden');
             if (document.getElementById('tabKycRejectedReasonText')) {
               document.getElementById('tabKycRejectedReasonText').textContent = 'Lý do: ' + (data.rejectReason || 'Thông tin giấy tờ chưa chính xác');
@@ -2392,9 +2498,10 @@
       const modal = document.getElementById('kycGatekeepingModal');
       const text = document.getElementById('gatekeepingStatusText');
       if (text) {
-        if (currentKycState.kycStatus === 'Pending') {
+        const stLower = String(currentKycState.kycStatus || '').toLowerCase();
+        if (stLower === 'pending') {
           text.textContent = 'Trạng thái: Hồ sơ đang chờ Quản trị viên duyệt';
-        } else if (currentKycState.kycStatus === 'Rejected') {
+        } else if (stLower === 'rejected') {
           text.textContent = 'Trạng thái: Hồ sơ KYC bị từ chối (' + (currentKycState.rejectReason || 'Cần nộp lại') + ')';
         } else {
           text.textContent = 'Trạng thái: Chưa hoàn tất xác minh tài khoản';
@@ -2464,23 +2571,53 @@
       alert('✅ Xác thực số điện thoại OTP thành công!');
     }
 
-    function previewTabKycPhoto(event, imgId, hiddenId) {
+    function compressKycImageFile(file, maxDim = 1200, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Không đọc được ảnh'));
+        reader.onload = function (ev) {
+          const img = new Image();
+          img.onerror = () => resolve(ev.target.result);
+          img.onload = function () {
+            try {
+              let w = img.width;
+              let h = img.height;
+              if (w > maxDim || h > maxDim) {
+                const ratio = Math.min(maxDim / w, maxDim / h);
+                w = Math.max(1, Math.round(w * ratio));
+                h = Math.max(1, Math.round(h * ratio));
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = w;
+              canvas.height = h;
+              const ctx = canvas.getContext('2d');
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, w, h);
+              ctx.drawImage(img, 0, 0, w, h);
+              resolve(canvas.toDataURL('image/jpeg', quality));
+            } catch {
+              resolve(ev.target.result);
+            }
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function previewTabKycPhoto(event, imgId, hiddenId) {
       const file = event.target.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function (e) {
-        const dataUrl = e.target.result;
-        const img = document.getElementById(imgId);
-        if (img) {
-          img.src = dataUrl;
-          img.classList.remove('hidden');
-        }
-        const empty = document.getElementById(imgId.replace('Preview', 'Empty'));
-        if (empty) empty.classList.add('hidden');
-        const hidden = document.getElementById(hiddenId);
-        if (hidden) hidden.value = dataUrl;
-      };
-      reader.readAsDataURL(file);
+      const dataUrl = await compressKycImageFile(file, 1200, 0.82);
+      const img = document.getElementById(imgId);
+      if (img) {
+        img.src = dataUrl;
+        img.classList.remove('hidden');
+      }
+      const empty = document.getElementById(imgId.replace('Preview', 'Empty'));
+      if (empty) empty.classList.add('hidden');
+      const hidden = document.getElementById(hiddenId);
+      if (hidden) hidden.value = dataUrl;
     }
 
     async function handleTabKycSubmit(e) {
@@ -2661,22 +2798,48 @@
     }
 
     function useSampleKycPhotos() {
-      document.getElementById('kycFullName').value = document.getElementById('fullName')?.textContent || 'NGUYỄN VĂN AN';
+      const sampleName = document.getElementById('fullName')?.textContent || 'NGUYỄN VĂN AN';
       const uidSeed = String(100000 + ((Number(mySelfId) || Math.floor(Math.random() * 800000)) * 7919 % 899999)).padStart(6, '0');
-      document.getElementById('kycIdCardNumber').value = '001202' + uidSeed;
-      document.getElementById('kycIdCardFront').value = 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=600&q=80';
-      document.getElementById('kycIdCardBack').value = 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=600&q=80';
-      document.getElementById('kycTaxCode').value = '8401928374';
-      document.getElementById('kycBrokerLicenseNumber').value = 'BĐS-HN-2024-8899';
-      document.getElementById('kycBrokerLicenseImage').value = 'https://images.unsplash.com/photo-1450133064473-71024230f91b?auto=format&fit=crop&w=600&q=80';
+      const sampleIdCard = '001202' + uidSeed;
+      const sampleFront = 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=600&q=80';
+      const sampleBack = 'https://images.unsplash.com/photo-1544717305-2782549b5136?auto=format&fit=crop&w=600&q=80';
+      const sampleTax = '8401928374';
+      const sampleLic = 'BĐS-HN-2024-8899';
+      const sampleLicImg = 'https://images.unsplash.com/photo-1450133064473-71024230f91b?auto=format&fit=crop&w=600&q=80';
+      const samplePhone = '0912345678';
 
-      previewKycPhoto('front', document.getElementById('kycIdCardFront').value);
-      previewKycPhoto('back', document.getElementById('kycIdCardBack').value);
-      previewKycPhoto('license', document.getElementById('kycBrokerLicenseImage').value);
-
-      if (!document.getElementById('kycOtpCode').value) {
+      // 1. Điền cho Modal KYC
+      if (document.getElementById('kycFullName')) document.getElementById('kycFullName').value = sampleName;
+      if (document.getElementById('kycPhone') && !document.getElementById('kycPhone').value) document.getElementById('kycPhone').value = samplePhone;
+      if (document.getElementById('kycIdCardNumber')) document.getElementById('kycIdCardNumber').value = sampleIdCard;
+      if (document.getElementById('kycIdCardFront')) document.getElementById('kycIdCardFront').value = sampleFront;
+      if (document.getElementById('kycIdCardBack')) document.getElementById('kycIdCardBack').value = sampleBack;
+      if (document.getElementById('kycTaxCode')) document.getElementById('kycTaxCode').value = sampleTax;
+      if (document.getElementById('kycBrokerLicenseNumber')) document.getElementById('kycBrokerLicenseNumber').value = sampleLic;
+      if (document.getElementById('kycBrokerLicenseImage')) document.getElementById('kycBrokerLicenseImage').value = sampleLicImg;
+      previewKycPhoto('front', sampleFront);
+      previewKycPhoto('back', sampleBack);
+      previewKycPhoto('license', sampleLicImg);
+      if (document.getElementById('kycOtpCode') && !document.getElementById('kycOtpCode').value) {
         document.getElementById('kycOtpCode').value = '888999';
       }
+
+      // 2. Điền đồng bộ cho Form Tab KYC trực tiếp trong Hồ sơ
+      if (document.getElementById('tabKycFullNameInput')) document.getElementById('tabKycFullNameInput').value = sampleName;
+      if (document.getElementById('tabKycPhoneInput') && !document.getElementById('tabKycPhoneInput').value) document.getElementById('tabKycPhoneInput').value = samplePhone;
+      if (document.getElementById('tabKycOtpInput') && !document.getElementById('tabKycOtpInput').value) document.getElementById('tabKycOtpInput').value = '888999';
+      if (document.getElementById('tabKycIdCardNumberInput')) document.getElementById('tabKycIdCardNumberInput').value = sampleIdCard;
+      if (document.getElementById('tabKycTaxCodeInput')) document.getElementById('tabKycTaxCodeInput').value = sampleTax;
+      if (document.getElementById('tabKycFrontUrl')) document.getElementById('tabKycFrontUrl').value = sampleFront;
+      if (document.getElementById('tabKycBackUrl')) document.getElementById('tabKycBackUrl').value = sampleBack;
+      const tfImg = document.getElementById('tabKycFrontPreview');
+      if (tfImg) { tfImg.src = sampleFront; tfImg.classList.remove('hidden'); }
+      document.getElementById('tabKycFrontEmpty')?.classList.add('hidden');
+      const tbImg = document.getElementById('tabKycBackPreview');
+      if (tbImg) { tbImg.src = sampleBack; tbImg.classList.remove('hidden'); }
+      document.getElementById('tabKycBackEmpty')?.classList.add('hidden');
+      document.getElementById('tabOtpVerifiedBadge')?.classList.remove('hidden');
+
       isPhoneOtpVerified = true;
       document.getElementById('phoneVerifiedBadge')?.classList.remove('hidden');
     }
@@ -2862,46 +3025,71 @@
     }
 
     function updateKycStatusBadge(u) {
-      const isApproved = u.isVerified || (u.kycStatus && u.kycStatus.toLowerCase() === 'approved');
-      const isPending = u.kycStatus && u.kycStatus.toLowerCase() === 'pending';
-      const isRejected = u.kycStatus && u.kycStatus.toLowerCase() === 'rejected';
+      if (!u) return;
+      const roleStr = String(u.role || currentUserRole || '');
+      if (roleStr.includes('Admin')) {
+        document.getElementById('kycStatusBadge')?.classList.add('hidden');
+        document.getElementById('kycRejectedCardAlert')?.classList.add('hidden');
+        return;
+      }
+
+      const kycStatusLower = String(u.kycStatus || '').toLowerCase();
+      const isApproved = Boolean(u.isVerified) || kycStatusLower === 'approved';
+      const isPending = !isApproved && kycStatusLower === 'pending';
+      const isRejected = !isApproved && kycStatusLower === 'rejected';
+      const isPosterRole = roleStr.includes('Seller') ||
+        roleStr.includes('Landlord') ||
+        roleStr.includes('Agent') ||
+        roleStr.includes('Broker') ||
+        Boolean(u.pendingRoles);
 
       const badge = document.getElementById('kycStatusBadge');
-      const label = document.getElementById('kycBadgeHeaderLabel');
-      const icon = document.getElementById('kycBadgeIcon');
       const rejCard = document.getElementById('kycRejectedCardAlert');
       const rejReason = document.getElementById('kycRejectedCardReason');
 
+      const setHeaderBadge = (cls, title, iconName, iconCls, labelText) => {
+        if (!badge) return;
+        badge.className = cls;
+        badge.title = title;
+        badge.innerHTML = `<span class="material-symbols-outlined text-xs ${iconCls}" id="kycBadgeIcon">${iconName}</span> <span id="kycBadgeHeaderLabel">${labelText}</span>`;
+        badge.classList.remove('hidden');
+      };
+
       if (isApproved) {
-        if (badge) {
-          badge.className = 'inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 cursor-pointer shadow-xs hover:bg-emerald-200 transition-colors';
-          badge.title = 'Bấm để xem chi tiết hồ sơ xác minh KYC';
-          if (label) label.textContent = '✓ Đã xác minh KYC';
-          if (icon) icon.textContent = 'verified';
-          badge.classList.remove('hidden');
+        if (isPosterRole) {
+          setHeaderBadge(
+            'inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 cursor-pointer shadow-xs hover:bg-emerald-200 transition-colors',
+            'Bấm để xem chi tiết hồ sơ xác minh KYC',
+            'verified', 'text-emerald-600', '✓ Đã xác minh (KYC)'
+          );
+        } else if (badge) {
+          badge.classList.add('hidden');
         }
         if (rejCard) rejCard.classList.add('hidden');
       } else if (isPending) {
-        if (badge) {
-          badge.className = 'inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300 cursor-pointer shadow-xs hover:bg-amber-200 transition-colors';
-          badge.title = 'Hồ sơ KYC đang chờ Quản trị viên duyệt';
-          if (label) label.textContent = '⏳ Đang chờ duyệt nâng cấp quyền';
-          if (icon) icon.textContent = 'hourglass_top';
-          badge.classList.remove('hidden');
-        }
+        setHeaderBadge(
+          'inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 cursor-pointer shadow-xs hover:bg-amber-200 transition-colors',
+          'Hồ sơ KYC đang chờ Quản trị viên duyệt',
+          'hourglass_top', 'text-amber-600', '⏳ Chờ duyệt KYC'
+        );
         if (rejCard) rejCard.classList.add('hidden');
       } else if (isRejected) {
-        if (badge) {
-          badge.className = 'inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300 cursor-pointer shadow-xs hover:bg-rose-200 transition-colors';
-          badge.title = 'Bấm để nộp lại hồ sơ xác minh KYC';
-          if (label) label.textContent = '✕ Hồ sơ KYC bị từ chối';
-          if (icon) icon.textContent = 'cancel';
-          badge.classList.remove('hidden');
-        }
+        setHeaderBadge(
+          'inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-900 border border-rose-300 cursor-pointer shadow-xs hover:bg-rose-200 transition-colors',
+          'Bấm để nộp lại hồ sơ xác minh KYC',
+          'cancel', 'text-rose-600', '✕ KYC bị từ chối'
+        );
         if (rejCard) {
           rejCard.classList.remove('hidden');
           if (rejReason) rejReason.textContent = 'Lý do: ' + (u.kycRejectReason || 'Thông tin giấy tờ chưa chính xác');
         }
+      } else if (isPosterRole) {
+        setHeaderBadge(
+          'inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-gray-100 text-gray-700 border border-gray-300 cursor-pointer shadow-xs hover:bg-gray-200 transition-colors',
+          'Tài khoản chưa xác minh danh tính — bấm để gửi hồ sơ KYC',
+          'shield', 'text-gray-500', 'Chưa xác minh KYC'
+        );
+        if (rejCard) rejCard.classList.add('hidden');
       } else {
         if (badge) badge.classList.add('hidden');
         if (rejCard) rejCard.classList.add('hidden');
@@ -3038,7 +3226,22 @@
       try {
         const res = await fetch('/api/listings');
         const allListings = await res.json();
-        const savedList = allListings.filter(l => favs.includes(Number(l.id)));
+        const savedMap = new Map();
+        (Array.isArray(allListings) ? allListings : []).forEach(l => {
+          if (favs.includes(Number(l.id))) savedMap.set(Number(l.id), l);
+        });
+        const missingIds = favs.filter(id => !savedMap.has(Number(id)));
+        if (missingIds.length > 0) {
+          const extras = await Promise.all(missingIds.map(mid =>
+            fetch('/api/listings/' + mid).then(r => r.ok ? r.json() : null).catch(() => null)
+          ));
+          extras.forEach(item => {
+            if (item && item.id && String(item.status || '').toLowerCase() === 'approved') {
+              savedMap.set(Number(item.id), item);
+            }
+          });
+        }
+        const savedList = favs.map(id => savedMap.get(Number(id))).filter(Boolean);
 
         if (savedList.length === 0) {
           container.innerHTML = `
@@ -3096,6 +3299,12 @@
       let favs = JSON.parse(localStorage.getItem(storageKey) || '[]').map(Number);
       favs = favs.filter(x => x !== numId);
       localStorage.setItem(storageKey, JSON.stringify(favs));
+      if (typeof window.syncBottomNavSavedBadge === 'function') {
+        window.syncBottomNavSavedBadge(favs.length);
+      }
+      if (typeof window.showUiToast === 'function') {
+        window.showUiToast('Đã bỏ lưu tin khỏi danh sách yêu thích', 'info');
+      }
       loadSavedListingsInProfile();
     }
 
@@ -3473,6 +3682,9 @@
           let rejectBoxHtml = '';
           const safeDataStr = encodeURIComponent(JSON.stringify(l));
 
+          const isRolePausedHidden = l.status === 'Hidden' && String(l.rejectReason || '').startsWith('[ROLE_PAUSED_');
+          const isRolePausedPending = l.status === 'Hidden' && String(l.rejectReason || '').startsWith('[ROLE_PAUSED_PENDING]');
+
           if (l.status === 'Approved') {
             statusBadge = '<span class="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded font-bold text-[10px]">Đã duyệt công khai</span>';
           } else if (l.status === 'Pending') {
@@ -3483,6 +3695,29 @@
             statusBadge = '<span class="px-2 py-0.5 bg-blue-800 text-white rounded font-bold text-[10px]">🔑 Đã cho thuê</span>';
           } else if (l.status === 'Closed') {
             statusBadge = '<span class="px-2 py-0.5 bg-gray-500 text-white rounded font-bold text-[10px]">⛔ Ngừng giao dịch</span>';
+          } else if (l.status === 'Hidden') {
+            if (isRolePausedHidden) {
+              statusBadge = '<span class="px-2 py-0.5 bg-slate-200 text-slate-800 border border-slate-300 rounded font-bold text-[10px]">⏸️ Tạm ẩn (tắt vai trò)</span>';
+              const neededRoleVi = l.type === 'Sale' ? 'Người bán (hoặc Môi giới)' : 'Người cho thuê (hoặc Môi giới)';
+              const restoreNote = isRolePausedPending
+                ? 'Khi bật lại vai trò, tin sẽ tự động trở lại hàng đợi chờ duyệt.'
+                : 'Khi bật lại vai trò, tin sẽ tự động hiển thị công khai lại ngay mà không cần Admin duyệt lại.';
+              rejectBoxHtml = `
+                <div class="mt-2 p-2.5 bg-slate-100/90 rounded-xl border border-slate-200 text-xs text-slate-800 flex items-center justify-between gap-2 flex-wrap">
+                  <div class="flex items-start gap-1.5 flex-1 min-w-[200px]">
+                    <span class="material-symbols-outlined text-slate-600 text-base shrink-0 mt-0.5">pause_circle</span>
+                    <div class="text-[11px] leading-relaxed">
+                      <strong>Tin đang tạm ẩn do đã tắt vai trò ${neededRoleVi}.</strong> ${restoreNote}
+                    </div>
+                  </div>
+                  <button type="button" onclick="openSwitchRoleModal()" class="px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg text-[11px] shadow-xs flex items-center gap-1 cursor-pointer shrink-0">
+                    <span class="material-symbols-outlined text-xs">sync_alt</span> Bật lại vai trò
+                  </button>
+                </div>
+              `;
+            } else {
+              statusBadge = '<span class="px-2 py-0.5 bg-slate-100 text-slate-700 border border-slate-200 rounded font-bold text-[10px]">🙈 Đang ẩn</span>';
+            }
           } else if (l.status === 'Expired' || l.isExpired) {
             statusBadge = '<span class="px-2 py-0.5 bg-rose-100 text-rose-700 border border-rose-200 rounded font-bold text-[10px]">⌛ Đã hết hạn</span>';
           } else if (l.status === 'Rejected') {
@@ -3555,6 +3790,12 @@
                 <span class="material-symbols-outlined text-xs">timer_off</span> Đã hết hạn
               </button>
             `;
+          } else if (l.status === 'Hidden') {
+            pushButtonHtml = isRolePausedHidden
+              ? `<button type="button" onclick="openSwitchRoleModal()" class="px-2.5 py-1.5 bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 border border-slate-300 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer" title="Bật lại vai trò để mở hiển thị lại tin này">
+                  <span class="material-symbols-outlined text-xs">sync_alt</span> Bật vai trò
+                </button>`
+              : `<span class="px-2.5 py-1.5 bg-slate-100 text-slate-500 border border-slate-200 rounded-lg text-xs font-bold select-none">🙈 Đang ẩn</span>`;
           } else if (l.status === 'Pending') {
             pushButtonHtml = `
               <button disabled class="px-2.5 py-1.5 bg-amber-50 text-amber-500 rounded-lg text-xs font-bold cursor-not-allowed flex items-center gap-1 opacity-75 pointer-events-none select-none" title="Tin đang chờ kiểm duyệt">
@@ -3594,14 +3835,18 @@
           }
 
           let counterpartActionBtn = '';
-          if (!l.hasCounterpart && l.status !== 'Rejected' && l.status !== 'Sold' && l.status !== 'Closed') {
-            if (l.type === 'Sale') {
+          const roleStrCur = String(currentUserRole || '');
+          const isAgentOrBrokerRole = roleStrCur.includes('Agent') || roleStrCur.includes('Broker');
+          const canPostSaleRole = isAgentOrBrokerRole || roleStrCur.includes('Seller');
+          const canPostRentRole = isAgentOrBrokerRole || roleStrCur.includes('Landlord');
+          if (!l.hasCounterpart && l.status !== 'Rejected' && l.status !== 'Sold' && l.status !== 'Closed' && l.status !== 'Hidden') {
+            if (l.type === 'Sale' && canPostRentRole) {
               counterpartActionBtn = `
                 <button onclick="prefillAndRedirectToCreate('${safeDataStr}', 'Rent')" class="mt-1.5 px-2.5 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition-all shadow-2xs">
                   <span class="material-symbols-outlined text-xs">add_home</span> Đăng thêm tin Cho thuê
                 </button>
               `;
-            } else {
+            } else if (l.type === 'Rent' && canPostSaleRole) {
               counterpartActionBtn = `
                 <button onclick="prefillAndRedirectToCreate('${safeDataStr}', 'Sale')" class="mt-1.5 px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-lg text-[11px] font-bold inline-flex items-center gap-1 transition-all shadow-2xs">
                   <span class="material-symbols-outlined text-xs">real_estate_agent</span> Đăng thêm tin Bán
@@ -3615,7 +3860,7 @@
           if (isFutureSched && schedDateObj) {
             const schedStr = schedDateObj.toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
             scheduleBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 border border-indigo-200">⏰ Hẹn giờ: ${schedStr}</span>`;
-            if (l.status !== 'Rejected' && l.status !== 'Sold' && l.status !== 'Rented' && l.status !== 'Closed' && l.status !== 'Expired') {
+            if (l.status !== 'Rejected' && l.status !== 'Sold' && l.status !== 'Rented' && l.status !== 'Closed' && l.status !== 'Expired' && l.status !== 'Hidden') {
               publishNowBtn = `<button onclick="publishListingNow(${l.id})" class="px-2.5 py-1.5 bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-300 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer" title="Hủy hẹn giờ và hiển thị ngay">⚡ Đăng ngay</button>`;
             }
           }
@@ -3634,7 +3879,7 @@
           const pushedHint = pushedDateObj
             ? ` • 🚀 Đẩy gần nhất: <strong class="text-indigo-600">${pushedDateObj.toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })}</strong>`
             : '';
-          const canEditThisListing = l.status !== 'Sold' && l.status !== 'Rented' && l.status !== 'Closed';
+          const canEditThisListing = l.status !== 'Sold' && l.status !== 'Rented' && l.status !== 'Closed' && !isRolePausedHidden;
           const editBtnHtml = canEditThisListing
             ? `<button onclick="openEditListingModal(${l.id})" class="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg text-xs font-bold border border-indigo-200 flex items-center gap-1 transition-all cursor-pointer" title="Chỉnh sửa tin đăng"><span class="material-symbols-outlined text-xs">edit</span> Sửa</button>`
             : '';
@@ -3771,6 +4016,20 @@
 
     async function pushAllMyListings(useWallet = false) {
       if (window._bulkPushInFlight) return;
+      const isAdminUserPkg = (currentUserRole || '').includes('Admin');
+      if (!isAdminUserPkg && getProfilePackageRank(currentUserPackage) < 1) {
+        const goPkg = await openCustomConfirmModal({
+          title: '🔒 Đẩy đồng loạt dành cho Gói Hội viên',
+          message: `Tài khoản của bạn hiện ở hạng "${currentUserPackage || 'Thành viên thường'}". Tính năng Đẩy đồng loạt toàn bộ tin đang hiển thị chỉ áp dụng từ gói Hội viên Cơ bản trở lên còn hiệu lực.`,
+          detail: 'Bạn vẫn có thể bấm "Đẩy tin" lẻ từng tin như bình thường, hoặc nâng cấp Gói Hội viên để mở khóa Đẩy đồng loạt & Hẹn giờ đăng tin.',
+          okText: 'Xem Gói Hội viên →',
+          cancelText: 'Đóng',
+          tone: 'amber',
+          icon: 'workspace_premium'
+        });
+        if (goPkg) window.location.href = 'packages.html';
+        return;
+      }
       const eligibleList = Array.isArray(window.myEligibleBulkPushListings) ? window.myEligibleBulkPushListings : [];
       const eligibleCount = eligibleList.length;
 
@@ -3866,13 +4125,54 @@
     }
 
     let editingAutoPushListingId = null;
-    function openAutoPushModal(id, title, enabled, timesStr, perDay, useWallet) {
+    async function openAutoPushModal(id, title, enabled, timesStr, perDay, useWallet) {
+      const isAdminUser = (currentUserRole || '').includes('Admin');
+      const rank = isAdminUser ? 3 : getProfilePackageRank(currentUserPackage);
+      if (rank < 2 && !enabled) {
+        const goPkg = await openCustomConfirmModal({
+          title: '🔒 Đẩy tin tự động dành cho Hội viên Tiêu chuẩn trở lên',
+          message: `Gói hiện tại của bạn (${currentUserPackage || 'Thành viên thường'}) chưa bao gồm tính năng Đẩy tin tự động theo giờ vàng.`,
+          detail: '• Hội viên Tiêu chuẩn: tối đa 2 khung giờ vàng / ngày\n• Hội viên Cao cấp: tối đa 4 khung giờ vàng / ngày + Báo cáo thị trường BĐS',
+          okText: 'Nâng cấp Gói Hội viên →',
+          cancelText: 'Đóng',
+          tone: 'amber',
+          icon: 'workspace_premium'
+        });
+        if (goPkg) window.location.href = 'packages.html';
+        return;
+      }
+
+      const maxPerDay = rank >= 3 ? 4 : 2;
       editingAutoPushListingId = id;
       document.getElementById('autoPushListingTitle').textContent = title || ('Tin #BDS-' + id);
       document.getElementById('ap_enabled').checked = Boolean(enabled);
-      document.getElementById('ap_perDay').value = String(perDay || 2);
+
+      const perDaySel = document.getElementById('ap_perDay');
+      if (perDaySel) {
+        Array.from(perDaySel.options).forEach(opt => {
+          const val = Number(opt.value);
+          const locked = val > maxPerDay;
+          opt.disabled = locked;
+          opt.textContent = locked ? `${val} lần / ngày (🔒 Hội viên Cao cấp)` : `${val} lần / ngày`;
+        });
+        perDaySel.value = String(Math.min(Number(perDay || 2), maxPerDay));
+      }
+
+      const tierHint = document.getElementById('ap_tierHintBox');
+      if (tierHint) {
+        if (rank >= 3) {
+          tierHint.classList.remove('hidden');
+          tierHint.className = 'p-2.5 rounded-xl bg-purple-50 border border-purple-200 text-[11px] text-purple-900 font-semibold';
+          tierHint.innerHTML = '👑 <strong>Hội viên Cao cấp:</strong> Đã mở khóa đẩy tự động đa khung giờ vàng (tối đa <strong>4 khung/ngày</strong>).';
+        } else {
+          tierHint.classList.remove('hidden');
+          tierHint.className = 'p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 font-semibold';
+          tierHint.innerHTML = '⭐ <strong>Hội viên Tiêu chuẩn:</strong> Hỗ trợ tối đa <strong>2 khung giờ/ngày</strong>. <a href="packages.html" class="underline text-indigo-700 font-bold">Nâng lên Cao cấp</a> để mở tối đa 4 khung/ngày.';
+        }
+      }
+
       document.getElementById('ap_useWallet').checked = Boolean(useWallet);
-      const selected = (timesStr || '09:00,19:30').split(',').map(s => s.trim()).filter(Boolean);
+      const selected = (timesStr || '09:00,19:30').split(',').map(s => s.trim()).filter(Boolean).slice(0, maxPerDay);
       const presetVals = [];
       document.querySelectorAll('.ap-slot').forEach(cb => {
         presetVals.push(cb.value);
@@ -3880,17 +4180,54 @@
       });
       const extras = selected.filter(t => !presetVals.includes(t));
       document.getElementById('ap_customTimes').value = extras.join(', ');
+      window._currentAutoPushMaxSlots = maxPerDay;
+      updateAutoPushSlotCounter();
       document.getElementById('autoPushConfigModal').classList.remove('hidden');
     }
+
+    function getAutoPushSelectedSlots() {
+      const slots = Array.from(document.querySelectorAll('.ap-slot:checked')).map(c => c.value);
+      const customRaw = (document.getElementById('ap_customTimes')?.value || '').split(',').map(s => s.trim()).filter(Boolean);
+      return Array.from(new Set([...slots, ...customRaw]));
+    }
+
+    function updateAutoPushSlotCounter() {
+      const maxSlots = Number(window._currentAutoPushMaxSlots || 2);
+      const total = getAutoPushSelectedSlots().length;
+      const el = document.getElementById('ap_slotCounter');
+      if (!el) return;
+      el.textContent = `${total}/${maxSlots} khung`;
+      el.className = total > maxSlots
+        ? 'text-[11px] font-extrabold text-rose-700 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded-md'
+        : 'text-[11px] font-extrabold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md';
+    }
+
+    function enforceAutoPushSlotLimit(changedCb) {
+      const maxSlots = Number(window._currentAutoPushMaxSlots || 2);
+      const allSlots = getAutoPushSelectedSlots();
+      if (changedCb && changedCb.checked && allSlots.length > maxSlots) {
+        changedCb.checked = false;
+        const msg = maxSlots <= 2
+          ? '⭐ Gói Hội viên Tiêu chuẩn chỉ chọn tối đa 2 khung giờ/ngày. Hãy bỏ tick 1 khung cũ trước, hoặc nâng lên Hội viên Cao cấp (tối đa 4 khung)!'
+          : `👑 Tối đa ${maxSlots} khung giờ đẩy tự động/ngày. Hãy bỏ tick 1 khung cũ trước khi chọn khung khác!`;
+        if (typeof window.showUiToast === 'function') window.showUiToast(msg, 'info');
+      }
+      updateAutoPushSlotCounter();
+    }
+
     function closeAutoPushModal() {
       document.getElementById('autoPushConfigModal').classList.add('hidden');
     }
     async function saveAutoPushConfig() {
       if (!editingAutoPushListingId) return;
       const enabled = document.getElementById('ap_enabled').checked;
-      const slots = Array.from(document.querySelectorAll('.ap-slot:checked')).map(c => c.value);
-      const customRaw = (document.getElementById('ap_customTimes').value || '').split(',').map(s => s.trim()).filter(Boolean);
-      const times = Array.from(new Set([...slots, ...customRaw])).join(',');
+      const allSlots = getAutoPushSelectedSlots();
+      const maxSlots = Number(window._currentAutoPushMaxSlots || 2);
+      if (enabled && allSlots.length > maxSlots) {
+        showUiToast(`⚠️ Gói hiện tại chỉ hỗ trợ tối đa ${maxSlots} khung giờ/ngày (bạn đang chọn ${allSlots.length} khung). Vui lòng bỏ bớt khung giờ!`, 'error');
+        return;
+      }
+      const times = allSlots.join(',');
       const perDay = parseInt(document.getElementById('ap_perDay').value) || 2;
       const useWallet = document.getElementById('ap_useWallet').checked;
       try {
@@ -4047,7 +4384,16 @@
         document.getElementById('edit_listing_id').value = l.id;
         document.getElementById('editListingSubtitle').textContent = `Mã tin: #BDS-${l.id} • Người đăng: ${l.ownerName || 'Chính chủ'}`;
         document.getElementById('edit_title').value = l.title || '';
-        document.getElementById('edit_type').value = l.type === 'Rent' ? 'Rent' : 'Sale';
+        const editTypeEl = document.getElementById('edit_type');
+        editTypeEl.value = l.type === 'Rent' ? 'Rent' : 'Sale';
+        const roleCurEdit = String(currentUserRole || '');
+        const isAgEdit = roleCurEdit.includes('Agent') || roleCurEdit.includes('Broker') || roleCurEdit.includes('Admin');
+        const allowSaleEdit = isAgEdit || roleCurEdit.includes('Seller');
+        const allowRentEdit = isAgEdit || roleCurEdit.includes('Landlord');
+        Array.from(editTypeEl.options).forEach(opt => {
+          if (opt.value === 'Sale') opt.disabled = !allowSaleEdit && editTypeEl.value !== 'Sale';
+          if (opt.value === 'Rent') opt.disabled = !allowRentEdit && editTypeEl.value !== 'Rent';
+        });
         document.getElementById('edit_price').value = l.price || '';
         updateEditPriceHint(l.price);
         document.getElementById('edit_area').value = l.area || '';
@@ -4065,8 +4411,14 @@
           }
         }
         if (document.getElementById('edit_scheduledAt')) {
+          const schedInput = document.getElementById('edit_scheduledAt');
+          const schedHint = document.getElementById('edit_scheduleLockedHint');
           const schedDtObj = parseUtcIso(l.scheduledAt);
-          document.getElementById('edit_scheduledAt').value = (schedDtObj && schedDtObj.getTime() > Date.now()) ? toLocalDatetimeInputValue(l.scheduledAt) : '';
+          const hasFutureSched = Boolean(schedDtObj && schedDtObj.getTime() > Date.now());
+          schedInput.value = hasFutureSched ? toLocalDatetimeInputValue(l.scheduledAt) : '';
+          const canSched = (currentUserRole || '').includes('Admin') || getProfilePackageRank(currentUserPackage) >= 1;
+          schedInput.disabled = !canSched && !hasFutureSched;
+          if (schedHint) schedHint.classList.toggle('hidden', canSched);
         }
 
         document.getElementById('edit_city').value = l.city || '';
@@ -4189,6 +4541,77 @@
         .replace(/'/g, '&#39;');
     }
 
+    function formatLeadVnDateTime(iso) {
+      const d = parseUtcIso(iso);
+      if (!d) return '';
+      try {
+        return d.toLocaleString('vi-VN', {
+          timeZone: 'Asia/Ho_Chi_Minh',
+          hour: '2-digit',
+          minute: '2-digit',
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+          hour12: false
+        });
+      } catch {
+        return d.toLocaleString('vi-VN');
+      }
+    }
+
+    function formatLeadShortVnTime(dateObj) {
+      if (!dateObj || isNaN(dateObj.getTime())) return '';
+      try {
+        const parts = new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Asia/Ho_Chi_Minh',
+          hour: '2-digit',
+          minute: '2-digit',
+          day: '2-digit',
+          month: '2-digit',
+          hour12: false
+        }).formatToParts(dateObj);
+        const getP = (t) => (parts.find(p => p.type === t) || {}).value || '';
+        return `${getP('hour')}:${getP('minute')} ${getP('day')}/${getP('month')}`;
+      } catch {
+        return dateObj.toLocaleString('vi-VN');
+      }
+    }
+
+    function parseLeadStampMs(stampStr, fallbackDate) {
+      const baseMs = (fallbackDate && !isNaN(fallbackDate.getTime())) ? fallbackDate.getTime() : Date.now();
+      if (!stampStr) return baseMs;
+      const m = String(stampStr).trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s+(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?$/);
+      if (!m) return baseMs;
+      const hh = String(m[1]).padStart(2, '0');
+      const mm = String(m[2]).padStart(2, '0');
+      const ss = String(m[3] || '00').padStart(2, '0');
+      const dd = String(m[4]).padStart(2, '0');
+      const mo = String(m[5]).padStart(2, '0');
+      let yyyy = m[6] ? parseInt(m[6], 10) : null;
+      if (!yyyy) {
+        try {
+          const vnYear = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric' }).format(new Date(baseMs));
+          yyyy = parseInt(vnYear, 10) || new Date().getFullYear();
+        } catch {
+          yyyy = new Date(baseMs).getFullYear();
+        }
+      }
+      let dt = new Date(`${yyyy}-${mo}-${dd}T${hh}:${mm}:${ss}+07:00`);
+      if (!m[6] && !isNaN(dt.getTime()) && dt.getTime() < baseMs - 180 * 86400000) {
+        dt = new Date(`${yyyy + 1}-${mo}-${dd}T${hh}:${mm}:${ss}+07:00`);
+      }
+      return isNaN(dt.getTime()) ? baseMs : dt.getTime();
+    }
+
+    function formatDisplayLeadStamp(stampStr, fallbackDate) {
+      if (stampStr) {
+        const m = String(stampStr).trim().match(/^(\d{1,2}:\d{2})(?::\d{2})?\s+(\d{1,2}\/\d{1,2})(?:\/\d{4})?$/);
+        if (m) return `${m[1]} ${m[2]}`;
+        return String(stampStr).trim();
+      }
+      return formatLeadShortVnTime(fallbackDate);
+    }
+
     function splitLeadNotes(rawNotes) {
       const lines = String(rawNotes || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
       const initialLines = [];
@@ -4204,8 +4627,170 @@
       return { initial: initialLines.join('\n'), replies };
     }
 
+    function splitLeadResponses(rawResponse) {
+      const lines = String(rawResponse || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const messages = [];
+      const legacyLines = [];
+      lines.forEach(line => {
+        const m = line.match(/^\[Phản hồi ([^\]]+)\]:\s*(.*)$/);
+        if (m) {
+          if (legacyLines.length > 0) {
+            messages.push({ time: null, text: legacyLines.join('\n') });
+            legacyLines.length = 0;
+          }
+          messages.push({ time: m[1], text: m[2] });
+        } else {
+          legacyLines.push(line);
+        }
+      });
+      if (legacyLines.length > 0) {
+        messages.push({ time: null, text: legacyLines.join('\n') });
+      }
+      return messages;
+    }
+
+    function buildLeadChatTimelineHtml(lead, viewerRole, partnerRoleName) {
+      const createdDate = parseUtcIso(lead.createdAt) || new Date();
+      const respondedDate = parseUtcIso(lead.respondedAt) || createdDate;
+      const parsedNotes = splitLeadNotes(lead.notes);
+      const parsedResponses = splitLeadResponses(lead.responseMessage);
+      const isSellerView = viewerRole === 'seller';
+
+      const items = [];
+      const initialText = parsedNotes.initial || (!isSellerView ? (partnerRoleName === 'Người cho thuê' ? 'Đăng ký hẹn xem phòng/nhà' : 'Đăng ký tư vấn và xem nhà') : '');
+      if (initialText) {
+        items.push({
+          sender: 'customer',
+          text: initialText,
+          tsMs: createdDate.getTime(),
+          timeLabel: formatLeadShortVnTime(createdDate),
+          seq: 0
+        });
+      }
+
+      parsedNotes.replies.forEach((rp, idx) => {
+        items.push({
+          sender: 'customer',
+          text: rp.text,
+          tsMs: parseLeadStampMs(rp.time, createdDate),
+          timeLabel: formatDisplayLeadStamp(rp.time, createdDate),
+          seq: 100 + idx
+        });
+      });
+
+      parsedResponses.forEach((sp, idx) => {
+        items.push({
+          sender: 'seller',
+          text: sp.text,
+          tsMs: sp.time ? parseLeadStampMs(sp.time, respondedDate) : respondedDate.getTime(),
+          timeLabel: formatDisplayLeadStamp(sp.time, respondedDate),
+          seq: 500 + idx
+        });
+      });
+
+      items.sort((a, b) => (a.tsMs - b.tsMs) || (a.seq - b.seq));
+
+      if (items.length === 0) {
+        return '';
+      }
+
+      const customerLabel = isSellerView ? (lead.customerName || 'Khách hàng') : 'Bạn';
+      const sellerLabel = isSellerView ? 'Bạn' : `${partnerRoleName || 'Người bán'} (${lead.ownerName || 'Chủ tin'})`;
+      const threadId = `leadChatThread-${viewerRole}-${lead.id}`;
+
+      const bubblesHtml = items.map(msg => {
+        const isMe = isSellerView ? (msg.sender === 'seller') : (msg.sender === 'customer');
+        const senderName = msg.sender === 'seller' ? sellerLabel : customerLabel;
+        if (isMe) {
+          return `
+            <div class="flex justify-end">
+              <div class="max-w-[85%] rounded-2xl rounded-br-sm px-3 py-2 bg-indigo-600 text-white shadow-2xs">
+                <div class="text-[10px] font-bold text-indigo-100 mb-0.5">${escapeLeadHtml(senderName)}</div>
+                <p class="text-xs leading-relaxed whitespace-pre-line break-words">${escapeLeadHtml(msg.text)}</p>
+                ${msg.timeLabel ? `<div class="text-[10px] text-indigo-200/90 mt-1 text-right">${escapeLeadHtml(msg.timeLabel)}</div>` : ''}
+              </div>
+            </div>
+          `;
+        }
+        const otherClasses = msg.sender === 'seller'
+          ? 'bg-emerald-50 border border-emerald-200 text-emerald-950'
+          : 'bg-white border border-slate-200 text-gray-800';
+        const otherLabelClass = msg.sender === 'seller' ? 'text-emerald-700' : 'text-sky-700';
+        const otherTimeClass = msg.sender === 'seller' ? 'text-emerald-700/75' : 'text-gray-400';
+        return `
+          <div class="flex justify-start">
+            <div class="max-w-[85%] rounded-2xl rounded-bl-sm px-3 py-2 ${otherClasses} shadow-2xs">
+              <div class="text-[10px] font-bold ${otherLabelClass} mb-0.5">${escapeLeadHtml(senderName)}</div>
+              <p class="text-xs leading-relaxed whitespace-pre-line break-words">${escapeLeadHtml(msg.text)}</p>
+              ${msg.timeLabel ? `<div class="text-[10px] ${otherTimeClass} mt-1 text-right">${escapeLeadHtml(msg.timeLabel)}</div>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div class="mt-2.5 bg-slate-50/90 border border-slate-200/90 rounded-xl overflow-hidden">
+          <div class="px-3 py-1.5 bg-white/80 border-b border-slate-200/80 flex items-center justify-between text-[11px]">
+            <span class="font-bold text-slate-700 inline-flex items-center gap-1">
+              <span class="material-symbols-outlined text-sm text-indigo-600">forum</span>
+              Trao đổi 2 chiều (${items.length} tin nhắn)
+            </span>
+            <span class="text-[10px] text-slate-400">Giờ Việt Nam</span>
+          </div>
+          <div id="${threadId}" class="p-3 space-y-2 max-h-72 overflow-y-auto">
+            ${bubblesHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    function formatLeadFullVnStamp(dateObj) {
+      const d = (dateObj && !isNaN(dateObj.getTime())) ? dateObj : new Date();
+      try {
+        const parts = new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Asia/Ho_Chi_Minh',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+          hour12: false
+        }).formatToParts(d);
+        const getP = (t) => (parts.find(p => p.type === t) || {}).value || '';
+        return `${getP('hour')}:${getP('minute')}:${getP('second')} ${getP('day')}/${getP('month')}/${getP('year')}`;
+      } catch {
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+      }
+    }
+
+    function buildClientAppendedResponse(existingRaw, newMsg, legacyTsIso, maxChars = 500) {
+      const cleanMsg = String(newMsg || '').replace(/\r?\n/g, ' ').trim();
+      const entry = `[Phản hồi ${formatLeadFullVnStamp(new Date())}]: ${cleanMsg}`;
+      let existing = String(existingRaw || '').trim();
+      if (existing && !existing.startsWith('[Phản hồi ')) {
+        const prevDate = parseUtcIso(legacyTsIso) || new Date();
+        const safePrev = existing.replace(/\r?\n/g, ' ').trim();
+        existing = `[Phản hồi ${formatLeadFullVnStamp(prevDate)}]: ${safePrev}`;
+      }
+      const combined = existing ? `${existing}\n${entry}` : entry;
+      if (combined.length <= maxChars) return combined;
+      if (entry.length >= maxChars) return entry.slice(0, maxChars);
+      const lines = combined.split('\n');
+      const kept = [];
+      let total = 0;
+      for (let i = lines.length - 1; i >= 0; i--) {
+        const add = lines[i].length + (kept.length > 0 ? 1 : 0);
+        if (total + add > maxChars) break;
+        kept.unshift(lines[i]);
+        total += add;
+      }
+      return kept.length > 0 ? kept.join('\n') : entry;
+    }
+
     // CRM: Tải danh sách khách hàng liên hệ (Dành cho Người bán / Môi giới)
-    async function loadMyLeads() {
+    async function loadMyLeads(scrollToLeadId) {
       const container = document.getElementById('leadsList');
       const badge = document.getElementById('leadsCountBadge');
       try {
@@ -4215,6 +4800,10 @@
         const data = await res.json();
         const count = Array.isArray(data) ? data.length : 0;
         if (badge) badge.textContent = count;
+        window._loadedLeadsById = {};
+        if (Array.isArray(data)) {
+          data.forEach(item => { window._loadedLeadsById[item.id] = item; });
+        }
 
         if (!data || data.length === 0) {
           container.innerHTML = `
@@ -4228,27 +4817,13 @@
         }
 
         container.innerHTML = data.map(ld => {
-          const parsedNotes = splitLeadNotes(ld.notes);
-          const customerRepliesHtml = parsedNotes.replies.length > 0 ? `
-                    <div class="mt-2.5 p-2.5 bg-sky-50/90 border border-sky-200 rounded-lg text-xs text-sky-950">
-                      <div class="font-bold flex items-center gap-1 text-[11px] text-sky-800 mb-1">
-                        <span class="material-symbols-outlined text-sm">forum</span> Khách hàng phản hồi lại:
-                      </div>
-                      <div class="space-y-1.5">
-                        ${parsedNotes.replies.map(rp => `
-                          <div class="bg-white p-2 rounded border border-sky-100">
-                            <p class="font-medium text-gray-800">"${escapeLeadHtml(rp.text)}"</p>
-                            <span class="text-[10px] text-sky-700/80 block mt-0.5 text-right">${escapeLeadHtml(rp.time)}</span>
-                          </div>
-                        `).join('')}
-                      </div>
-                    </div>
-                  ` : '';
+          const canSellerReply = ld.status !== 'CANCELED';
+          const chatTimelineHtml = buildLeadChatTimelineHtml(ld, 'seller');
           return `
             <div class="p-4 rounded-xl border border-gray-200 bg-gray-50/50 hover:bg-white hover:border-indigo-300 transition-all">
               <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-                <div class="flex-1">
-                  <div class="flex items-center gap-2">
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
                     ${ld.customerUserId
               ? `<a href="user_profile.html?userId=${ld.customerUserId}" class="text-sm font-bold text-indigo-700 hover:underline inline-flex items-center gap-1" title="Xem trang cá nhân của khách hàng"><span class="material-symbols-outlined text-sm">account_circle</span>${escapeLeadHtml(ld.customerName)}</a>`
               : `<strong class="text-sm font-bold text-gray-900">${escapeLeadHtml(ld.customerName)}</strong>`}
@@ -4260,22 +4835,12 @@
                     Quan tâm tin: <strong class="text-gray-800">${escapeLeadHtml(ld.listingTitle)}</strong>
                   </p>
                   ${ld.customerEmail ? `<p class="text-[11px] text-gray-400">Email: ${escapeLeadHtml(ld.customerEmail)}</p>` : ''}
-                  ${parsedNotes.initial ? `<p class="text-xs text-gray-700 mt-1.5 bg-white p-2.5 rounded-lg border whitespace-pre-line">💬 Lời nhắn của khách: "${escapeLeadHtml(parsedNotes.initial)}"</p>` : ''}
 
-                  <!-- Phản hồi đã gửi cho khách -->
-                  ${ld.responseMessage ? `
-                    <div class="mt-2.5 p-2.5 bg-indigo-50/90 border border-indigo-200 rounded-lg text-xs text-indigo-900">
-                      <div class="font-bold flex items-center gap-1 text-[11px] text-indigo-700">
-                        <span class="material-symbols-outlined text-sm">outgoing_mail</span> Phản hồi bạn đã gửi cho khách:
-                      </div>
-                      <p class="mt-0.5 bg-white p-2 rounded border border-indigo-100 font-medium whitespace-pre-line">"${escapeLeadHtml(ld.responseMessage)}"</p>
-                      ${ld.respondedAt ? `<span class="text-[10px] text-gray-400 block mt-1 text-right">Lúc: ${new Date(ld.respondedAt).toLocaleString('vi-VN')}</span>` : ''}
-                    </div>
-                  ` : ''}
-                  ${customerRepliesHtml}
+                  <!-- Khung hội thoại 2 chiều Người bán <-> Khách hàng -->
+                  ${chatTimelineHtml}
                 </div>
 
-                <!-- Phân loại trạng thái & Nút phản hồi -->
+                <!-- Phân loại trạng thái & Nút nhắn tin lại -->
                 <div class="flex flex-col items-end gap-2 shrink-0">
                   <div class="flex items-center gap-1.5 flex-wrap justify-end">
                     <span id="leadNewPulse-${ld.id}" class="${ld.status === 'NEW' ? 'inline-flex' : 'hidden'} items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold">
@@ -4296,24 +4861,32 @@
                       <option value="CANCELED" ${ld.status === 'CANCELED' ? 'selected' : ''}>⚪ Đã hủy</option>
                     </select>
                   </div>
-                  <button type="button" onclick="toggleSellerReplyBox(${ld.id})" 
+                  ${canSellerReply ? `
+                  <button type="button" id="sellerReplyBtn-${ld.id}" onclick="toggleSellerReplyBox(${ld.id})" 
                     class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white rounded-lg text-xs font-bold shadow-sm transition-all flex items-center gap-1 cursor-pointer">
-                    <span class="material-symbols-outlined text-sm">reply</span>
-                    ${ld.responseMessage ? 'Sửa phản hồi' : 'Gửi phản hồi'}
+                    <span class="material-symbols-outlined text-sm">chat</span>
+                    ${ld.responseMessage ? 'Nhắn tin lại' : 'Gửi phản hồi'}
                   </button>
+                  ` : `
+                  <span class="px-2.5 py-1 bg-gray-100 text-gray-500 border border-gray-200 rounded-lg text-[11px] font-semibold">
+                    Đã hủy — đổi trạng thái để nhắn
+                  </span>
+                  `}
                 </div>
               </div>
+              ${canSellerReply ? `
               <div id="sellerReplyBox-${ld.id}" data-open="0" class="crm-reply-collapse">
                 <div class="overflow-hidden">
                   <div class="mt-3 p-3 bg-indigo-50/60 border border-indigo-200 rounded-xl shadow-2xs">
                     <label for="sellerReplyInput-${ld.id}" class="block text-xs font-bold text-indigo-900 mb-1.5">
-                      Nhập tin nhắn phản hồi gửi tới ${escapeLeadHtml(ld.customerName)}:
+                      Nhắn tin gửi tới ${escapeLeadHtml(ld.customerName)}:
                     </label>
                     <textarea id="sellerReplyInput-${ld.id}" rows="2" maxlength="500"
-                      placeholder="Ví dụ: Đã xác nhận lịch hẹn xem nhà 9h30 sáng thứ 7 này..."
-                      class="w-full p-2.5 text-xs bg-white border border-indigo-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-400 resize-none">${escapeLeadHtml(ld.responseMessage || '')}</textarea>
+                      placeholder="Ví dụ: Thứ 7 lúc 9h30 sáng anh/chị qua xem nhà được không ạ? (Nhấn Enter để gửi)"
+                      onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); submitSellerReply(${ld.id}); }"
+                      class="w-full p-2.5 text-xs bg-white border border-indigo-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-400 resize-none"></textarea>
                     <div class="mt-2 flex items-center justify-between gap-2">
-                      <span id="sellerReplyStatus-${ld.id}" class="text-[11px] font-semibold text-gray-500">Tối đa 500 ký tự</span>
+                      <span id="sellerReplyStatus-${ld.id}" class="text-[11px] font-semibold text-gray-500">Tối đa 500 ký tự mỗi lượt gửi</span>
                       <div class="flex items-center gap-1.5">
                         <button type="button" onclick="toggleSellerReplyBox(${ld.id}, false)"
                           class="px-3 py-1.5 bg-white hover:bg-gray-100 text-gray-600 border border-gray-200 rounded-lg text-xs font-bold cursor-pointer">
@@ -4321,19 +4894,30 @@
                         </button>
                         <button type="button" id="sellerReplySubmit-${ld.id}" onclick="submitSellerReply(${ld.id})"
                           class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white rounded-lg text-xs font-bold inline-flex items-center gap-1 transition-all cursor-pointer">
-                          <span class="material-symbols-outlined text-sm">send</span> ${ld.responseMessage ? 'Lưu phản hồi' : 'Gửi phản hồi'}
+                          <span class="material-symbols-outlined text-sm">send</span> Gửi tin nhắn
                         </button>
                       </div>
                     </div>
                   </div>
                 </div>
               </div>
+              ` : ''}
               <div class="text-[11px] text-gray-400 mt-2 text-right">
-                Ngày gửi: ${new Date(ld.createdAt).toLocaleString('vi-VN')}
+                Ngày gửi: ${formatLeadVnDateTime(ld.createdAt)}
               </div>
             </div>
           `;
         }).join('');
+
+        // Tự cuộn khung chat xuống tin mới nhất
+        data.forEach(ld => {
+          const thr = document.getElementById('leadChatThread-seller-' + ld.id);
+          if (thr) thr.scrollTop = thr.scrollHeight;
+        });
+        if (scrollToLeadId) {
+          const thr = document.getElementById('leadChatThread-seller-' + scrollToLeadId);
+          if (thr) thr.scrollTop = thr.scrollHeight;
+        }
       } catch (err) {
         container.innerHTML = '<p class="text-red-500 text-xs text-center py-4">Lỗi tải danh sách khách hàng</p>';
       }
@@ -4347,10 +4931,14 @@
           body: JSON.stringify({ status: newStatus })
         });
         const data = await res.json().catch(() => ({}));
-        const pulseBadge = document.getElementById('leadNewPulse-' + id);
-        if (pulseBadge) {
-          pulseBadge.classList.toggle('inline-flex', newStatus === 'NEW');
-          pulseBadge.classList.toggle('hidden', newStatus !== 'NEW');
+        if (res.ok) {
+          await loadMyLeads(id);
+        } else {
+          const pulseBadge = document.getElementById('leadNewPulse-' + id);
+          if (pulseBadge) {
+            pulseBadge.classList.toggle('inline-flex', newStatus === 'NEW');
+            pulseBadge.classList.toggle('hidden', newStatus !== 'NEW');
+          }
         }
         if (typeof window.showUiToast === 'function') {
           window.showUiToast(data.message || 'Đã cập nhật trạng thái khách hàng!', res.ok ? 'success' : 'error');
@@ -4392,7 +4980,7 @@
       if (!reply) {
         if (statusEl) {
           statusEl.className = 'text-[11px] font-semibold text-red-600';
-          statusEl.textContent = 'Vui lòng nhập nội dung phản hồi.';
+          statusEl.textContent = 'Vui lòng nhập nội dung tin nhắn.';
         }
         input?.focus();
         return;
@@ -4404,22 +4992,40 @@
       }
 
       try {
-        const res = await fetch('/api/leads/' + leadId + '/status', {
+        let res = await fetch('/api/leads/' + leadId + '/seller-reply', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
-          body: JSON.stringify({ status: currentStatus, responseMessage: reply })
+          body: JSON.stringify({ message: reply, status: currentStatus })
         });
+        // Tương thích ngược nếu server cũ chưa khởi động lại để nạp endpoint /seller-reply
+        if (res.status === 404 || res.status === 405) {
+          const cachedLead = (window._loadedLeadsById && window._loadedLeadsById[leadId]) || {};
+          const fallbackCombined = buildClientAppendedResponse(
+            cachedLead.responseMessage,
+            reply,
+            cachedLead.respondedAt || cachedLead.createdAt,
+            500
+          );
+          res = await fetch('/api/leads/' + leadId + '/status', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({ status: currentStatus, responseMessage: fallbackCombined })
+          });
+        }
         const data = await res.json().catch(() => ({}));
         if (res.ok) {
-          await loadMyLeads();
+          if (typeof window.showUiToast === 'function') {
+            window.showUiToast('Đã gửi tin nhắn tới khách hàng!', 'success');
+          }
+          await loadMyLeads(leadId);
         } else {
           if (statusEl) {
             statusEl.className = 'text-[11px] font-semibold text-red-600';
-            statusEl.textContent = data.message || 'Không thể gửi phản hồi.';
+            statusEl.textContent = data.message || 'Không thể gửi tin nhắn.';
           }
           if (btn) {
             btn.disabled = false;
-            btn.innerHTML = '<span class="material-symbols-outlined text-sm">send</span> Gửi phản hồi';
+            btn.innerHTML = '<span class="material-symbols-outlined text-sm">send</span> Gửi tin nhắn';
           }
         }
       } catch {
@@ -4429,17 +5035,26 @@
         }
         if (btn) {
           btn.disabled = false;
-          btn.innerHTML = '<span class="material-symbols-outlined text-sm">send</span> Gửi phản hồi';
+          btn.innerHTML = '<span class="material-symbols-outlined text-sm">send</span> Gửi tin nhắn';
         }
       }
     }
 
-    // THỐNG KÊ THỊ TRƯỜNG & PHÂN LOẠI BĐS (Dành cho Người bán / Cho thuê / Môi giới)
+    // THỐNG KÊ THỊ TRƯỜNG & PHÂN LOẠI BĐS (Độc quyền Gói Hội viên Cao cấp & Admin)
     async function loadSellerMarketAnalytics() {
+      const isAdmin = (currentUserRole || '').includes('Admin');
+      if (!isAdmin && getProfilePackageRank(currentUserPackage) < 3) {
+        applyProfilePackageLocks();
+        return;
+      }
       try {
         const res = await fetch('/api/listings/market-trends', {
           headers: { 'Authorization': 'Bearer ' + token }
         });
+        if (res.status === 403) {
+          applyProfilePackageLocks();
+          return;
+        }
         if (!res.ok) return;
         const data = await res.json();
 
@@ -4566,7 +5181,7 @@
     }
 
     // YÊU CẦU XEM NHÀ CỦA TÔI (Dành cho Người mua / Người thuê & mọi người dùng)
-    async function loadMySentRequests() {
+    async function loadMySentRequests(scrollToLeadId) {
       const container = document.getElementById('sentRequestsList');
       const badge = document.getElementById('sentRequestsCountBadge');
       if (!container) return;
@@ -4614,25 +5229,8 @@
 
           const isRental = req.listingType === 'Rent';
           const partnerRoleName = isRental ? 'Người cho thuê' : 'Người bán';
-          const parsedNotes = splitLeadNotes(req.notes);
-          const initialNoteText = parsedNotes.initial || (isRental ? 'Đăng ký hẹn xem phòng/nhà' : 'Đăng ký tư vấn và xem nhà');
           const canCustomerReply = req.status !== 'CANCELED' && req.status !== 'DEALT';
-          const myFollowUpRepliesHtml = parsedNotes.replies.length > 0 ? `
-                    <div class="mt-2.5 p-3 bg-indigo-50/80 border border-indigo-200 rounded-xl">
-                      <div class="flex items-center gap-1.5 text-indigo-900 font-bold text-xs mb-1.5">
-                        <span class="material-symbols-outlined text-sm text-indigo-600">reply</span>
-                        Phản hồi bạn đã gửi lại:
-                      </div>
-                      <div class="space-y-1.5">
-                        ${parsedNotes.replies.map(rp => `
-                          <div class="bg-white p-2.5 rounded-lg border border-indigo-100 text-xs text-gray-800">
-                            <p class="font-medium leading-relaxed">"${escapeLeadHtml(rp.text)}"</p>
-                            <p class="text-[10px] text-indigo-600/80 mt-0.5 text-right">Đã gửi lúc: ${escapeLeadHtml(rp.time)}</p>
-                          </div>
-                        `).join('')}
-                      </div>
-                    </div>
-                  ` : '';
+          const chatTimelineHtml = buildLeadChatTimelineHtml(req, 'customer', partnerRoleName);
 
           return `
             <div class="p-4 rounded-2xl border border-gray-200 bg-white hover:border-emerald-300 hover:shadow-sm transition-all">
@@ -4642,7 +5240,7 @@
                 ` : `
                 <div class="w-full sm:w-28 h-24 bg-gray-100 rounded-xl flex items-center justify-center text-3xl shrink-0">🏠</div>
                 `}
-                <div class="flex-1 w-full">
+                <div class="flex-1 w-full min-w-0">
                   <div class="flex items-start justify-between gap-2">
                     <div>
                       <a href="property_detail.html?id=${req.listingId}" class="text-sm font-bold text-gray-900 hover:text-indigo-600 line-clamp-1">
@@ -4655,42 +5253,28 @@
                     </span>
                   </div>
 
-                  <div class="mt-2.5 bg-gray-50 p-2.5 rounded-xl border border-gray-100 text-xs">
+                  <div class="mt-2 bg-gray-50 px-3 py-2 rounded-xl border border-gray-100 text-xs">
                     <p class="text-gray-700"><span class="font-bold text-gray-900">👤 ${partnerRoleName}:</span> ${req.ownerId ? `<a href="user_profile.html?userId=${req.ownerId}" class="font-bold text-indigo-700 hover:underline">${escapeLeadHtml(req.ownerName)}</a>` : escapeLeadHtml(req.ownerName)} ${req.ownerEmail ? '(' + escapeLeadHtml(req.ownerEmail) + ')' : ''}</p>
-                    <p class="text-gray-600 mt-1 whitespace-pre-line"><span class="font-bold text-gray-900">💬 Lời nhắn của bạn:</span> "${escapeLeadHtml(initialNoteText)}"</p>
                   </div>
 
-                  <!-- Khung hiển thị Tin nhắn phản hồi từ Người bán / Người cho thuê -->
-                  <div class="mt-3">
-                    ${req.responseMessage ? `
-                      <div class="p-3 bg-emerald-50/90 border border-emerald-200 rounded-xl">
-                        <div class="flex items-center gap-1.5 text-emerald-900 font-black text-xs">
-                          <span class="material-symbols-outlined text-sm text-emerald-600">outgoing_mail</span>
-                          Phản hồi từ ${partnerRoleName} (${escapeLeadHtml(req.ownerName)}):
-                        </div>
-                        <p class="text-xs text-emerald-950 font-medium mt-1 leading-relaxed bg-white p-2.5 rounded-lg border border-emerald-100 whitespace-pre-line">
-                          "${escapeLeadHtml(req.responseMessage)}"
-                        </p>
-                        ${req.respondedAt ? `<p class="text-[10px] text-emerald-700/80 mt-1 text-right">Đã gửi lúc: ${new Date(req.respondedAt).toLocaleString('vi-VN')}</p>` : ''}
-                      </div>
-                    ` : `
-                      <div class="p-2.5 bg-amber-50/70 border border-amber-200/70 rounded-xl flex items-center gap-2 text-xs text-amber-800">
-                        <span class="material-symbols-outlined text-base text-amber-600">hourglass_top</span>
-                        <span>Đang chờ ${partnerRoleName.toLowerCase()} phản hồi lại qua hệ thống hoặc gọi điện thoại cho bạn.</span>
-                      </div>
-                    `}
-                  </div>
+                  <!-- Khung hội thoại 2 chiều Khách hàng <-> Người bán -->
+                  ${chatTimelineHtml}
 
-                  ${myFollowUpRepliesHtml}
+                  ${!req.responseMessage ? `
+                    <div class="mt-2.5 p-2.5 bg-amber-50/70 border border-amber-200/70 rounded-xl flex items-center gap-2 text-xs text-amber-800">
+                      <span class="material-symbols-outlined text-base text-amber-600">hourglass_top</span>
+                      <span>Đang chờ ${partnerRoleName.toLowerCase()} phản hồi lại qua hệ thống hoặc gọi điện thoại cho bạn.</span>
+                    </div>
+                  ` : ''}
 
-                  <!-- Nút phản hồi lại & gọi điện trực tiếp -->
+                  <!-- Nút nhắn tin lại & gọi điện trực tiếp -->
                   <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
                     <div class="flex flex-wrap items-center gap-2">
                       ${canCustomerReply ? `
                         <button type="button" onclick="toggleCustomerReplyBox(${req.id})"
                           class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold shadow-xs transition inline-flex items-center gap-1 cursor-pointer">
-                          <span class="material-symbols-outlined text-sm">reply</span>
-                          Phản hồi lại ${partnerRoleName.toLowerCase()}
+                          <span class="material-symbols-outlined text-sm">chat</span>
+                          Nhắn tin lại ${partnerRoleName.toLowerCase()}
                         </button>
                       ` : ''}
                       ${req.ownerPhone ? `
@@ -4701,19 +5285,20 @@
                         </a>
                       ` : ''}
                     </div>
-                    <p class="text-[10px] text-gray-400">Ngày gửi yêu cầu: ${new Date(req.createdAt).toLocaleString('vi-VN')}</p>
+                    <p class="text-[10px] text-gray-400">Ngày gửi yêu cầu: ${formatLeadVnDateTime(req.createdAt)}</p>
                   </div>
 
                   ${canCustomerReply ? `
                     <div id="customerReplyBox-${req.id}" class="hidden mt-3 p-3 bg-indigo-50/50 border border-indigo-200 rounded-xl">
                       <label for="customerReplyInput-${req.id}" class="block text-xs font-bold text-indigo-900 mb-1.5">
-                        Nhập phản hồi gửi tới ${partnerRoleName.toLowerCase()} (${escapeLeadHtml(req.ownerName)}):
+                        Nhập tin nhắn gửi tới ${partnerRoleName.toLowerCase()} (${escapeLeadHtml(req.ownerName)}):
                       </label>
-                      <textarea id="customerReplyInput-${req.id}" rows="2" maxlength="300"
-                        placeholder="Ví dụ: Cảm ơn anh/chị, chiều mai 15h tôi qua xem nhà trực tiếp được không ạ?"
+                      <textarea id="customerReplyInput-${req.id}" rows="2" maxlength="500"
+                        placeholder="Ví dụ: Cảm ơn anh/chị, chiều mai 15h tôi qua xem nhà trực tiếp được không ạ? (Nhấn Enter để gửi)"
+                        onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); submitCustomerReply(${req.id}); }"
                         class="w-full p-2.5 text-xs bg-white border border-indigo-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-400 resize-none"></textarea>
                       <div class="mt-2 flex items-center justify-between gap-2">
-                        <span id="customerReplyStatus-${req.id}" class="text-[11px] font-semibold text-gray-500">Tối đa 300 ký tự mỗi lượt gửi</span>
+                        <span id="customerReplyStatus-${req.id}" class="text-[11px] font-semibold text-gray-500">Tối đa 500 ký tự mỗi lượt gửi</span>
                         <div class="flex items-center gap-1.5">
                           <button type="button" onclick="toggleCustomerReplyBox(${req.id}, false)"
                             class="px-3 py-1.5 bg-white hover:bg-gray-100 text-gray-600 border border-gray-200 rounded-lg text-xs font-bold cursor-pointer">
@@ -4721,7 +5306,7 @@
                           </button>
                           <button type="button" id="customerReplySubmit-${req.id}" onclick="submitCustomerReply(${req.id})"
                             class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold inline-flex items-center gap-1 cursor-pointer">
-                            <span class="material-symbols-outlined text-sm">send</span> Gửi phản hồi
+                            <span class="material-symbols-outlined text-sm">send</span> Gửi tin nhắn
                           </button>
                         </div>
                       </div>
@@ -4732,6 +5317,16 @@
             </div>
           `;
         }).join('');
+
+        // Tự cuộn khung chat xuống tin mới nhất
+        data.forEach(req => {
+          const thr = document.getElementById('leadChatThread-customer-' + req.id);
+          if (thr) thr.scrollTop = thr.scrollHeight;
+        });
+        if (scrollToLeadId) {
+          const thr = document.getElementById('leadChatThread-customer-' + scrollToLeadId);
+          if (thr) thr.scrollTop = thr.scrollHeight;
+        }
       } catch (err) {
         container.innerHTML = '<p class="text-red-500 text-xs text-center py-4">Lỗi tải lịch sử yêu cầu</p>';
       }
@@ -4756,7 +5351,7 @@
       if (!message) {
         if (statusEl) {
           statusEl.className = 'text-[11px] font-semibold text-red-600';
-          statusEl.textContent = 'Vui lòng nhập nội dung phản hồi.';
+          statusEl.textContent = 'Vui lòng nhập nội dung tin nhắn.';
         }
         input?.focus();
         return;
@@ -4775,15 +5370,18 @@
         });
         const data = await res.json().catch(() => ({}));
         if (res.ok) {
-          await loadMySentRequests();
+          if (typeof window.showUiToast === 'function') {
+            window.showUiToast('Đã gửi tin nhắn tới người bán!', 'success');
+          }
+          await loadMySentRequests(leadId);
         } else {
           if (statusEl) {
             statusEl.className = 'text-[11px] font-semibold text-red-600';
-            statusEl.textContent = data.message || 'Không thể gửi phản hồi.';
+            statusEl.textContent = data.message || 'Không thể gửi tin nhắn.';
           }
           if (btn) {
             btn.disabled = false;
-            btn.innerHTML = '<span class="material-symbols-outlined text-sm">send</span> Gửi phản hồi';
+            btn.innerHTML = '<span class="material-symbols-outlined text-sm">send</span> Gửi tin nhắn';
           }
         }
       } catch (err) {
@@ -4793,7 +5391,7 @@
         }
         if (btn) {
           btn.disabled = false;
-          btn.innerHTML = '<span class="material-symbols-outlined text-sm">send</span> Gửi phản hồi';
+          btn.innerHTML = '<span class="material-symbols-outlined text-sm">send</span> Gửi tin nhắn';
         }
       }
     }
@@ -4890,7 +5488,7 @@
       <!-- Badge trạng thái hiện tại -->
       <div id="gatekeepingStatusBadge"
         class="mt-3.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-900 border border-amber-200">
-        <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+        <span class="w-2 h-2 rounded-full bg-amber-500"></span>
         <span id="gatekeepingStatusText">Trạng thái: Chưa hoàn tất KYC</span>
       </div>
 
@@ -5060,7 +5658,11 @@
             <label class="block text-xs font-bold text-gray-700 uppercase mb-1">Hẹn giờ đăng (để trống = đăng
               ngay)</label>
             <input type="datetime-local" id="edit_scheduledAt"
-              class="w-full px-3 py-2 bg-white border border-gray-300 rounded-xl outline-none text-xs font-bold" />
+              class="w-full px-3 py-2 bg-white border border-gray-300 rounded-xl outline-none text-xs font-bold disabled:bg-gray-100 disabled:text-gray-400 disabled:cursor-not-allowed" />
+            <div id="edit_scheduleLockedHint" class="hidden mt-1 text-[11px] text-amber-800 font-semibold">
+              🔒 Hẹn giờ đăng tin áp dụng từ Gói Hội viên Cơ bản (<a href="packages.html"
+                class="underline text-indigo-700 font-bold">Nâng cấp →</a>)
+            </div>
           </div>
         </div>
 

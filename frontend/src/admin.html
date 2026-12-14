@@ -164,9 +164,7 @@
     }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
-  <script src="js/ui_helpers.js?v=20261211b"></script>
-  <link rel="stylesheet" href="css/christmas-snow.css?v=20261211" />
-  <script src="js/christmas-snow.js?v=20261211" defer></script>
+  <script src="js/ui_helpers.js?v=20261214"></script>
 </head>
 
 <body class="bg-gray-100 min-h-screen pb-20 text-gray-800">
@@ -938,7 +936,7 @@
         </div>
         <div class="p-3.5 bg-amber-50 rounded-xl border border-amber-200">
           <div class="text-[11px] font-bold text-amber-700 uppercase tracking-wider flex items-center gap-1">
-            <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> Chờ duyệt
+            <span class="w-2 h-2 rounded-full bg-amber-500"></span> Chờ duyệt
           </div>
           <div class="text-xl font-black text-amber-900 mt-1" id="kycStatPending">0</div>
         </div>
@@ -1157,6 +1155,7 @@
           </div>
         `;
       }).join('');
+      hydrateAdminKycPhotos();
     }
 
     async function loadPendingListings() {
@@ -1349,7 +1348,7 @@
       } else if (tab === 'kyc') {
         if (btnK) btnK.className = activeClass;
         if (secK) secK.classList.remove('hidden');
-        loadAdminKycList();
+        loadAdminKycList(currentKycList.length > 0);
       } else if (tab === 'users') {
         if (btnU) btnU.className = activeClass;
         if (secU) secU.classList.remove('hidden');
@@ -2328,7 +2327,7 @@
       const kycBadge = (u.isVerified || kycRaw === 'APPROVED')
         ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-bold">✓ Đã xác minh KYC</span>'
         : kycRaw === 'PENDING'
-          ? '<span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold">⏳ Đang chờ duyệt KYC</span>'
+          ? '<span class="inline-flex items-center gap-1.5 flex-wrap"><span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold">⏳ Đang chờ duyệt KYC</span><button type="button" onclick="closeAdminUserDrawer(); switchAdminTab(\'kyc\');" class="px-2 py-0.5 rounded-full bg-teal-600 hover:bg-teal-700 text-white text-[10px] font-bold cursor-pointer transition-colors">Duyệt ngay →</button></span>'
           : '<span class="px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-600 border border-gray-200 text-[11px] font-semibold">Chưa xác minh KYC</span>';
 
       const fullName = cleanVietnamese(u.fullName) || 'Chưa đặt tên';
@@ -2604,6 +2603,7 @@
           </div>
         `;
       }).join('');
+      hydrateAdminKycPhotos();
     }
     async function adminPublishNowListing(id) {
       if (!confirm('Hủy hẹn giờ và công khai tin đăng này lên trang chủ ngay bây giờ?')) return;
@@ -2908,14 +2908,82 @@
     let currentKycFilter = 'PENDING';
     let rejectTargetKycId = null;
 
-    async function loadAdminKycList() {
+    let lastKycListSig = '';
+    let kycLoadInFlight = false;
+    const kycBlobUrlCache = new Map();
+    const kycBlobPromiseCache = new Map();
+
+    async function resolveProtectedKycPhotoUrl(rawUrl) {
+      if (!rawUrl) return '';
+      if (!String(rawUrl).startsWith('/api/kyc/')) return rawUrl;
+      if (kycBlobUrlCache.has(rawUrl)) return kycBlobUrlCache.get(rawUrl);
+      if (kycBlobPromiseCache.has(rawUrl)) return kycBlobPromiseCache.get(rawUrl);
+      const p = (async () => {
+        try {
+          const res = await fetch(rawUrl, { headers: { 'Authorization': 'Bearer ' + token } });
+          if (!res.ok) return '';
+          const blob = await res.blob();
+          const objUrl = URL.createObjectURL(blob);
+          kycBlobUrlCache.set(rawUrl, objUrl);
+          return objUrl;
+        } catch {
+          return '';
+        } finally {
+          kycBlobPromiseCache.delete(rawUrl);
+        }
+      })();
+      kycBlobPromiseCache.set(rawUrl, p);
+      return p;
+    }
+
+    function hydrateAdminKycPhotos() {
+      const imgs = document.querySelectorAll('#adminKycListContainer img[data-kyc-photo-url]');
+      imgs.forEach(async (img) => {
+        const rawUrl = img.getAttribute('data-kyc-photo-url');
+        if (!rawUrl) return;
+        const resolved = await resolveProtectedKycPhotoUrl(rawUrl);
+        if (resolved && img.isConnected) {
+          img.src = resolved;
+          img.classList.remove('opacity-0');
+        }
+      });
+    }
+
+    async function loadAdminKycList(silent = false) {
+      if (kycLoadInFlight) return;
+      kycLoadInFlight = true;
+      const container = document.getElementById('adminKycListContainer');
+      if (!silent && container && currentKycList.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-10 text-gray-500 bg-gray-50 rounded-2xl border border-gray-200 text-xs font-semibold">
+            ⏳ Đang tải danh sách hồ sơ xác minh KYC...
+          </div>
+        `;
+      }
       try {
-        const res = await fetch('/api/kyc/all', {
+        const res = await fetch('/api/kyc/all?_t=' + Date.now(), {
+          cache: 'no-store',
           headers: { 'Authorization': 'Bearer ' + token }
         });
-        if (!res.ok) return;
+        if (!res.ok) {
+          if (!silent && container) {
+            const errBody = await res.json().catch(() => ({}));
+            container.innerHTML = `
+              <div class="text-center py-10 text-rose-700 bg-rose-50 rounded-2xl border border-rose-200 text-xs space-y-2">
+                <p class="font-bold">⚠️ Không thể tải danh sách hồ sơ KYC (HTTP ${res.status})</p>
+                <p class="text-[11px] text-rose-600">${errBody.message || 'Vui lòng kiểm tra phiên đăng nhập Admin và thử tải lại.'}</p>
+                <button type="button" onclick="loadAdminKycList()" class="px-4 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-bold text-xs cursor-pointer">Thử tải lại</button>
+              </div>
+            `;
+          }
+          return;
+        }
         const data = await res.json();
-        currentKycList = Array.isArray(data) ? data : [];
+        const nextList = Array.isArray(data) ? data : [];
+        const nextSig = nextList.map(k => `${k.id}:${k.status}:${k.isDuplicateIdCard ? 1 : 0}`).join('|');
+        const changed = nextSig !== lastKycListSig;
+        currentKycList = nextList;
+        lastKycListSig = nextSig;
 
         // Đếm số lượng
         const total = currentKycList.length;
@@ -2925,30 +2993,53 @@
 
         // Cập nhật huy hiệu trên thanh tab
         const tabCount = document.getElementById('tabCountKyc');
-        if (tabCount) tabCount.textContent = pending;
-
-        // Cập nhật KPI KYC với hiệu ứng Count-up
-        if (typeof window.animateCountUp === 'function') {
-          window.animateCountUp(document.getElementById('kycStatTotal'), total);
-          window.animateCountUp(document.getElementById('kycStatPending'), pending);
-          window.animateCountUp(document.getElementById('kycStatApproved'), approved);
-          window.animateCountUp(document.getElementById('kycStatRejected'), rejected);
-        } else {
-          if (document.getElementById('kycStatTotal')) document.getElementById('kycStatTotal').textContent = total;
-          if (document.getElementById('kycStatPending')) document.getElementById('kycStatPending').textContent = pending;
-          if (document.getElementById('kycStatApproved')) document.getElementById('kycStatApproved').textContent = approved;
-          if (document.getElementById('kycStatRejected')) document.getElementById('kycStatRejected').textContent = rejected;
+        if (tabCount) {
+          tabCount.textContent = pending;
+          tabCount.className = pending > 0
+            ? 'inline-flex items-center justify-center min-w-[18px] px-1.5 py-0.2 rounded-full bg-amber-500 text-white text-[10px] font-black leading-4'
+            : '';
         }
+
+        // Cập nhật KPI KYC (hiển thị trực tiếp, không đếm nhảy)
+        if (document.getElementById('kycStatTotal')) document.getElementById('kycStatTotal').textContent = total;
+        if (document.getElementById('kycStatPending')) document.getElementById('kycStatPending').textContent = pending;
+        if (document.getElementById('kycStatApproved')) document.getElementById('kycStatApproved').textContent = approved;
+        if (document.getElementById('kycStatRejected')) document.getElementById('kycStatRejected').textContent = rejected;
 
         if (document.getElementById('filterCountAll')) document.getElementById('filterCountAll').textContent = total;
         if (document.getElementById('filterCountPending')) document.getElementById('filterCountPending').textContent = pending;
         if (document.getElementById('filterCountApproved')) document.getElementById('filterCountApproved').textContent = approved;
         if (document.getElementById('filterCountRejected')) document.getElementById('filterCountRejected').textContent = rejected;
 
-        renderAdminKycList();
+        if (!silent || changed) {
+          renderAdminKycList();
+        }
       } catch (err) {
         console.error('Lỗi tải danh sách KYC:', err);
+        if (!silent && container) {
+          container.innerHTML = `
+            <div class="text-center py-10 text-rose-700 bg-rose-50 rounded-2xl border border-rose-200 text-xs space-y-2">
+              <p class="font-bold">⚠️ Lỗi kết nối khi tải danh sách KYC</p>
+              <button type="button" onclick="loadAdminKycList()" class="px-4 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-bold text-xs cursor-pointer">Thử tải lại</button>
+            </div>
+          `;
+        }
+      } finally {
+        kycLoadInFlight = false;
       }
+    }
+
+    async function zoomKycPhotoById(kycId, part) {
+      const k = currentKycList.find(x => Number(x.id) === Number(kycId));
+      if (!k) return;
+      const name = k.fullName || 'Người dùng';
+      let rawUrl = '';
+      let title = '';
+      if (part === 'front') { rawUrl = k.idCardFront || ''; title = `Mặt trước CCCD - ${name}`; }
+      else if (part === 'back') { rawUrl = k.idCardBack || ''; title = `Mặt sau CCCD - ${name}`; }
+      else if (part === 'broker') { rawUrl = k.brokerLicenseImage || ''; title = `Chứng chỉ hành nghề - ${name}`; }
+      const resolved = await resolveProtectedKycPhotoUrl(rawUrl);
+      if (resolved) zoomKycPhoto(resolved, title);
     }
 
     function filterAdminKyc(status) {
@@ -3010,7 +3101,7 @@
         const st = (k.status || 'PENDING').toUpperCase();
         let badgeHtml = '';
         if (st === 'PENDING') {
-          badgeHtml = '<span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300 flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> Chờ duyệt</span>';
+          badgeHtml = '<span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300 flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span> Chờ duyệt</span>';
         } else if (st === 'APPROVED') {
           badgeHtml = '<span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center gap-1">✅ Đã xác minh</span>';
         } else {
@@ -3066,7 +3157,7 @@
                     <span class="text-[10px] uppercase font-bold text-amber-700 block">Chứng chỉ hành nghề môi giới:</span>
                     <div class="font-bold text-amber-900 mt-0.5">Số: ${k.brokerLicenseNumber}</div>
                     ${k.brokerLicenseImage ? `
-                      <button type="button" onclick="zoomKycPhoto('${k.brokerLicenseImage}', 'Chứng chỉ hành nghề - ${safeName}')" class="mt-1 text-[11px] text-teal-600 hover:text-teal-800 font-bold flex items-center gap-0.5">
+                      <button type="button" onclick="zoomKycPhotoById(${k.id}, 'broker')" class="mt-1 text-[11px] text-teal-600 hover:text-teal-800 font-bold flex items-center gap-0.5">
                         <span class="material-symbols-outlined text-xs">image</span> Xem ảnh CCHN
                       </button>
                     ` : ''}
@@ -3087,9 +3178,11 @@
                   <div class="grid grid-cols-2 gap-3">
                     <div>
                       <span class="text-[10px] text-gray-500 font-medium block mb-1">Mặt trước CCCD:</span>
-                      <div class="h-28 bg-gray-200 rounded-lg overflow-hidden border border-gray-300 relative group cursor-pointer" onclick="zoomKycPhoto('${k.idCardFront || ''}', 'Mặt trước CCCD - ${safeName}')">
+                      <div class="h-28 bg-gray-200 rounded-lg overflow-hidden border border-gray-300 relative group cursor-pointer" onclick="zoomKycPhotoById(${k.id}, 'front')">
                         ${k.idCardFront ? `
-                          <img src="${k.idCardFront}" alt="Mặt trước CCCD" class="w-full h-full object-cover group-hover:scale-105 transition-all duration-300" />
+                          ${String(k.idCardFront).startsWith('/api/kyc/')
+                            ? `<img data-kyc-photo-url="${k.idCardFront}" alt="Mặt trước CCCD" class="w-full h-full object-cover opacity-0 transition-opacity duration-200 group-hover:scale-105" />`
+                            : `<img src="${k.idCardFront}" alt="Mặt trước CCCD" class="w-full h-full object-cover group-hover:scale-105 transition-all duration-300" />`}
                           <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-[11px] font-bold gap-1">
                             <span class="material-symbols-outlined text-base">zoom_in</span> Xem to
                           </div>
@@ -3103,9 +3196,11 @@
                     </div>
                     <div>
                       <span class="text-[10px] text-gray-500 font-medium block mb-1">Mặt sau CCCD:</span>
-                      <div class="h-28 bg-gray-200 rounded-lg overflow-hidden border border-gray-300 relative group cursor-pointer" onclick="zoomKycPhoto('${k.idCardBack || ''}', 'Mặt sau CCCD - ${safeName}')">
+                      <div class="h-28 bg-gray-200 rounded-lg overflow-hidden border border-gray-300 relative group cursor-pointer" onclick="zoomKycPhotoById(${k.id}, 'back')">
                         ${k.idCardBack ? `
-                          <img src="${k.idCardBack}" alt="Mặt sau CCCD" class="w-full h-full object-cover group-hover:scale-105 transition-all duration-300" />
+                          ${String(k.idCardBack).startsWith('/api/kyc/')
+                            ? `<img data-kyc-photo-url="${k.idCardBack}" alt="Mặt sau CCCD" class="w-full h-full object-cover opacity-0 transition-opacity duration-200 group-hover:scale-105" />`
+                            : `<img src="${k.idCardBack}" alt="Mặt sau CCCD" class="w-full h-full object-cover group-hover:scale-105 transition-all duration-300" />`}
                           <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-[11px] font-bold gap-1">
                             <span class="material-symbols-outlined text-base">zoom_in</span> Xem to
                           </div>
@@ -3159,6 +3254,7 @@
           </div>
         `;
       }).join('');
+      hydrateAdminKycPhotos();
     }
 
     async function approveKyc(id) {
@@ -3445,6 +3541,7 @@
           </div>
         `;
       }).join('');
+      hydrateAdminKycPhotos();
     }
 
     async function approveAdminWithdrawal(id, code) {
@@ -3517,6 +3614,19 @@
     loadAdminRevenue();
     loadAdminKycList();
     loadAdminWithdrawals();
+
+    // Tự động đồng bộ hồ sơ KYC / tin chờ duyệt mới khi Admin quay lại tab trình duyệt (không làm nhấp nháy danh sách nếu dữ liệu chưa đổi)
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        loadAdminKycList(true);
+      }
+    });
+    window.addEventListener('focus', () => {
+      loadAdminKycList(true);
+    });
+    setInterval(() => {
+      if (!document.hidden) loadAdminKycList(true);
+    }, 15000);
   </script>
   <!-- MODAL TỪ CHỐI TIN ĐĂNG DÀNH CHO ADMIN -->
   <div id="adminRejectModal"

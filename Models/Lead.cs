@@ -26,12 +26,12 @@ public class Lead
     [MaxLength(100)]
     public string? CustomerEmail { get; set; }
 
-    [MaxLength(500)]
+    [MaxLength(4000)]
     public string? Notes { get; set; }
 
     public LeadStatus Status { get; set; } = LeadStatus.NEW;
 
-    [MaxLength(500)]
+    [MaxLength(4000)]
     public string? ResponseMessage { get; set; } // Phản hồi từ người bán / môi giới gửi người mua/thuê
 
     public DateTime? RespondedAt { get; set; }
